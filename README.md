@@ -1,6 +1,3 @@
-# Interpolation
-
-<img src="assets/logo.png" alt="Interpolation logo" width="120">
 <img src="assets/wordmark.png" alt="Interpolation wordmark" width="320">
 
 Univariate interpolation as one header only.
@@ -17,7 +14,5 @@ See:
 * LICENSE.en (official English translation) or https://cecill.info/licences/Licence_CeCILL-C_V1-en.html for online version.
 
 # Documentation
-
-<img src="assets/icon.png" alt="Interpolation icon" width="32">
 
 Full documentation is available [here](https://ludodo23.github.io/interpolation/)
