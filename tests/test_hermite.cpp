@@ -388,10 +388,13 @@ TEST_CASE("Cubic Hermite canon ball interpolation", "[hermite]")
 
     interpolation::CubicHermiteInterpolator<double> h(x_, y_, dy_, interpolation::ExtrapolationMode::Polynomial);
 
+    // The rounded fixture can leave a small residual at the final zero crossing.
+    constexpr double absolute_tolerance = 1e-9;
     for (size_t i(0); i < x_ref.size(); ++i)
     {
         CAPTURE(i);
-        REQUIRE(h.eval(x_ref.at(i)) == Catch::Approx(y_ref.at(i)));
-        REQUIRE(h.eval(x_ref.at(i)) == Catch::Approx(y_res.at(i))); // Scipy
+        const double actual = h.eval(x_ref.at(i));
+        REQUIRE(actual == Catch::Approx(y_ref.at(i)).margin(absolute_tolerance));
+        REQUIRE(actual == Catch::Approx(y_res.at(i)).margin(absolute_tolerance)); // Scipy
     }
 }
