@@ -1,7 +1,7 @@
 # Getting Started — `interpolation.hpp`
 
 > A lightweight, header-only C++ interpolation library by [Ludovic Andrieux](https://github.com/ludodo23).  
-> Version: `0.2.0` — License: CeCILL-C
+> Version: `0.4.0` — License: CeCILL-C
 
 ---
 
