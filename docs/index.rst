@@ -1,6 +1,10 @@
 interpolation
 =============
 
+.. image:: ../assets/wordmark.png
+   :alt: Interpolation wordmark
+   :width: 480 px
+
 .. toctree::
    :maxdepth: 2
    :caption: User Guide

@@ -27,12 +27,13 @@ breathe_default_project = "interpolation"
 
 # -- HTML output --------------------------------------------------------------
 html_theme = "sphinx_rtd_theme"
+html_logo = "../assets/logo.png"
+html_favicon = "../assets/icon.png"
 html_theme_options = {
     "navigation_depth": 4,
     "collapse_navigation": False,
     "titles_only": False,
 }
-html_static_path = ["_static"]
 
 # -- General ------------------------------------------------------------------
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
