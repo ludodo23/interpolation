@@ -650,3 +650,12 @@ TEST_CASE("Cubic Hermite canon ball interpolation", "[hermite]")
         REQUIRE(actual == Catch::Approx(y_res.at(i)).margin(absolute_tolerance)); // Scipy
     }
 }
+
+TEST_CASE("Cached interval search agrees with binary search for nonmonotonic queries", "[interval][regression]") {
+    auto x = std::make_shared<const std::vector<double>>(std::vector<double>{0., 1., 3., 7., 8.});
+    interpolation::LinearCachedIntervalSearch cached(x);
+    interpolation::BinarySearchInterval binary(x);
+    for (double q : {8., 0., 3., 7.5, 1., -1., 2., 9., 4.}) {
+        CHECK(cached.find(q) == binary.find(q));
+    }
+}
