@@ -22,6 +22,7 @@
  */
 
 #pragma once
+#include <atomic>
 
 #include <vector>
 #include <memory>
@@ -206,7 +207,7 @@ public:
 
 protected:
     int find_impl(double X) const override {
-        int i = static_cast<int>(last_);
+        int i = static_cast<int>(last_.load(std::memory_order_relaxed));
 
         if (X >= (*x_)[i + 1]) {
             while (
@@ -216,21 +217,21 @@ protected:
                 ++i;
             }
 
-            last_ = static_cast<size_t>(i);
+            last_.store(static_cast<size_t>(i), std::memory_order_relaxed);
         }
         else {
             while (i > 0 && X < (*x_)[i]) {
                 --i;
             }
 
-            last_ = static_cast<size_t>(i);
+            last_.store(static_cast<size_t>(i), std::memory_order_relaxed);
         }
 
         return i;
     }
 
     int get_first() const override {
-        last_ = 0;
+        last_.store(0, std::memory_order_relaxed);
         return 0;
     }
 
@@ -240,7 +241,7 @@ protected:
     }
 
 private:
-    mutable size_t last_{0};
+    mutable std::atomic<size_t> last_{0};
 };
 
 /**
