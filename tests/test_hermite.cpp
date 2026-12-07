@@ -3,6 +3,7 @@
 #include <vector>
 #include <memory>
 #include <cmath>
+#include <cstddef>
 
 #include "interpolation.hpp"
 
@@ -20,6 +21,257 @@ TEST_CASE("Cubic Hermite interpolation", "[hermite]")
     REQUIRE(h.eval(0.0) == Catch::Approx(0.0));
     REQUIRE(h.eval(1.0) == Catch::Approx(1.0));
     REQUIRE(h.eval(2.0) == Catch::Approx(0.0));
+}
+
+namespace {
+
+template <typename Hermite>
+void check_hermite_extrapolation(const Hermite& constant, const Hermite& polynomial)
+{
+    // Both interpolators reproduce f(x) = x^3 + x^2 + 2x + 3 on [0, 3].
+    for (double x : {-0.5, 3.5}) {
+        CAPTURE(x);
+        const double endpoint = x < 0.0 ? 0.0 : 3.0;
+        CHECK(constant.eval(x) == constant.eval(endpoint));
+        CHECK(constant.derivative(x) == 0.0);
+        CHECK(constant.second_derivative(x) == 0.0);
+
+        CHECK(polynomial.eval(x) == Catch::Approx(x*x*x + x*x + 2*x + 3));
+        CHECK(polynomial.derivative(x) == Catch::Approx(3*x*x + 2*x + 2));
+        CHECK(polynomial.second_derivative(x) == Catch::Approx(6*x + 2));
+    }
+
+    for (double x : {0.0, 1.5, 3.0}) {
+        CAPTURE(x);
+        CHECK(constant.eval(x) == Catch::Approx(x*x*x + x*x + 2*x + 3));
+        CHECK(constant.derivative(x) == Catch::Approx(3*x*x + 2*x + 2));
+        CHECK(constant.second_derivative(x) == Catch::Approx(6*x + 2));
+    }
+}
+
+} // namespace
+
+TEST_CASE("Hermite derivatives with constant extrapolation", "[hermite][extrapolation]")
+{
+    using interpolation::ExtrapolationMode;
+    using Samples = const std::vector<double>;
+    const auto x = std::make_shared<Samples>(Samples{0.0, 1.0, 3.0});
+    const auto y = std::make_shared<Samples>(Samples{3.0, 7.0, 45.0});
+    const auto dy = std::make_shared<Samples>(Samples{2.0, 7.0, 35.0});
+
+    SECTION("Cubic Hermite") {
+        using Hermite = interpolation::CubicHermiteInterpolator<double>;
+        check_hermite_extrapolation(Hermite(x, y, dy),
+                                    Hermite(x, y, dy, ExtrapolationMode::Polynomial));
+    }
+
+    SECTION("Quintic Hermite") {
+        using Hermite = interpolation::QuinticHermiteInterpolator<double>;
+        const auto d2y = std::make_shared<Samples>(Samples{2.0, 8.0, 20.0});
+        check_hermite_extrapolation(Hermite(x, y, dy, d2y),
+                                    Hermite(x, y, dy, d2y, ExtrapolationMode::Polynomial));
+    }
+}
+
+namespace {
+
+using Cubic = interpolation::CubicHermiteInterpolator<double>;
+using Quintic = interpolation::QuinticHermiteInterpolator<double>;
+using interpolation::ExtrapolationMode;
+
+struct HermiteSample {
+    double value;
+    double slope;
+    double curvature;
+};
+
+HermiteSample cubic_reference(double x)
+{
+    // x³ + x² + 2x + 3
+    return {((x + 1.0) * x + 2.0) * x + 3.0,
+            (3.0 * x + 2.0) * x + 2.0, 6.0 * x + 2.0};
+}
+
+HermiteSample quintic_reference(double x)
+{
+    // Add both a fourth- and a fifth-degree term to the cubic reference.
+    const auto cubic = cubic_reference(x);
+    const double x2 = x * x;
+    return {cubic.value + x2 * x2 * (2.0 - x),
+            cubic.slope + x2 * x * (8.0 - 5.0 * x),
+            cubic.curvature + x2 * (24.0 - 20.0 * x)};
+}
+
+struct HermiteData {
+    std::shared_ptr<const std::vector<double>> x;
+    std::shared_ptr<const std::vector<double>> y;
+    std::shared_ptr<const std::vector<double>> dy;
+    std::shared_ptr<const std::vector<double>> d2y;
+
+    template <typename Reference>
+    HermiteData(const std::vector<double>& knots, Reference reference)
+        : x(std::make_shared<const std::vector<double>>(knots))
+    {
+        auto values = std::make_shared<std::vector<double>>();
+        auto slopes = std::make_shared<std::vector<double>>();
+        auto curvatures = std::make_shared<std::vector<double>>();
+        for (double knot : knots) {
+            const auto sample = reference(knot);
+            values->push_back(sample.value);
+            slopes->push_back(sample.slope);
+            curvatures->push_back(sample.curvature);
+        }
+        y = values;
+        dy = slopes;
+        d2y = curvatures;
+    }
+};
+
+template <typename Hermite>
+void check_hermite_sample(const Hermite& spline, double x, HermiteSample expected)
+{
+    CAPTURE(x);
+    constexpr double tolerance = 1e-10;
+    CHECK(spline.eval(x) == Catch::Approx(expected.value).margin(tolerance));
+    CHECK(spline.derivative(x) == Catch::Approx(expected.slope).margin(tolerance));
+    CHECK(spline.second_derivative(x) == Catch::Approx(expected.curvature).margin(tolerance));
+}
+
+template <typename Hermite, typename Reference>
+void check_hermite_segments(const Hermite& spline, Reference reference)
+{
+    const auto& knots = spline.xdata();
+    for (std::size_t i = 1; i < knots.size(); ++i) {
+        CAPTURE(i);
+        const double left = knots[i - 1];
+        const double width = knots[i] - left;
+        for (double fraction : {0.25, 0.5, 0.75}) {
+            const double x = left + fraction * width;
+            check_hermite_sample(spline, x, reference(x));
+        }
+    }
+}
+
+template <typename Hermite, typename Reference>
+void check_hermite_endpoints(const Hermite& constant, const Hermite& polynomial,
+                             Reference reference)
+{
+    const auto& knots = constant.xdata();
+    for (bool left : {true, false}) {
+        const double endpoint = left ? knots.front() : knots.back();
+        const double neighbor = left ? knots[1] : knots[knots.size() - 2];
+        CAPTURE(endpoint);
+
+        for (double x : {endpoint, std::nextafter(endpoint, neighbor)}) {
+            check_hermite_sample(constant, x, reference(x));
+            check_hermite_sample(polynomial, x, reference(x));
+        }
+
+        const double beyond = endpoint + (endpoint - neighbor) / 8.0;
+        for (double x : {std::nextafter(endpoint, beyond), beyond}) {
+            CAPTURE(x);
+            CHECK(constant.eval(x) == reference(endpoint).value);
+            CHECK(constant.derivative(x) == 0.0);
+            CHECK(constant.second_derivative(x) == 0.0);
+            check_hermite_sample(polynomial, x, reference(x));
+        }
+    }
+}
+
+} // namespace
+
+TEST_CASE("Hermite derivatives reproduce analytic polynomials on each segment",
+          "[hermite][derivatives]")
+{
+    const std::vector<double> knots{-1.5, -0.5, 0.0, 2.5};
+    SECTION("Cubic Hermite") {
+        const HermiteData data(knots, cubic_reference);
+        check_hermite_segments(Cubic(data.x, data.y, data.dy), cubic_reference);
+    }
+    SECTION("Quintic Hermite") {
+        const HermiteData data(knots, quintic_reference);
+        check_hermite_segments(Quintic(data.x, data.y, data.dy, data.d2y), quintic_reference);
+    }
+}
+
+TEST_CASE("Hermite continuity at an interior knot", "[hermite][continuity]")
+{
+    // Isolate both segments to evaluate their one-sided limits exactly at x=0.
+    // The full spline then exercises interval selection around the same join.
+    constexpr double step = 1.0 / 1024.0;
+
+    SECTION("Cubic Hermite is C1, with a possible jump in curvature") {
+        const auto right = [](double x) {
+            auto sample = cubic_reference(x);
+            sample.value += 2.0 * x * x;
+            sample.slope += 4.0 * x;
+            sample.curvature += 4.0;
+            return sample;
+        };
+        const HermiteData left_data({-2.0, 0.0}, cubic_reference);
+        const HermiteData right_data({0.0, 3.0}, right);
+        const HermiteData joined({-2.0, 0.0, 3.0}, [right](double x) {
+            return x < 0.0 ? cubic_reference(x) : right(x);
+        });
+        const Cubic left_segment(left_data.x, left_data.y, left_data.dy);
+        const Cubic right_segment(right_data.x, right_data.y, right_data.dy);
+        const Cubic spline(joined.x, joined.y, joined.dy);
+
+        check_hermite_sample(left_segment, 0.0, {3.0, 2.0, 2.0});
+        check_hermite_sample(right_segment, 0.0, {3.0, 2.0, 6.0});
+        check_hermite_sample(spline, -step, cubic_reference(-step));
+        check_hermite_sample(spline, 0.0, {3.0, 2.0, 6.0}); // Right segment at the knot.
+        check_hermite_sample(spline, step, right(step));
+    }
+
+    SECTION("Quintic Hermite is C2") {
+        const auto right = [](double x) {
+            auto sample = quintic_reference(x);
+            const double x2 = x * x;
+            sample.value += 4.0 * x2 * x;
+            sample.slope += 12.0 * x2;
+            sample.curvature += 24.0 * x;
+            return sample;
+        };
+        const HermiteData left_data({-2.0, 0.0}, quintic_reference);
+        const HermiteData right_data({0.0, 3.0}, right);
+        const HermiteData joined({-2.0, 0.0, 3.0}, [right](double x) {
+            return x < 0.0 ? quintic_reference(x) : right(x);
+        });
+        const Quintic left_segment(left_data.x, left_data.y, left_data.dy, left_data.d2y);
+        const Quintic right_segment(right_data.x, right_data.y, right_data.dy, right_data.d2y);
+        const Quintic spline(joined.x, joined.y, joined.dy, joined.d2y);
+
+        const HermiteSample limit{3.0, 2.0, 2.0};
+        check_hermite_sample(left_segment, 0.0, limit);
+        check_hermite_sample(right_segment, 0.0, limit);
+        check_hermite_sample(spline, -step, quintic_reference(-step));
+        check_hermite_sample(spline, 0.0, limit);
+        check_hermite_sample(spline, step, right(step));
+    }
+}
+
+TEST_CASE("Hermite derivatives at and immediately around the endpoints",
+          "[hermite][endpoints]")
+{
+    const std::vector<std::vector<double>> grids{{-1.5, 2.5}, {-1.5, -0.5, 0.0, 2.5}};
+    SECTION("Cubic Hermite") {
+        for (const auto& knots : grids) {
+            CAPTURE(knots.size());
+            const HermiteData data(knots, cubic_reference);
+            check_hermite_endpoints(Cubic(data.x, data.y, data.dy),
+                Cubic(data.x, data.y, data.dy, ExtrapolationMode::Polynomial), cubic_reference);
+        }
+    }
+    SECTION("Quintic Hermite") {
+        for (const auto& knots : grids) {
+            CAPTURE(knots.size());
+            const HermiteData data(knots, quintic_reference);
+            check_hermite_endpoints(Quintic(data.x, data.y, data.dy, data.d2y),
+                Quintic(data.x, data.y, data.dy, data.d2y, ExtrapolationMode::Polynomial),
+                quintic_reference);
+        }
+    }
 }
 
 TEST_CASE("Cubic Hermite canon ball interpolation", "[hermite]")

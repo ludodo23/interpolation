@@ -84,7 +84,7 @@ constexpr const T& clamp(
 /**
  * @brief Extrapolation mode for interpolators.
  *
- * - None : no extrapolation, t is clamped to [0,1] (default safe behaviour).
+ * - None : constant extension using the nearest endpoint value (default).
  * - Linear : linear extrapolation using the segment slope.
  * - Polynomial : polynomial extrapolation (cubic/quintic/Hermite), matching scipy default.
  */
@@ -319,6 +319,16 @@ protected:
     std::shared_ptr<IntervalSearch> search_;
     ExtrapolationMode extrapolate_mode_;
 
+    bool has_constant_extension_at(double X) const {
+        return extrapolate_mode_ == ExtrapolationMode::None
+            && (X < x_->front() || X > x_->back());
+    }
+
+    T zero_like_sample() const {
+        // Preserve the shape of vector-valued samples without requiring T{}.
+        return y_->front() * 0.0;
+    }
+
 public:
 
     static ExtrapolationMode from_bool(bool extrapolate) {
@@ -534,7 +544,9 @@ public:
  *
  * for each segment.
  *
- * In particular, derivative() is the exact derivative of eval().
+ * In ExtrapolationMode::None, both derivatives are zero strictly outside
+ * the knot range. At an endpoint, they are taken from the adjacent segment
+ * inside the domain.
  *
  * T must support:
  *
@@ -676,9 +688,13 @@ public:
     /**
      * @brief Evaluate dy/dx.
      *
-     * This is the exact derivative of eval().
+     * At a domain endpoint, return the derivative from the interior segment.
      */
     T derivative(double X) const {
+        if (this->has_constant_extension_at(X)) {
+            return this->zero_like_sample();
+        }
+
         int i;
         double h;
         double t;
@@ -709,9 +725,13 @@ public:
     /**
      * @brief Evaluate d²y/dx².
      *
-     * This is the exact second derivative of eval().
+     * At a domain endpoint, return the second derivative from the interior segment.
      */
     T second_derivative(double X) const {
+        if (this->has_constant_extension_at(X)) {
+            return this->zero_like_sample();
+        }
+
         int i;
         double h;
         double t;
@@ -752,6 +772,10 @@ public:
  *
  * The resulting polynomial is C2 continuous provided the supplied
  * derivatives are themselves continuous at the nodes.
+ *
+ * In ExtrapolationMode::None, both derivatives are zero strictly outside
+ * the knot range. At an endpoint, they are taken from the adjacent segment
+ * inside the domain.
  *
  * This is particularly useful for physical trajectories where:
  *
@@ -951,9 +975,13 @@ public:
     /**
      * @brief Evaluate dy/dx.
      *
-     * This is the exact first derivative of eval().
+     * At a domain endpoint, return the derivative from the interior segment.
      */
     T derivative(double X) const {
+        if (this->has_constant_extension_at(X)) {
+            return this->zero_like_sample();
+        }
+
         int i;
         double h;
         double t;
@@ -1011,9 +1039,13 @@ public:
     /**
      * @brief Evaluate d²y/dx².
      *
-     * This is the exact second derivative of eval().
+     * At a domain endpoint, return the second derivative from the interior segment.
      */
     T second_derivative(double X) const {
+        if (this->has_constant_extension_at(X)) {
+            return this->zero_like_sample();
+        }
+
         int i;
         double h;
         double t;
