@@ -650,3 +650,21 @@ TEST_CASE("Cubic Hermite canon ball interpolation", "[hermite]")
         REQUIRE(actual == Catch::Approx(y_res.at(i)).margin(absolute_tolerance)); // Scipy
     }
 }
+
+TEST_CASE("Interval searches reject non-finite inputs", "[interval][validation]") {
+    using namespace interpolation;
+    using Samples = const std::vector<double>;
+    const double inf = std::numeric_limits<double>::infinity();
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    auto x = std::make_shared<Samples>(Samples{0., 1., 2.});
+    UniformGridIntervalSearch uniform(x);
+    BinarySearchInterval binary(x);
+    LinearCachedIntervalSearch cached(x);
+    for (double q : {inf, -inf, nan}) {
+        CHECK_THROWS(uniform.find(q));
+        CHECK_THROWS(binary.find(q));
+        CHECK_THROWS(cached.find(q));
+    }
+    CHECK_THROWS(BinarySearchInterval(std::make_shared<Samples>(Samples{0., inf})));
+    CHECK_THROWS(BinarySearchInterval(std::make_shared<Samples>(Samples{nan, 1.})));
+}
