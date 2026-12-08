@@ -13,6 +13,10 @@ add_executable(test_interpolation
 )
 
 # Plus besoin de target_include_directories : on linke la target INTERFACE
+if(INTERPOLATION_WITH_EIGEN)
+    target_sources(test_interpolation PRIVATE test_piecewise_chebyshev.cpp)
+endif()
+
 target_link_libraries(test_interpolation PRIVATE
     interpolation               # ← hérite de include/ via INTERFACE
     Catch2::Catch2WithMain
