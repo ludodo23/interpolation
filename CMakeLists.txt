@@ -22,5 +22,12 @@ target_include_directories(interpolation INTERFACE include/)
 # -------------------------
 # TESTS
 # -------------------------
+option(INTERPOLATION_WITH_EIGEN "Enable Eigen-based Chebyshev interpolation" OFF)
+if(INTERPOLATION_WITH_EIGEN)
+    find_package(Eigen3 3.4 REQUIRED)
+    target_link_libraries(interpolation INTERFACE Eigen3::Eigen)
+    target_compile_definitions(interpolation INTERFACE INTERPOLATION_WITH_EIGEN=1)
+endif()
+
 enable_testing()
 add_subdirectory(tests)
