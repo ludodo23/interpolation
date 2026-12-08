@@ -1257,3 +1257,6 @@ public:
 } // namespace interpolation
 
 // EOF
+#if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
+#include "interpolation/piecewise_chebyshev.hpp"
+#endif
