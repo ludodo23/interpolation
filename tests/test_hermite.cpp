@@ -1,3 +1,5 @@
+#include <thread>
+#include <atomic>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include <vector>
@@ -667,4 +669,47 @@ TEST_CASE("Interval searches reject non-finite inputs", "[interval][validation]"
     }
     CHECK_THROWS(BinarySearchInterval(std::make_shared<Samples>(Samples{0., inf})));
     CHECK_THROWS(BinarySearchInterval(std::make_shared<Samples>(Samples{nan, 1.})));
+TEST_CASE("Strict interpolation rejects out-of-domain queries", "[hermite][extrapolation]") {
+    using namespace interpolation;
+    auto x = std::make_shared<const std::vector<double>>(std::vector<double>{0., 1.});
+    auto y = std::make_shared<const std::vector<double>>(std::vector<double>{0., 1.});
+    auto dy = std::make_shared<const std::vector<double>>(std::vector<double>{1., 1.});
+    CubicHermiteInterpolator<double> h(x, y, dy, ExtrapolationMode::Throw);
+    LinearInterpolator<double> l(x, y, ExtrapolationMode::Throw);
+    CHECK(h.eval(0.) == 0.);
+    CHECK(h.eval(1.) == 1.);
+    CHECK_THROWS(h.eval(-0.1));
+    CHECK_THROWS(h.derivative(1.1));
+    CHECK_THROWS(h.second_derivative(-0.1));
+    CHECK_THROWS(l.eval(1.1));
+}
+
+TEST_CASE("Cached interval search agrees with binary search for nonmonotonic queries", "[interval][regression]") {
+    auto x = std::make_shared<const std::vector<double>>(std::vector<double>{0., 1., 3., 7., 8.});
+    interpolation::LinearCachedIntervalSearch cached(x);
+    interpolation::BinarySearchInterval binary(x);
+    for (double q : {8., 0., 3., 7.5, 1., -1., 2., 9., 4.}) {
+        CHECK(cached.find(q) == binary.find(q));
+    }
+}
+
+TEST_CASE("Shared cached search is correct under concurrent queries", "[interval][thread]") {
+    auto x = std::make_shared<const std::vector<double>>(std::vector<double>{0.,1.,3.,7.,8.});
+    interpolation::LinearCachedIntervalSearch cached(x);
+    interpolation::BinarySearchInterval binary(x);
+    std::atomic<bool> ok{true};
+    std::vector<std::thread> workers;
+    const double queries[] = {-1.,0.,1.,2.,3.,4.,7.,8.,9.};
+    for (unsigned j=0;j<8;++j) workers.emplace_back([&,j] {
+        for (unsigned i=0;i<20000;++i) {
+            double q=queries[(i+j)%9];
+            if (cached.find(q)!=binary.find(q)) ok.store(false);
+        }
+    });
+    for (auto& worker:workers) worker.join();
+    CHECK(ok.load());
+    auto copy=cached;
+    CHECK(copy.find(4.)==binary.find(4.));
+    copy=cached;
+    CHECK(copy.find(8.)==binary.find(8.));
 }

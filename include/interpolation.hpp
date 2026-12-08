@@ -22,6 +22,7 @@
  */
 
 #pragma once
+#include <atomic>
 
 #include <vector>
 #include <memory>
@@ -87,11 +88,13 @@ constexpr const T& clamp(
  * - None : constant extension using the nearest endpoint value (default).
  * - Linear : linear extrapolation using the segment slope.
  * - Polynomial : polynomial extrapolation (cubic/quintic/Hermite), matching scipy default.
+ * - Throw : reject queries outside the closed knot range.
  */
 enum class ExtrapolationMode {
     None,
     Linear,
-    Polynomial
+    Polynomial,
+    Throw
 };
 
 // ================================
@@ -213,9 +216,19 @@ public:
     )
         : IntervalSearch(std::move(x)) {}
 
+    LinearCachedIntervalSearch(const LinearCachedIntervalSearch& other)
+        : IntervalSearch(other), last_(0) {}
+    LinearCachedIntervalSearch& operator=(const LinearCachedIntervalSearch& other) {
+        if (this != &other) {
+            IntervalSearch::operator=(other);
+            last_.store(0, std::memory_order_relaxed);
+        }
+        return *this;
+    }
+
 protected:
     int find_impl(double X) const override {
-        int i = static_cast<int>(last_);
+        int i = static_cast<int>(last_.load(std::memory_order_relaxed));
 
         if (X >= (*x_)[i + 1]) {
             while (
@@ -225,31 +238,32 @@ protected:
                 ++i;
             }
 
-            last_ = static_cast<size_t>(i);
+            last_.store(static_cast<size_t>(i), std::memory_order_relaxed);
         }
         else {
             while (i > 0 && X < (*x_)[i]) {
                 --i;
             }
 
-            last_ = static_cast<size_t>(i);
+            last_.store(static_cast<size_t>(i), std::memory_order_relaxed);
         }
 
         return i;
     }
 
     int get_first() const override {
-        last_ = 0;
+        last_.store(0, std::memory_order_relaxed);
         return 0;
     }
 
     int get_last() const override {
-        last_ = x_->size() - 2;
-        return static_cast<int>(last_);
+        const auto i = x_->size() - 2;
+        last_.store(i, std::memory_order_relaxed);
+        return static_cast<int>(i);
     }
 
 private:
-    mutable size_t last_{0};
+    mutable std::atomic<size_t> last_{0};
 };
 
 /**
@@ -413,8 +427,14 @@ public:
 
     /**
      * @brief Find the interpolation interval.
+     *
+     * In ExtrapolationMode::Throw, reject queries outside the knot range.
      */
     virtual int search(double X) const {
+        if (extrapolate_mode_ == ExtrapolationMode::Throw
+            && !(X >= x_->front() && X <= x_->back())) {
+            INTERP_ERROR("Interpolator: query outside the knot range");
+        }
         return search_->find(X);
     }
 
