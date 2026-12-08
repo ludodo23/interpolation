@@ -91,7 +91,8 @@ constexpr const T& clamp(
 enum class ExtrapolationMode {
     None,
     Linear,
-    Polynomial
+    Polynomial,
+    Throw ///< Reject queries strictly outside the knot range.
 };
 
 // ================================
@@ -403,6 +404,10 @@ public:
      * @brief Find the interpolation interval.
      */
     virtual int search(double X) const {
+        if (extrapolate_mode_ == ExtrapolationMode::Throw &&
+            (X < x_->front() || X > x_->back())) {
+            INTERP_ERROR("Interpolator: query outside knot range");
+        }
         return search_->find(X);
     }
 
