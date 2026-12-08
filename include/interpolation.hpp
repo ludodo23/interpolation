@@ -205,6 +205,16 @@ public:
     )
         : IntervalSearch(std::move(x)) {}
 
+    LinearCachedIntervalSearch(const LinearCachedIntervalSearch& other)
+        : IntervalSearch(other), last_(0) {}
+    LinearCachedIntervalSearch& operator=(const LinearCachedIntervalSearch& other) {
+        if (this != &other) {
+            IntervalSearch::operator=(other);
+            last_.store(0, std::memory_order_relaxed);
+        }
+        return *this;
+    }
+
 protected:
     int find_impl(double X) const override {
         int i = static_cast<int>(last_.load(std::memory_order_relaxed));
@@ -236,8 +246,9 @@ protected:
     }
 
     int get_last() const override {
-        last_ = x_->size() - 2;
-        return static_cast<int>(last_);
+        const auto i = x_->size() - 2;
+        last_.store(i, std::memory_order_relaxed);
+        return static_cast<int>(i);
     }
 
 private:
