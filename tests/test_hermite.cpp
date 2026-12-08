@@ -1,3 +1,5 @@
+#include <thread>
+#include <atomic>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include <vector>
@@ -658,4 +660,25 @@ TEST_CASE("Cached interval search agrees with binary search for nonmonotonic que
     for (double q : {8., 0., 3., 7.5, 1., -1., 2., 9., 4.}) {
         CHECK(cached.find(q) == binary.find(q));
     }
+}
+
+TEST_CASE("Shared cached search is correct under concurrent queries", "[interval][thread]") {
+    auto x = std::make_shared<const std::vector<double>>(std::vector<double>{0.,1.,3.,7.,8.});
+    interpolation::LinearCachedIntervalSearch cached(x);
+    interpolation::BinarySearchInterval binary(x);
+    std::atomic<bool> ok{true};
+    std::vector<std::thread> workers;
+    const double queries[] = {-1.,0.,1.,2.,3.,4.,7.,8.,9.};
+    for (unsigned j=0;j<8;++j) workers.emplace_back([&,j] {
+        for (unsigned i=0;i<20000;++i) {
+            double q=queries[(i+j)%9];
+            if (cached.find(q)!=binary.find(q)) ok.store(false);
+        }
+    });
+    for (auto& worker:workers) worker.join();
+    CHECK(ok.load());
+    auto copy=cached;
+    CHECK(copy.find(4.)==binary.find(4.));
+    copy=cached;
+    CHECK(copy.find(8.)==binary.find(8.));
 }
