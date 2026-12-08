@@ -653,6 +653,21 @@ TEST_CASE("Cubic Hermite canon ball interpolation", "[hermite]")
     }
 }
 
+TEST_CASE("Strict interpolation rejects out-of-domain queries", "[hermite][extrapolation]") {
+    using namespace interpolation;
+    auto x = std::make_shared<const std::vector<double>>(std::vector<double>{0., 1.});
+    auto y = std::make_shared<const std::vector<double>>(std::vector<double>{0., 1.});
+    auto dy = std::make_shared<const std::vector<double>>(std::vector<double>{1., 1.});
+    CubicHermiteInterpolator<double> h(x, y, dy, ExtrapolationMode::Throw);
+    LinearInterpolator<double> l(x, y, ExtrapolationMode::Throw);
+    CHECK(h.eval(0.) == 0.);
+    CHECK(h.eval(1.) == 1.);
+    CHECK_THROWS(h.eval(-0.1));
+    CHECK_THROWS(h.derivative(1.1));
+    CHECK_THROWS(h.second_derivative(-0.1));
+    CHECK_THROWS(l.eval(1.1));
+}
+
 TEST_CASE("Cached interval search agrees with binary search for nonmonotonic queries", "[interval][regression]") {
     auto x = std::make_shared<const std::vector<double>>(std::vector<double>{0., 1., 3., 7., 8.});
     interpolation::LinearCachedIntervalSearch cached(x);
