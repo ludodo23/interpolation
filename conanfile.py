@@ -13,7 +13,7 @@ class InterpolationConan(ConanFile):
 
     settings = "os", "arch", "compiler", "build_type"
 
-    exports_sources = "include/*", "tests/*"
+    exports_sources = "include/*", "tests/*", "CMakeLists.txt"
     no_copy_source = True
 
     generators = "CMakeDeps"
@@ -22,6 +22,7 @@ class InterpolationConan(ConanFile):
     # OPTIONS
     # -------------------------
     options = {
+        "with_eigen": [True, False],
         "tracy": [True, False],
         "asan": [True, False],
         "coverage": [True, False],
@@ -29,6 +30,7 @@ class InterpolationConan(ConanFile):
     }
 
     default_options = {
+        "with_eigen": False,
         "tracy": False,
         "asan": False,
         "coverage": False,
@@ -42,6 +44,10 @@ class InterpolationConan(ConanFile):
         version = re.search(r'INTERPOLATION_VERSION\s+"(.+)"', content)
         if version:
             self.version = version.group(1)
+
+    def requirements(self):
+        if self.options.with_eigen:
+            self.requires("eigen/[^3.4.0]", transitive_headers=True)
 
     def build_requirements(self):
         self.test_requires("catch2/3.4.0")
@@ -60,6 +66,7 @@ class InterpolationConan(ConanFile):
         tc.variables["ENABLE_COVERAGE"] = self.options.coverage
         tc.variables["ENABLE_PERF"] = self.options.perf
 
+        tc.variables["INTERPOLATION_WITH_EIGEN"] = bool(self.options.with_eigen)
         tc.generate()
 
     def build(self):
@@ -78,8 +85,12 @@ class InterpolationConan(ConanFile):
         copy(self, "*.hpp", self.source_folder, self.package_folder)
 
     def package_info(self):
+        if self.options.with_eigen:
+            self.cpp_info.defines.append("INTERPOLATION_WITH_EIGEN=1")
         self.cpp_info.bindirs = []
         self.cpp_info.libdirs = []
 
     def package_id(self):
-        self.info.clear()
+        self.info.settings.clear()
+        for option in ("tracy", "asan", "coverage", "perf"):
+            self.info.options.rm_safe(option)
