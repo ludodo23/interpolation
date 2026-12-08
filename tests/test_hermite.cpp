@@ -669,6 +669,8 @@ TEST_CASE("Interval searches reject non-finite inputs", "[interval][validation]"
     }
     CHECK_THROWS(BinarySearchInterval(std::make_shared<Samples>(Samples{0., inf})));
     CHECK_THROWS(BinarySearchInterval(std::make_shared<Samples>(Samples{nan, 1.})));
+}
+
 TEST_CASE("Strict interpolation rejects out-of-domain queries", "[hermite][extrapolation]") {
     using namespace interpolation;
     auto x = std::make_shared<const std::vector<double>>(std::vector<double>{0., 1.});
