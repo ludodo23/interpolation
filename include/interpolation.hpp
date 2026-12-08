@@ -127,7 +127,13 @@ public:
             );
         }
 
+        if (!std::isfinite(x_->front())) {
+            INTERP_ERROR("IntervalSearch: x must be finite");
+        }
         for (size_t i = 1; i < x_->size(); ++i) {
+            if (!std::isfinite((*x_)[i]) || !std::isfinite((*x_)[i] - (*x_)[i - 1])) {
+                INTERP_ERROR("IntervalSearch: x and interval widths must be finite");
+            }
             if (!((*x_)[i] > (*x_)[i - 1])) {
                 INTERP_ERROR(
                     "Interpolator: x must be strictly increasing"
@@ -140,6 +146,9 @@ public:
     virtual ~IntervalSearch() = default;
 
     int find(double X) const {
+        if (!std::isfinite(X)) {
+            INTERP_ERROR("IntervalSearch: query must be finite");
+        }
         if (X <= x_->front()) {
             return get_first();
         }
@@ -334,6 +343,9 @@ protected:
     ExtrapolationMode extrapolate_mode_;
 
     bool has_constant_extension_at(double X) const {
+        if (!std::isfinite(X)) {
+            INTERP_ERROR("Interpolator: query must be finite");
+        }
         return extrapolate_mode_ == ExtrapolationMode::None
             && (X < x_->front() || X > x_->back());
     }
