@@ -1,4 +1,6 @@
 #include <interpolation.hpp>
+
+#if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include <cmath>
@@ -64,3 +66,4 @@ TEST_CASE("Chebyshev chooses right segment at internal knots", "[chebyshev]") {
     CHECK(p.eval(1)==Approx(2));
     CHECK(p.eval(2)==Approx(2));
 }
+#endif

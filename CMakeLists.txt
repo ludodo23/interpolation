@@ -17,7 +17,10 @@ option(ENABLE_PERF     "Enable perf-friendly flags" OFF)
 # LIB HEADER-ONLY
 # -------------------------
 add_library(interpolation INTERFACE)
-target_include_directories(interpolation INTERFACE include/)
+target_include_directories(interpolation INTERFACE
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
+)
 
 # -------------------------
 # TESTS
@@ -29,5 +32,7 @@ if(INTERPOLATION_WITH_EIGEN)
     target_compile_definitions(interpolation INTERFACE INTERPOLATION_WITH_EIGEN=1)
 endif()
 
-enable_testing()
-add_subdirectory(tests)
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
