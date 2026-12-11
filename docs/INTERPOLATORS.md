@@ -16,7 +16,7 @@ This document describes the mathematical models, not a promise that every API al
 | Biquadratic | 2 | 9 values | C0 | [#29](https://github.com/ludodo23/interpolation/issues/29) |
 | Bicubic Lagrange | 2 | 16 values | C0 | [#30](https://github.com/ludodo23/interpolation/issues/30) |
 | Bicubic Hermite | 2 | 16 scalar DOFs | C1 | #30 |
-| Tensor Lagrange | N | (p+1)^N values | C0 | [#33](https://github.com/ludodo23/interpolation/issues/33) |
+| Tensor Lagrange | N | (p+1)^N values | C0 | Implemented (#33) |
 | Linear simplex | N | N+1 values | C0 | [#32](https://github.com/ludodo23/interpolation/issues/32) |
 | Higher-order simplex | N | binomial(N+p,p) values | C0 | [#34](https://github.com/ludodo23/interpolation/issues/34) |
 | Tensor Hermite | N | 4^N or 6^N scalar DOFs | C1 or C2 | [#35](https://github.com/ludodo23/interpolation/issues/35) |
@@ -87,6 +87,8 @@ $$P(\mathbf{x})=\sum_{\epsilon} f_\epsilon\prod_{d=1}^N t_d^{\epsilon_d}(1-t_d)^
 Bilinear uses four corners, trilinear eight. Exact for polynomials affine in each coordinate separately (including xy or xyz), not just total-degree-one polynomials. C0 on a conforming grid; gradients generally jump at faces. Convex weights inside cells preserve scalar bounds. O(2^N) local values and nested evaluation; axis searches are additional. Applications: atmospheric, aerodynamic and physical lookup tables.
 
 ### Tensor Lagrange (#29, #30, #33)
+
+Public API: `TensorLagrangeInterpolator<T,N,P>` for equal degrees, `AnisotropicTensorLagrangeInterpolator<T,P0,P1,...>` for different positive degrees. Aliases: `BiquadraticInterpolator`, `BicubicLagrangeInterpolator`, `TriquadraticInterpolator`, `TricubicInterpolator`. The stencil starts at clamp(i-floor((P-1)/2),0,M-P-1) on each axis (i is the containing interval, M the axis length). This convention need not coincide with the dedicated 1D quadratic class. The API provides eval, derivative, gradient, second_derivative (including mixed derivatives), partial with per-axis derivative orders 0–2, and batch evaluation. Linear extrapolation tensors the endpoint tangent extensions on outside axes; this includes mixed terms when multiple axes are outside. None clamps each outside axis, Polynomial continues the boundary polynomial, Throw rejects outside points. At knots use the right cell except at the final knot. Basis construction costs O(sum (P_d+1)^2); contraction costs O(product (P_d+1)).
 
 For degree $p_d$ on axis d, define its local one-dimensional Lagrange basis $L_{d,j}$.
 
