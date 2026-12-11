@@ -13,12 +13,13 @@ extensions = [
     "breathe",          # bridge Doxygen XML → Sphinx
     "myst_parser",      # parse .md files
     "sphinx.ext.autodoc",
+    "sphinx.ext.mathjax",
     "sphinx.ext.viewcode",
     "sphinx_rtd_theme",
 ]
 
 # -- MyST (Markdown) ----------------------------------------------------------
-myst_enable_extensions = ["colon_fence", "deflist"]
+myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
 
 # -- Breathe ------------------------------------------------------------------
