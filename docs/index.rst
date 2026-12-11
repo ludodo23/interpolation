@@ -25,6 +25,14 @@ interpolation
    api_reference
 
 .. toctree::
+   :maxdepth: 2
+   :caption: Scientific validation / Validation scientifique
+
+   validation
+   test_catalogue
+   test_results
+
+.. toctree::
    :maxdepth: 1
    :caption: About
 

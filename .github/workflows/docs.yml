@@ -1,12 +1,17 @@
 name: Deploy Docs
 
 on:
-  push:
+  pull_request:
+    branches: [main]
+  workflow_run:
+    workflows: ['C++ CI - Conan Install, Build, Create']
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -16,9 +21,12 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Install Doxygen
         run: sudo apt-get install -y doxygen
@@ -37,20 +45,37 @@ jobs:
       - name: Copy README into docs
         run: cp README.md docs/readme.md
 
+      - name: Download CI reports
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: test-results-*
+          path: ci-reports
+
+      - name: Generate validation pages
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: python docs/generate_validation.py --reports ci-reports --sha "$SOURCE_SHA" --run-url "$RUN_URL"
+
       - name: Build Sphinx
         run: |
-          sphinx-build -b html docs docs/_build/html
+          sphinx-build -n -W --keep-going -b html docs docs/_build/html
           # The README's raw HTML image tags keep their relative URLs.
           mkdir -p docs/_build/html/assets
           cp assets/{icon,logo,wordmark}.png docs/_build/html/assets/
 
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs/_build/html
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

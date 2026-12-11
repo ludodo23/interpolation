@@ -66,18 +66,317 @@ both a two-knot grid and a multi-segment grid.
    :project: interpolation
    :members:
 
+:ref:`Theory (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
+
 .. doxygenclass:: interpolation::LinearInterpolator
    :project: interpolation
    :members:
+
+:ref:`Theory (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
 
 .. doxygenclass:: interpolation::CubicHermiteInterpolator
    :project: interpolation
    :members:
 
+:ref:`Theory (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
+
 .. doxygenclass:: interpolation::QuinticHermiteInterpolator
    :project: interpolation
    :members:
 
+:ref:`Theory (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
+
 .. doxygenclass:: interpolation::CatmullRomInterpolator
    :project: interpolation
+   :members:
+
+
+Interpolation families / Familles d'interpolation
+------------------------------------------------
+
+The following index links each family to its mathematical course. Generated class members are included below. Eigen-dependent APIs require Eigen in consumer builds.
+
+.. _api-family-linear:
+
+Linear
+~~~~~~
+
+``interpolation::LinearInterpolator``
+
+:ref:`Theory (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
+
+Key methods: :cpp:func:`interpolation::LinearInterpolator::eval`
+
+
+
+.. _api-family-quadratic:
+
+Quadratic Lagrange
+~~~~~~~~~~~~~~~~~~
+
+``interpolation::QuadraticInterpolator``
+
+:ref:`Theory (EN) <course-en-quadratic>` · :ref:`Théorie (FR) <course-fr-quadratic>`
+
+Key methods: :cpp:func:`interpolation::QuadraticInterpolator::eval`
+
+.. doxygenclass:: interpolation::QuadraticInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-cubic-hermite:
+
+Cubic Hermite
+~~~~~~~~~~~~~
+
+``interpolation::CubicHermiteInterpolator``
+
+:ref:`Theory (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
+
+Key methods: :cpp:func:`interpolation::CubicHermiteInterpolator::eval`
+
+
+
+.. _api-family-catmull-rom:
+
+Catmull–Rom
+~~~~~~~~~~~
+
+``interpolation::CatmullRomInterpolator``
+
+:ref:`Theory (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
+
+Key methods: :cpp:func:`interpolation::CatmullRomInterpolator::eval`
+
+
+
+.. _api-family-quintic-hermite:
+
+Quintic Hermite
+~~~~~~~~~~~~~~~
+
+``interpolation::QuinticHermiteInterpolator``
+
+:ref:`Theory (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
+
+Key methods: :cpp:func:`interpolation::QuinticHermiteInterpolator::eval`
+
+
+
+.. _api-family-chebyshev:
+
+Piecewise Chebyshev
+~~~~~~~~~~~~~~~~~~~
+
+``interpolation::PiecewiseChebyshevInterpolator``
+
+:ref:`Theory (EN) <course-en-chebyshev>` · :ref:`Théorie (FR) <course-fr-chebyshev>`
+
+Key methods: :cpp:func:`interpolation::PiecewiseChebyshevInterpolator::eval`
+
+.. doxygenclass:: interpolation::PiecewiseChebyshevInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-multilinear:
+
+Multilinear
+~~~~~~~~~~~
+
+``interpolation::MultilinearInterpolator``
+
+:ref:`Theory (EN) <course-en-multilinear>` · :ref:`Théorie (FR) <course-fr-multilinear>`
+
+Key methods: :cpp:func:`interpolation::MultilinearInterpolator::eval`
+
+.. doxygenclass:: interpolation::MultilinearInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-tensor-lagrange:
+
+Tensor Lagrange
+~~~~~~~~~~~~~~~
+
+``interpolation::AnisotropicTensorLagrangeInterpolator``
+
+:ref:`Theory (EN) <course-en-tensor-lagrange>` · :ref:`Théorie (FR) <course-fr-tensor-lagrange>`
+
+Key methods: :cpp:func:`interpolation::AnisotropicTensorLagrangeInterpolator::eval`
+
+.. doxygenclass:: interpolation::AnisotropicTensorLagrangeInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-tensor-hermite:
+
+Tensor Hermite
+~~~~~~~~~~~~~~
+
+``interpolation::TensorHermiteInterpolator``
+
+:ref:`Theory (EN) <course-en-tensor-hermite>` · :ref:`Théorie (FR) <course-fr-tensor-hermite>`
+
+Key methods: :cpp:func:`interpolation::TensorHermiteInterpolator::eval`
+
+.. doxygenclass:: interpolation::TensorHermiteInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-simplex:
+
+3. Simplex interpolation
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+``interpolation::SimplexInterpolator``, ``interpolation::RectilinearSimplexInterpolator``, ``interpolation::SimplexLagrangeInterpolator``
+
+:ref:`Theory (EN) <course-en-simplex>` · :ref:`Théorie (FR) <course-fr-simplex>`
+
+Key methods: :cpp:func:`interpolation::SimplexInterpolator::eval`
+
+.. doxygenclass:: interpolation::SimplexInterpolator
+   :project: interpolation
+   :members:
+
+.. doxygenclass:: interpolation::RectilinearSimplexInterpolator
+   :project: interpolation
+   :members:
+
+.. doxygenclass:: interpolation::SimplexLagrangeInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-splines:
+
+Quadratic and cubic interpolating splines
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``interpolation::QuadraticSplineInterpolator``, ``interpolation::CubicSplineInterpolator``
+
+:ref:`Theory (EN) <course-en-splines>` · :ref:`Théorie (FR) <course-fr-splines>`
+
+Key methods: :cpp:func:`interpolation::CubicSplineInterpolator::eval`
+
+.. doxygenclass:: interpolation::QuadraticSplineInterpolator
+   :project: interpolation
+   :members:
+
+.. doxygenclass:: interpolation::CubicSplineInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-bsplines:
+
+B-splines
+~~~~~~~~~
+
+``interpolation::BSplineInterpolator``, ``interpolation::TensorBSplineInterpolator``
+
+:ref:`Theory (EN) <course-en-bsplines>` · :ref:`Théorie (FR) <course-fr-bsplines>`
+
+Key methods: :cpp:func:`interpolation::BSplineInterpolator::eval`
+
+.. doxygenclass:: interpolation::BSplineInterpolator
+   :project: interpolation
+   :members:
+
+.. doxygenclass:: interpolation::TensorBSplineInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-idw:
+
+Shepard / inverse distance weighting
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``interpolation::IDWInterpolator``
+
+:ref:`Theory (EN) <course-en-idw>` · :ref:`Théorie (FR) <course-fr-idw>`
+
+Key methods: :cpp:func:`interpolation::IDWInterpolator::eval`
+
+.. doxygenclass:: interpolation::IDWInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-rbf:
+
+Radial basis functions
+~~~~~~~~~~~~~~~~~~~~~~
+
+``interpolation::RBFInterpolator``
+
+:ref:`Theory (EN) <course-en-rbf>` · :ref:`Théorie (FR) <course-fr-rbf>`
+
+Key methods: :cpp:func:`interpolation::RBFInterpolator::eval`
+
+.. doxygenclass:: interpolation::RBFInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-sparse-grid:
+
+6. Sparse grids
+~~~~~~~~~~~~~~~
+
+``interpolation::SparseGridInterpolator``
+
+:ref:`Theory (EN) <course-en-sparse-grid>` · :ref:`Théorie (FR) <course-fr-sparse-grid>`
+
+Key methods: :cpp:func:`interpolation::SparseGridInterpolator::eval`
+
+.. doxygenclass:: interpolation::SparseGridInterpolator
+   :project: interpolation
+   :members:
+
+
+.. _api-family-adaptive-grid:
+
+Dimension-adaptive sparse grids
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``interpolation::AdaptiveSparseGridInterpolator``
+
+:ref:`Theory (EN) <course-en-adaptive-grid>` · :ref:`Théorie (FR) <course-fr-adaptive-grid>`
+
+Key methods: :cpp:func:`interpolation::AdaptiveSparseGridInterpolator::eval`, :cpp:func:`interpolation::AdaptiveSparseGridInterpolator::diagnostics`
+
+.. doxygenclass:: interpolation::AdaptiveSparseGridInterpolator
+   :project: interpolation
+   :members:
+
+
+
+Geometry and numerical kernels
+------------------------------
+
+.. doxygenclass:: interpolation::core::RectilinearGrid
+   :members:
+
+.. doxygenclass:: interpolation::core::BarycentricMap
+   :members:
+
+.. doxygenclass:: interpolation::core::SimplexLagrangeBasis
+   :members:
+
+.. doxygenclass:: interpolation::core::BSplineBasis
+   :members:
+
+.. doxygenclass:: interpolation::core::ScatteredPointCloud
+   :members:
+
+.. doxygenclass:: interpolation::core::SparseGrid
+   :members:
+
+.. doxygenclass:: interpolation::core::SplineSegments
    :members:
