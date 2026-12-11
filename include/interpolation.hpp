@@ -1961,6 +1961,196 @@ template<typename T> using BicubicLagrangeInterpolator=TensorLagrangeInterpolato
 template<typename T> using TriquadraticInterpolator=TensorLagrangeInterpolator<T,3,2>;
 template<typename T> using TricubicInterpolator=TensorLagrangeInterpolator<T,3,3>;
 
+
+namespace core {
+constexpr size_t checked_power(size_t base,size_t n) {
+    size_t v=1;
+    for(size_t i=0;i<n;++i) {
+        if(v>std::numeric_limits<size_t>::max()/base) return 0;
+        v*=base;
+    }
+    return v;
+}
+
+// Endpoint Hermite bases, ordered by endpoint then derivative order.
+template<unsigned R>
+std::array<double,2*(R+1)> hermite_weights(double t,double h,unsigned order) {
+    static_assert(R==1 || R==2,"Only cubic and quintic Hermite supported");
+    const double cubic[4][6]={{1,0,-3,2,0,0},{0,1,-2,1,0,0},
+                              {0,0,3,-2,0,0},{0,0,-1,1,0,0}};
+    const double quintic[6][6]={{1,0,0,-10,15,-6},{0,1,0,-6,8,-3},
+        {0,0,.5,-1.5,1.5,-.5},{0,0,0,10,-15,6},
+        {0,0,0,-4,7,-3},{0,0,0,.5,-1,.5}};
+    std::array<double,2*(R+1)> w{};
+    for(size_t j=0;j<w.size();++j) {
+        const double* c=R==1?cubic[j]:quintic[j];
+        double v=0;
+        for(int k=2*R+1;k>=static_cast<int>(order);--k) {
+            double a=c[k];
+            for(unsigned l=0;l<order;++l) a*=k-l;
+            v=v*t+a;
+        }
+        const int exponent=int(j%(R+1))-int(order);
+        for(int k=0;k<exponent;++k) v*=h;
+        for(int k=0;k>exponent;--k) v/=h;
+        if(!std::isfinite(v)) INTERP_ERROR("TensorHermite: basis overflow");
+        w[j]=v;
+    }
+    return w;
+}
+} // namespace core
+
+/** Tensor Hermite interpolation with explicit mixed nodal derivatives.
+ * R=1: cubic, R=2: quintic. Data are node-major, then derivative
+ * multi-index in base R+1, last axis fastest (zero index is value).
+ */
+template<typename T,size_t N,unsigned R=1>
+class TensorHermiteInterpolator {
+    static_assert(N>0 && (R==1 || R==2),"Invalid Hermite dimension or order");
+    static constexpr size_t K=R+1;
+    static_assert(core::checked_power(2*K,N)!=0,"Hermite stencil overflow");
+public:
+    using Grid=core::RectilinearGrid<N>;
+    using Point=typename Grid::Point;
+    using Axes=typename Grid::Axes;
+    using Orders=std::array<unsigned,N>;
+    static constexpr size_t derivatives_per_node() {return core::checked_power(K,N);}
+    static constexpr size_t stencil_size() {return core::checked_power(2*K,N);}
+private:
+    std::shared_ptr<const Grid> grid_;
+    std::shared_ptr<const std::vector<T>> data_;
+    ExtrapolationMode mode_;
+    using Weights=std::array<std::array<double,2*K>,N>;
+
+    T contract(const Weights& w,size_t d,size_t node,size_t alpha) const {
+        if(d==N) return (*data_)[node*derivatives_per_node()+alpha];
+        T out=contract(w,d+1,node,alpha*K)*w[d][0];
+        for(size_t j=1;j<2*K;++j)
+            out=out+contract(w,d+1,node+(j/K)*grid_->strides()[d],
+                             alpha*K+j%K)*w[d][j];
+        return out;
+    }
+    template<size_t... I>
+    std::array<T,N> gradient_impl(const Point& p,std::index_sequence<I...>) const {
+        return {{derivative(p,I)...}};
+    }
+public:
+    TensorHermiteInterpolator(std::shared_ptr<const Grid> grid,
+        std::shared_ptr<const std::vector<T>> data,
+        ExtrapolationMode mode=ExtrapolationMode::None)
+        :grid_(std::move(grid)),data_(std::move(data)),mode_(mode) {
+        if(!grid_ || !data_ || grid_->size()>std::numeric_limits<size_t>::max()/derivatives_per_node()
+            || data_->size()!=grid_->size()*derivatives_per_node())
+            INTERP_ERROR("TensorHermite: invalid derivative data shape");
+    }
+    TensorHermiteInterpolator(Axes axes,std::vector<T> data,
+        ExtrapolationMode mode=ExtrapolationMode::None)
+        :TensorHermiteInterpolator(std::make_shared<Grid>(std::move(axes)),
+            std::make_shared<std::vector<T>>(std::move(data)),mode) {}
+
+    const Grid& grid() const {return *grid_;}
+    const std::vector<T>& ydata() const {return *data_;}
+
+    // Estimate all mixed derivatives by successive local Lagrange
+    // differentiation along each axis. Uses 3 nodes for cubic, 5 for quintic.
+    static TensorHermiteInterpolator from_values(Axes axes,std::vector<T> values,
+        ExtrapolationMode mode=ExtrapolationMode::None) {
+        auto g=std::make_shared<Grid>(std::move(axes));
+        if(values.size()!=g->size() ||
+           g->size()>std::numeric_limits<size_t>::max()/derivatives_per_node())
+            INTERP_ERROR("TensorHermite: invalid values shape");
+        constexpr size_t S=2*R+1;
+        for(const auto& a:g->axes())
+            if(a.size()<S) INTERP_ERROR("TensorHermite: insufficient nodes for derivative estimation");
+        std::vector<std::vector<T>> fields;
+        fields.reserve(derivatives_per_node());
+        fields.push_back(std::move(values));
+        for(size_t alpha=1;alpha<derivatives_per_node();++alpha) {
+            size_t d=N-1, factor=1;
+            while((alpha/factor)%K==0) {--d;factor*=K;}
+            const unsigned order=static_cast<unsigned>((alpha/factor)%K);
+            const auto& src=fields[alpha-order*factor];
+            const auto& a=g->axes()[d];
+            const size_t stride=g->strides()[d];
+            std::vector<T> dst;dst.reserve(g->size());
+            for(size_t i=0;i<g->size();++i) {
+                const size_t j=(i/stride)%a.size();
+                const size_t start=std::min(j>R?j-R:0,a.size()-S);
+                std::array<double,S> nodes{};
+                for(size_t k=0;k<S;++k) nodes[k]=a[start+k];
+                const auto w=core::lagrange_weights<S>(nodes,a[j],order);
+                const size_t offset=i-j*stride+start*stride;
+                T v=src[offset]*w[0];
+                for(size_t k=1;k<S;++k) v=v+src[offset+k*stride]*w[k];
+                dst.push_back(std::move(v));
+            }
+            fields.push_back(std::move(dst));
+        }
+        auto data=std::make_shared<std::vector<T>>();
+        data->reserve(g->size()*derivatives_per_node());
+        for(size_t i=0;i<g->size();++i)
+            for(auto& f:fields) data->push_back(std::move(f[i]));
+        return TensorHermiteInterpolator(g,data,mode);
+    }
+
+    T partial(const Point& p,const Orders& orders) const {
+        const auto c=grid_->locate(p,mode_==ExtrapolationMode::Throw?
+                                    mode_:ExtrapolationMode::None);
+        Weights w{};
+        for(size_t d=0;d<N;++d) {
+            const unsigned o=orders[d];
+            if(o>2) INTERP_ERROR("TensorHermite: derivative order must be 0, 1 or 2");
+            const auto& a=grid_->axes()[d];
+            const double edge=clamp(p[d],a.front(),a.back());
+            const bool outside=p[d]!=edge;
+            const double t=c.fraction[d],h=c.width[d];
+            if(outside && mode_==ExtrapolationMode::None && o) w[d].fill(0);
+            else if(outside && mode_==ExtrapolationMode::Linear) {
+                if(o==2) w[d].fill(0);
+                else {
+                    w[d]=core::hermite_weights<R>(t,h,o);
+                    if(o==0) {
+                        auto slope=core::hermite_weights<R>(t,h,1);
+                        for(size_t j=0;j<2*K;++j) {
+                            w[d][j]+=(p[d]-edge)*slope[j];
+                            if(!std::isfinite(w[d][j])) INTERP_ERROR("TensorHermite: extrapolation overflow");
+                        }
+                    }
+                }
+            } else {
+                const double u=outside && mode_==ExtrapolationMode::Polynomial?
+                    (p[d]-a[c.lower[d]])/h:t;
+                w[d]=core::hermite_weights<R>(u,h,o);
+            }
+        }
+        return contract(w,0,c.offset,0);
+    }
+    T eval(const Point& p) const {return partial(p,Orders{});}
+    T derivative(const Point& p,size_t d) const {
+        if(d>=N) INTERP_ERROR("TensorHermite: invalid derivative axis");
+        Orders o{};o[d]=1;return partial(p,o);
+    }
+    T second_derivative(const Point& p,size_t d,size_t e) const {
+        if(d>=N || e>=N) INTERP_ERROR("TensorHermite: invalid derivative axis");
+        Orders o{};++o[d];++o[e];return partial(p,o);
+    }
+    std::array<T,N> gradient(const Point& p) const {
+        return gradient_impl(p,std::make_index_sequence<N>{});
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+    void eval_batch(const Point* points,size_t n,T* out) const {
+        for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
+    }
+};
+template<typename T> using BicubicHermiteInterpolator=TensorHermiteInterpolator<T,2,1>;
+template<typename T> using TricubicHermiteInterpolator=TensorHermiteInterpolator<T,3,1>;
+template<typename T> using BiquinticHermiteInterpolator=TensorHermiteInterpolator<T,2,2>;
+template<typename T> using TriquinticHermiteInterpolator=TensorHermiteInterpolator<T,3,2>;
+
 } // namespace interpolation
 
 // EOF
