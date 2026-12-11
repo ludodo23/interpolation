@@ -2382,6 +2382,134 @@ template<typename T> using TetrahedralInterpolator=RectilinearSimplexInterpolato
 template<typename T> using TriangularMeshInterpolator=SimplexInterpolator<T,2>;
 template<typename T> using TetrahedralMeshInterpolator=SimplexInterpolator<T,3>;
 
+
+namespace core {
+// Equidistant simplex Lagrange basis indexed by compositions of P.
+template<size_t N,unsigned P>
+class SimplexLagrangeBasis {
+    static_assert(N>0 && P>0,"Positive dimension and degree required");
+public:
+    using Index=std::array<unsigned,N+1>;
+    using Coordinates=std::array<double,N+1>;
+private:
+    std::vector<Index> indices_;
+    void enumerate(Index& a,size_t d,unsigned remaining) {
+        if(d==N) {a[d]=remaining;indices_.push_back(a);return;}
+        for(unsigned k=remaining;;--k) {
+            a[d]=k;enumerate(a,d+1,remaining-k);
+            if(k==0) break;
+        }
+    }
+public:
+    SimplexLagrangeBasis() {Index a{};enumerate(a,0,P);}
+    const std::vector<Index>& indices() const {return indices_;}
+    size_t size() const {return indices_.size();}
+    // Directional derivative in barycentric coordinates, or value if dl=null.
+    double weight(size_t i,const Coordinates& l,const Coordinates* dl=nullptr) const {
+        if(i>=size()) INTERP_ERROR("SimplexLagrange: invalid basis index");
+        double v=1,d=0;
+        for(size_t j=0;j<=N;++j)
+            for(unsigned k=0;k<indices_[i][j];++k) {
+                const double a=(P*l[j]-k)/(k+1.);
+                const double da=dl?P*(*dl)[j]/(k+1.):0.;
+                d=d*a+v*da;v*=a;
+            }
+        const double w=dl?d:v;
+        if(!std::isfinite(w)) INTERP_ERROR("SimplexLagrange: basis overflow");
+        return w;
+    }
+};
+} // namespace core
+
+/** High-order Lagrange interpolation on straight-sided conforming simplexes.
+ * Geometry connectivity contains N+1 vertices per cell. Separate nodal
+ * connectivity indexes global values in basis multi-index order.
+ * Shared face nodes must have consistent global values (caller contract).
+ */
+template<typename T,size_t N,unsigned P>
+class SimplexLagrangeInterpolator {
+public:
+    using Map=core::BarycentricMap<N>;
+    using Basis=core::SimplexLagrangeBasis<N,P>;
+    using Point=typename Map::Point;
+    using Cell=std::array<size_t,N+1>;
+    using NodalCell=std::vector<size_t>;
+private:
+    Basis basis_;
+    std::vector<Map> maps_;
+    std::vector<NodalCell> nodes_;
+    std::vector<T> values_;
+    ExtrapolationMode mode_;
+    using Coordinates=typename Map::Coordinates;
+    struct Location {size_t cell;Coordinates weights;};
+    Location locate(const Point& p) const {
+        Location best{};double score=std::numeric_limits<double>::infinity();
+        for(size_t i=0;i<maps_.size();++i) {
+            auto w=maps_[i].coordinates(p);
+            double s=0;for(double q:w) s+=std::max(0.,-q);
+            if(s<=64*std::numeric_limits<double>::epsilon()*N) return {i,w};
+            if(s<score) {score=s;best={i,w};}
+        }
+        if(mode_==ExtrapolationMode::Throw || !std::isfinite(score))
+            INTERP_ERROR("SimplexLagrange: outside mesh");
+        return best;
+    }
+    T combine(const Location& l,const Coordinates* dl=nullptr) const {
+        const auto& c=nodes_[l.cell];
+        T out=values_[c[0]]*basis_.weight(0,l.weights,dl);
+        for(size_t j=1;j<c.size();++j)
+            out=out+values_[c[j]]*basis_.weight(j,l.weights,dl);
+        return out;
+    }
+    T partial(const Location& l,size_t d) const {
+        auto dl=maps_[l.cell].derivative(d);return combine(l,&dl);
+    }
+    template<size_t... I>
+    std::array<T,N> gradient_impl(const Location& l,std::index_sequence<I...>) const {
+        return {{partial(l,I)...}};
+    }
+public:
+    SimplexLagrangeInterpolator(const std::vector<Point>& vertices,
+        const std::vector<Cell>& cells,std::vector<NodalCell> nodes,
+        std::vector<T> values,ExtrapolationMode mode=ExtrapolationMode::Throw)
+        :nodes_(std::move(nodes)),values_(std::move(values)),mode_(mode) {
+        if(cells.empty() || cells.size()!=nodes_.size() ||
+           (mode_!=ExtrapolationMode::Throw && mode_!=ExtrapolationMode::Polynomial))
+            INTERP_ERROR("SimplexLagrange: invalid mesh or unsupported extension");
+        for(const auto& v:vertices) for(double q:v)
+            if(!std::isfinite(q)) INTERP_ERROR("SimplexLagrange: nonfinite vertex");
+        maps_.reserve(cells.size());
+        for(size_t i=0;i<cells.size();++i) {
+            typename Map::Vertices v{};
+            for(size_t j=0;j<=N;++j) {
+                if(cells[i][j]>=vertices.size()) INTERP_ERROR("SimplexLagrange: invalid vertex");
+                v[j]=vertices[cells[i][j]];
+            }
+            if(nodes_[i].size()!=basis_.size()) INTERP_ERROR("SimplexLagrange: invalid nodal count");
+            auto sorted=nodes_[i];std::sort(sorted.begin(),sorted.end());
+            if(sorted.back()>=values_.size() ||
+               std::adjacent_find(sorted.begin(),sorted.end())!=sorted.end())
+                INTERP_ERROR("SimplexLagrange: invalid nodal connectivity");
+            maps_.emplace_back(v);
+        }
+    }
+    const Basis& basis() const {return basis_;}
+    T eval(const Point& p) const {return combine(locate(p));}
+    T derivative(const Point& p,size_t d) const {return partial(locate(p),d);}
+    std::array<T,N> gradient(const Point& p) const {
+        return gradient_impl(locate(p),std::make_index_sequence<N>{});
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+};
+template<typename T> using QuadraticTriangleInterpolator=SimplexLagrangeInterpolator<T,2,2>;
+template<typename T> using CubicTriangleInterpolator=SimplexLagrangeInterpolator<T,2,3>;
+template<typename T> using QuadraticTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,2>;
+template<typename T> using CubicTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,3>;
+
 } // namespace interpolation
 
 // EOF
