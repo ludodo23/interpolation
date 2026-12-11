@@ -207,3 +207,8 @@ The figure above uses a two-dimensional nested hierarchy with level sum at most 
 - P. G. Ciarlet, *The Finite Element Method for Elliptic Problems*, North-Holland, 1978.
 
 These are mathematical reading references, not claims of verified implementation equivalence.
+
+
+### Higher-order simplex API (#34)
+
+`SimplexLagrangeInterpolator<T,N,P>` uses straight-sided geometry and equidistant barycentric nodes indexed by nonnegative multi-indices alpha summing to P. `core::SimplexLagrangeBasis<N,P>::indices()` gives the ordering (descending lexicographic). Each cell supplies separate vertex connectivity and global nodal connectivity in this order. The basis is the product over j and k=0,...,alpha_j-1 of (P lambda_j-k)/(k+1). It reproduces total-degree P polynomials and has binomial(N+P,P) nodes. Gradients follow the product rule and affine barycentric derivatives. Shared face nodes must have consistent values and ordering; mesh conformity is a caller precondition. Only Throw (default) and Polynomial extensions are supported; polynomial extension selects the cell with least negative barycentric mass. Point location is a linear scan. High degrees on equidistant nodes can be ill-conditioned. Aliases: QuadraticTriangleInterpolator, CubicTriangleInterpolator, QuadraticTetrahedralInterpolator, CubicTetrahedralInterpolator.
