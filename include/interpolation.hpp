@@ -2510,6 +2510,208 @@ template<typename T> using CubicTriangleInterpolator=SimplexLagrangeInterpolator
 template<typename T> using QuadraticTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,2>;
 template<typename T> using CubicTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,3>;
 
+
+namespace core {
+class BSplineBasis {
+    std::vector<double> knots_;
+    size_t p_,n_;
+public:
+    struct Weights {size_t first;std::vector<double> values;};
+    BSplineBasis(std::vector<double> knots,size_t degree)
+        :knots_(std::move(knots)),p_(degree),n_(0) {
+        if(p_>=knots_.size()/2 || knots_.size()<2)
+            INTERP_ERROR("BSpline: insufficient knots");
+        n_=knots_.size()-p_-1;
+        size_t run=0;
+        for(size_t i=0;i<knots_.size();++i) {
+            if(!std::isfinite(knots_[i]) || (i && knots_[i]<knots_[i-1]))
+                INTERP_ERROR("BSpline: invalid knots");
+            run=i && knots_[i]==knots_[i-1]?run+1:1;
+            if(run>p_+1) INTERP_ERROR("BSpline: excessive multiplicity");
+        }
+        if(!(lower()<upper()) || !std::isfinite(knots_.back()-knots_.front()))
+            INTERP_ERROR("BSpline: invalid domain");
+    }
+    size_t degree() const {return p_;}
+    size_t size() const {return n_;}
+    double lower() const {return knots_[p_];}
+    double upper() const {return knots_[n_];}
+    const std::vector<double>& knots() const {return knots_;}
+    size_t span(double x) const {
+        if(!std::isfinite(x)) INTERP_ERROR("BSpline: nonfinite query");
+        if(x>=upper()) return size_t(std::lower_bound(knots_.begin(),knots_.end(),upper())-knots_.begin()-1);
+        if(x<=lower()) x=lower();
+        return size_t(std::upper_bound(knots_.begin(),knots_.end(),x)-knots_.begin()-1);
+    }
+    // Local Cox-de Boor recurrence and its first two derivatives.
+    Weights weights(double x,unsigned order=0,ExtrapolationMode mode=ExtrapolationMode::None) const {
+        if(order>2 || !std::isfinite(x)) INTERP_ERROR("BSpline: invalid query or derivative");
+        const double edge=clamp(x,lower(),upper());
+        const bool outside=x!=edge;
+        if(outside && mode==ExtrapolationMode::Throw) INTERP_ERROR("BSpline: outside domain");
+        const size_t s=span(edge);
+        const double q=outside && mode!=ExtrapolationMode::Polynomial?edge:x;
+        std::vector<double> v(p_+2,0),d(v),dd(v);
+        v[p_]=1;
+        for(size_t k=1;k<=p_;++k) {
+            for(size_t j=p_-k;j<=p_;++j) {
+                const size_t i=s-p_+j;
+                const double a=knots_[i+k]-knots_[i];
+                const double b=knots_[i+k+1]-knots_[i+1];
+                const double A=a>0?(q-knots_[i])/a:0;
+                const double B=b>0?(knots_[i+k+1]-q)/b:0;
+                const double da=a>0?1/a:0,db=b>0?-1/b:0;
+                dd[j]=A*dd[j]+B*dd[j+1]+2*(da*d[j]+db*d[j+1]);
+                d[j]=A*d[j]+B*d[j+1]+da*v[j]+db*v[j+1];
+                v[j]=A*v[j]+B*v[j+1];
+            }
+        }
+        if(outside && ((mode==ExtrapolationMode::None && order) ||
+                      (mode==ExtrapolationMode::Linear && order==2))) v.assign(p_+2,0);
+        else if(order==1) v=std::move(d);
+        else if(order==2) v=std::move(dd);
+        else if(outside && mode==ExtrapolationMode::Linear)
+            for(size_t j=0;j<=p_;++j) v[j]+=(x-edge)*d[j];
+        v.resize(p_+1);
+        for(double w:v) if(!std::isfinite(w)) INTERP_ERROR("BSpline: basis overflow");
+        return {s-p_,std::move(v)};
+    }
+};
+} // namespace core
+
+template<typename T,size_t N>
+class TensorBSplineInterpolator {
+    static_assert(N>0,"Positive spline dimension required");
+public:
+    using Point=std::array<double,N>;
+    using Knots=std::array<std::vector<double>,N>;
+    using Degrees=std::array<size_t,N>;
+    using Orders=std::array<unsigned,N>;
+private:
+    std::vector<core::BSplineBasis> bases_;
+    std::array<size_t,N> strides_{};
+    std::vector<T> coeff_;
+    ExtrapolationMode mode_;
+    using Weights=std::array<core::BSplineBasis::Weights,N>;
+    T contract(const Weights& w,size_t d,size_t offset) const {
+        if(d==N) return coeff_[offset];
+        offset+=w[d].first*strides_[d];
+        T out=contract(w,d+1,offset)*w[d].values[0];
+        for(size_t j=1;j<w[d].values.size();++j)
+            out=out+contract(w,d+1,offset+j*strides_[d])*w[d].values[j];
+        return out;
+    }
+    template<size_t... I>
+    std::array<T,N> gradient_impl(const Point& p,std::index_sequence<I...>) const {
+        return {{derivative(p,I)...}};
+    }
+public:
+    TensorBSplineInterpolator(Knots knots,Degrees degrees,std::vector<T> coefficients,
+        ExtrapolationMode mode=ExtrapolationMode::None)
+        :coeff_(std::move(coefficients)),mode_(mode) {
+        for(size_t d=0;d<N;++d) bases_.emplace_back(std::move(knots[d]),degrees[d]);
+        size_t count=1;
+        for(size_t d=N;d>0;--d) {
+            strides_[d-1]=count;
+            if(count>std::numeric_limits<size_t>::max()/bases_[d-1].size())
+                INTERP_ERROR("BSpline: coefficient shape overflow");
+            count*=bases_[d-1].size();
+        }
+        if(count!=coeff_.size()) INTERP_ERROR("BSpline: coefficient shape mismatch");
+    }
+    const core::BSplineBasis& basis(size_t d) const {return bases_.at(d);}
+    T partial(const Point& p,const Orders& orders) const {
+        Weights w{};
+        for(size_t d=0;d<N;++d) w[d]=bases_[d].weights(p[d],orders[d],mode_);
+        return contract(w,0,0);
+    }
+    T eval(const Point& p) const {return partial(p,Orders{});}
+    T derivative(const Point& p,size_t d) const {
+        if(d>=N) INTERP_ERROR("BSpline: invalid axis");
+        Orders o{};o[d]=1;return partial(p,o);
+    }
+    T second_derivative(const Point& p,size_t d,size_t e) const {
+        if(d>=N || e>=N) INTERP_ERROR("BSpline: invalid axis");
+        Orders o{};++o[d];++o[e];return partial(p,o);
+    }
+    std::array<T,N> gradient(const Point& p) const {
+        return gradient_impl(p,std::make_index_sequence<N>{});
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+};
+
+template<typename T>
+class BSplineInterpolator {
+    core::BSplineBasis basis_;
+    std::vector<T> coeff_;
+    ExtrapolationMode mode_;
+    T evaluate(double x,unsigned order) const {
+        auto w=basis_.weights(x,order,mode_);
+        T out=coeff_[w.first]*w.values[0];
+        for(size_t j=1;j<w.values.size();++j) out=out+coeff_[w.first+j]*w.values[j];
+        return out;
+    }
+public:
+    BSplineInterpolator(std::vector<double> knots,size_t degree,std::vector<T> coefficients,
+        ExtrapolationMode mode=ExtrapolationMode::None)
+        :basis_(std::move(knots),degree),coeff_(std::move(coefficients)),mode_(mode) {
+        if(coeff_.size()!=basis_.size()) INTERP_ERROR("BSpline: coefficient count mismatch");
+    }
+    const core::BSplineBasis& basis() const {return basis_;}
+    const std::vector<T>& coefficients() const {return coeff_;}
+    T eval(double x) const {return evaluate(x,0);}
+    T derivative(double x) const {return evaluate(x,1);}
+    T second_derivative(double x) const {return evaluate(x,2);}
+    // Independent de Boor evaluation on the closed base interval.
+    T eval_de_boor(double x) const {
+        if(!std::isfinite(x) || x<basis_.lower() || x>basis_.upper()) return eval(x);
+        const size_t p=basis_.degree(),s=basis_.span(x);
+        const auto& u=basis_.knots();
+        std::vector<T> d(coeff_.begin()+s-p,coeff_.begin()+s+1);
+        for(size_t r=1;r<=p;++r)
+            for(size_t j=p+1;j-->r;) {
+                const size_t i=s-p+j;
+                const double h=u[i+p-r+1]-u[i];
+                const double a=h>0?(x-u[i])/h:0;
+                d[j]=lerp(d[j-1],d[j],a);
+            }
+        return d[p];
+    }
+    std::vector<T> eval_batch(const std::vector<double>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(double p:points) out.push_back(eval(p));
+        return out;
+    }
+};
+
+#if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
+// Scalar collocation / least squares with explicit knot vector.
+inline BSplineInterpolator<double> fit_bspline(std::vector<double> knots,size_t degree,
+    const std::vector<double>& x,const std::vector<double>& y,
+    ExtrapolationMode mode=ExtrapolationMode::None) {
+    core::BSplineBasis b(knots,degree);
+    if(x.size()!=y.size() || x.size()<b.size()) INTERP_ERROR("BSpline: insufficient samples");
+    Eigen::MatrixXd a=Eigen::MatrixXd::Zero(x.size(),b.size());
+    Eigen::VectorXd rhs(x.size());
+    for(size_t i=0;i<x.size();++i) {
+        if(!std::isfinite(y[i])) INTERP_ERROR("BSpline: nonfinite sample");
+        auto w=b.weights(x[i],0,ExtrapolationMode::Throw);
+        for(size_t j=0;j<w.values.size();++j) a(i,w.first+j)=w.values[j];
+        rhs(i)=y[i];
+    }
+    Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr(a);
+    if(qr.rank()!=a.cols()) INTERP_ERROR("BSpline: rank deficient collocation");
+    Eigen::VectorXd c=qr.solve(rhs);
+    if(!c.allFinite()) INTERP_ERROR("BSpline: nonfinite fit");
+    return BSplineInterpolator<double>(std::move(knots),degree,
+        std::vector<double>(c.data(),c.data()+c.size()),mode);
+}
+#endif
+
 } // namespace interpolation
 
 // EOF
