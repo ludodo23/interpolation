@@ -1,6 +1,6 @@
 # Interpolation — theory and C++ practice
 
-[Version française](INTERPOLATORS.fr.md)
+[Version française](INTERPOLATORS.fr.md) · [API reference](api_reference.rst)
 
 ## Learning path
 
