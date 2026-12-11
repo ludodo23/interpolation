@@ -1614,6 +1614,167 @@ public:
 };
 #endif
 
+
+// ================================
+// Rectilinear grids and multilinear interpolation
+// ================================
+namespace core {
+
+/** Immutable Cartesian product of finite, strictly increasing axes.
+ * Flattening is last-axis-fastest. Each axis contains at least two nodes.
+ */
+template <size_t N>
+class RectilinearGrid {
+    static_assert(N > 0, "Grid dimension must be positive");
+public:
+    using Axes = std::array<std::vector<double>, N>;
+    using Point = std::array<double, N>;
+    using Index = std::array<size_t, N>;
+    struct Cell {
+        Index lower;
+        Point fraction;
+        Point width;
+        std::array<bool,N> clamped;
+        size_t offset;
+    };
+private:
+    Axes axes_;
+    Index shape_{}, strides_{};
+    size_t size_ = 1;
+public:
+    explicit RectilinearGrid(Axes axes) : axes_(std::move(axes)) {
+        for (size_t d=N; d-- > 0;) {
+            const auto& a=axes_[d];
+            if (a.size()<2 || !std::isfinite(a.front()))
+                INTERP_ERROR("RectilinearGrid: invalid axis");
+            for (size_t j=1;j<a.size();++j)
+                if (!(a[j]>a[j-1]) || !std::isfinite(a[j]) ||
+                    !std::isfinite(a[j]-a[j-1]))
+                    INTERP_ERROR("RectilinearGrid: invalid axis");
+            shape_[d]=a.size();
+            strides_[d]=size_;
+            if (size_>std::numeric_limits<size_t>::max()/a.size())
+                INTERP_ERROR("RectilinearGrid: shape overflow");
+            size_*=a.size();
+        }
+    }
+    const Axes& axes() const { return axes_; }
+    const Index& shape() const { return shape_; }
+    const Index& strides() const { return strides_; }
+    size_t size() const { return size_; }
+
+    size_t flat_index(const Index& index) const {
+        size_t offset=0;
+        for(size_t d=0;d<N;++d) {
+            if(index[d]>=shape_[d]) INTERP_ERROR("RectilinearGrid: index outside grid");
+            offset+=index[d]*strides_[d];
+        }
+        return offset;
+    }
+
+    Cell locate(const Point& point, ExtrapolationMode mode) const {
+        Cell c{};
+        for(size_t d=0;d<N;++d) {
+            const auto& a=axes_[d];
+            double q=point[d];
+            if(!std::isfinite(q)) INTERP_ERROR("RectilinearGrid: nonfinite query");
+            const bool outside=q<a.front() || q>a.back();
+            if(outside && mode==ExtrapolationMode::Throw)
+                INTERP_ERROR("RectilinearGrid: query outside grid");
+            c.clamped[d]=outside && mode==ExtrapolationMode::None;
+            if(c.clamped[d]) q=clamp(q,a.front(),a.back());
+            const size_t i=q<=a.front()?0:q>=a.back()?a.size()-2:
+                static_cast<size_t>(std::upper_bound(a.begin(),a.end(),q)-a.begin()-1);
+            c.lower[d]=i;
+            c.width[d]=a[i+1]-a[i];
+            c.fraction[d]=(q-a[i])/c.width[d];
+            if(!std::isfinite(c.fraction[d]))
+                INTERP_ERROR("RectilinearGrid: coordinate overflow");
+            c.offset+=i*strides_[d];
+        }
+        return c;
+    }
+};
+} // namespace core
+
+/** Multilinear interpolation on a rectilinear grid.
+ * Linear and Polynomial both continue the boundary multilinear cell.
+ * None clamps each coordinate independently; Throw rejects outside points.
+ * At interior knots, derivatives use the cell on the right.
+ */
+template <typename T, size_t N>
+class MultilinearInterpolator {
+    static_assert(N>0 && N<std::numeric_limits<size_t>::digits,
+                  "Multilinear stencil size must fit size_t");
+public:
+    using Grid=core::RectilinearGrid<N>;
+    using Point=typename Grid::Point;
+    using Axes=typename Grid::Axes;
+private:
+    std::shared_ptr<const Grid> grid_;
+    std::shared_ptr<const std::vector<T>> values_;
+    ExtrapolationMode mode_;
+    using Cell=typename Grid::Cell;
+
+    // Recursive tensor contraction; no per-query heap allocation for scalar T.
+    T contract(const Cell& c, size_t d, size_t offset, size_t derivative_axis) const {
+        if(d==N) return (*values_)[offset];
+        const size_t stride=grid_->strides()[d];
+        const T a=contract(c,d+1,offset,derivative_axis);
+        const T b=contract(c,d+1,offset+stride,derivative_axis);
+        if(d==derivative_axis)
+            return a*(-1.0/c.width[d])+b*(1.0/c.width[d]);
+        return lerp(a,b,c.fraction[d]);
+    }
+    T partial(const Cell& c,size_t axis) const {
+        if(c.clamped[axis]) return values_->front()*0.0;
+        if(!std::isfinite(1.0/c.width[axis]))
+            INTERP_ERROR("MultilinearInterpolator: derivative overflow");
+        return contract(c,0,c.offset,axis);
+    }
+    template<size_t... I>
+    std::array<T,N> gradient_impl(const Cell& c,std::index_sequence<I...>) const {
+        return {{partial(c,I)...}};
+    }
+public:
+    MultilinearInterpolator(std::shared_ptr<const Grid> grid,
+                            std::shared_ptr<const std::vector<T>> values,
+                            ExtrapolationMode mode=ExtrapolationMode::None)
+        : grid_(std::move(grid)),values_(std::move(values)),mode_(mode) {
+        if(!grid_ || !values_ || grid_->size()!=values_->size())
+            INTERP_ERROR("MultilinearInterpolator: invalid grid or values shape");
+    }
+    MultilinearInterpolator(Axes axes,std::vector<T> values,
+                            ExtrapolationMode mode=ExtrapolationMode::None)
+        : MultilinearInterpolator(std::make_shared<Grid>(std::move(axes)),
+              std::make_shared<std::vector<T>>(std::move(values)),mode) {}
+    const Grid& grid() const { return *grid_; }
+    const std::vector<T>& ydata() const { return *values_; }
+    T eval(const Point& point) const {
+        const auto c=grid_->locate(point,mode_);
+        return contract(c,0,c.offset,N);
+    }
+    T derivative(const Point& point,size_t axis) const {
+        if(axis>=N) INTERP_ERROR("MultilinearInterpolator: invalid derivative axis");
+        return partial(grid_->locate(point,mode_),axis);
+    }
+    std::array<T,N> gradient(const Point& point) const {
+        return gradient_impl(grid_->locate(point,mode_),std::make_index_sequence<N>{});
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;
+        out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+    void eval_batch(const Point* points,size_t n,T* out) const {
+        for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
+    }
+};
+
+template<typename T> using BilinearInterpolator=MultilinearInterpolator<T,2>;
+template<typename T> using TrilinearInterpolator=MultilinearInterpolator<T,3>;
+
 } // namespace interpolation
 
 // EOF
