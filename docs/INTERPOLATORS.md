@@ -114,6 +114,10 @@ Bicubic Hermite needs f, fx, fy and fxy at each of four corners (16 DOFs); tricu
 
 ## 3. Simplex interpolation (#32, #34)
 
+Linear implementation: `RectilinearSimplexInterpolator<T,N>` and its 3D alias `TetrahedralInterpolator<T>` use the Freudenthal subdivision. Sort normalized coordinates in descending order, breaking ties by axis index. Starting at the lower corner, successively advance along the sorted axes. The N+1 weights are 1-t_max, successive differences, and t_min. This produces a conforming subdivision without storing N! cells. Evaluation costs O(N log N) after axis searches, with N+1 sample values. None clamps coordinates; Linear and Polynomial extend the sorted boundary-cell formula (the selected simplex may change outside the grid); Throw rejects outside queries.
+
+`SimplexInterpolator<T,N>` accepts explicit vertices, cell connectivity and vertex values. Aliases: `TriangularMeshInterpolator<T>` and `TetrahedralMeshInterpolator<T>`. `core::BarycentricMap<N>` precomputes a scaled inverse affine map with pivoting, rejecting numerically singular cells. Construction costs O(C N^3), point location O(C N^2) for C cells. Mesh conformity and non-overlap are caller preconditions, not globally validated. Shared-face ties select the first containing cell within a small barycentric tolerance. Throw is the default; Linear and Polynomial extend the cell minimizing the sum of negative barycentric coordinates (not Euclidean nearest-cell projection). None is rejected for explicit meshes. Both APIs provide eval, derivative, gradient and eval_batch. Gradients are piecewise constant inside cells and may jump at faces.
+
 ![Triangle and tetrahedron nodes of degrees one to three](figures/simplex-stencils.svg)
 
 An N-simplex is the convex hull of N+1 affinely independent vertices: segment, triangle, tetrahedron, then higher-dimensional simplexes. For vertices $v_i$,
