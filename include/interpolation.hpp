@@ -2930,6 +2930,129 @@ inline BSplineInterpolator<double> fit_bspline(std::vector<double> knots,size_t 
 }
 #endif
 
+
+namespace core {
+/** Immutable scattered geometry with positive per-axis metric scales.
+ * Distance is Euclidean in scaled coordinates. Exact duplicate points
+ * are rejected; the caller must consolidate repeated observations.
+ */
+template<size_t N>
+class ScatteredPointCloud {
+    static_assert(N>0,"Positive point dimension required");
+public:
+    using Point=std::array<double,N>;
+    struct Neighbor {size_t index;double distance;};
+private:
+    std::vector<Point> points_;
+    Point scales_;
+public:
+    static Point unit_scales() {Point s{};s.fill(1.);return s;}
+    explicit ScatteredPointCloud(std::vector<Point> points,Point scales=unit_scales())
+        :points_(std::move(points)),scales_(scales) {
+        if(points_.empty()) INTERP_ERROR("Scattered: empty point cloud");
+        for(double s:scales_) if(!(s>0) || !std::isfinite(s))
+            INTERP_ERROR("Scattered: invalid metric scale");
+        for(const auto& p:points_) validate(p);
+        auto sorted=points_;std::sort(sorted.begin(),sorted.end());
+        if(std::adjacent_find(sorted.begin(),sorted.end())!=sorted.end())
+            INTERP_ERROR("Scattered: duplicate points");
+    }
+    static void validate(const Point& p) {
+        for(double q:p) if(!std::isfinite(q)) INTERP_ERROR("Scattered: nonfinite coordinate");
+    }
+    const std::vector<Point>& points() const {return points_;}
+    const Point& scales() const {return scales_;}
+    size_t size() const {return points_.size();}
+    double distance(const Point& a,const Point& b) const {
+        validate(a);validate(b);
+        double r=0;
+        for(size_t d=0;d<N;++d) {
+            double delta=a[d]-b[d];
+            double q=std::isfinite(delta)?delta/scales_[d]:a[d]/scales_[d]-b[d]/scales_[d];
+            r=std::hypot(r,q);
+        }
+        if(!std::isfinite(r) || (r==0 && a!=b))
+            INTERP_ERROR("Scattered: metric overflow or underflow");
+        return r;
+    }
+    std::vector<Neighbor> neighbors(const Point& p,size_t count=0,
+        double radius=std::numeric_limits<double>::infinity()) const {
+        validate(p);
+        if(!(radius>0)) INTERP_ERROR("Scattered: invalid radius");
+        std::vector<Neighbor> out;out.reserve(points_.size());
+        for(size_t i=0;i<points_.size();++i) {
+            double d=distance(p,points_[i]);
+            if(d<=radius) out.push_back({i,d});
+        }
+        auto less=[](const Neighbor& a,const Neighbor& b) {
+            return a.distance==b.distance?a.index<b.index:a.distance<b.distance;
+        };
+        if(count && count<out.size()) {
+            std::partial_sort(out.begin(),out.begin()+count,out.end(),less);
+            out.resize(count);
+        } else std::sort(out.begin(),out.end(),less);
+        return out;
+    }
+};
+} // namespace core
+
+/** Shepard inverse-distance weighting. Defined everywhere with at least
+ * one neighbor inside the optional radius. No convex-hull restriction.
+ * count=0 uses all neighbors; exact sample hits return the sample value.
+ */
+template<typename T,size_t N>
+class IDWInterpolator {
+public:
+    using Cloud=core::ScatteredPointCloud<N>;
+    using Point=typename Cloud::Point;
+    struct Options {
+        double power=2.;
+        size_t neighbors=0;
+        double radius=std::numeric_limits<double>::infinity();
+    };
+private:
+    std::shared_ptr<const Cloud> cloud_;
+    std::vector<T> values_;
+    Options options_;
+public:
+    IDWInterpolator(std::shared_ptr<const Cloud> cloud,std::vector<T> values,
+        Options options=Options{}):cloud_(std::move(cloud)),values_(std::move(values)),options_(options) {
+        if(!cloud_ || cloud_->size()!=values_.size())
+            INTERP_ERROR("IDW: invalid sample shape");
+        if(!(options_.power>0) || !std::isfinite(options_.power) || !(options_.radius>0))
+            INTERP_ERROR("IDW: invalid power or radius");
+    }
+    IDWInterpolator(std::vector<Point> points,std::vector<T> values,
+        Options options=Options{},Point scales=Cloud::unit_scales())
+        :IDWInterpolator(std::make_shared<Cloud>(std::move(points),scales),
+            std::move(values),options) {}
+    const Cloud& cloud() const {return *cloud_;}
+    const std::vector<T>& ydata() const {return values_;}
+    T eval(const Point& p) const {
+        auto ns=cloud_->neighbors(p,options_.neighbors,options_.radius);
+        if(ns.empty()) INTERP_ERROR("IDW: no neighbor within radius");
+        if(ns.front().distance==0) return values_[ns.front().index];
+        // Relative distances avoid overflow near a sample.
+        const double nearest=ns.front().distance;
+        double sum=1;
+        T out=values_[ns.front().index];
+        for(size_t j=1;j<ns.size();++j) {
+            const double w=std::pow(nearest/ns[j].distance,options_.power);
+            sum+=w;out=out+values_[ns[j].index]*w;
+        }
+        return out*(1/sum);
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+    void eval_batch(const Point* points,size_t n,T* out) const {
+        for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
+    }
+};
+template<typename T,size_t N> using ShepardInterpolator=IDWInterpolator<T,N>;
+
 } // namespace interpolation
 
 // EOF
