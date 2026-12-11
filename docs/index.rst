@@ -12,6 +12,13 @@ interpolation
    getting_started
 
 .. toctree::
+   :maxdepth: 2
+   :caption: Courses / Cours
+
+   INTERPOLATORS.en
+   INTERPOLATORS.fr
+
+.. toctree::
    :maxdepth: 3
    :caption: API Reference
 
