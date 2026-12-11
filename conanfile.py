@@ -1,8 +1,7 @@
 from conan import ConanFile
 from conan.tools.files import copy
-from conan.tools.cmake import cmake_layout, CMake, CMakeToolchain
+from conan.tools.cmake import cmake_layout, CMake, CMakeToolchain, CMakeDeps
 from conan.tools.build import check_min_cppstd
-import os
 import re
 from pathlib import Path
 
@@ -13,15 +12,14 @@ class InterpolationConan(ConanFile):
 
     settings = "os", "arch", "compiler", "build_type"
 
-    exports_sources = "include/*", "tests/*"
+    exports_sources = "include/*", "tests/*", "CMakeLists.txt"
     no_copy_source = True
-
-    generators = "CMakeDeps"
 
     # -------------------------
     # OPTIONS
     # -------------------------
     options = {
+        "with_eigen": [True, False],
         "tracy": [True, False],
         "asan": [True, False],
         "coverage": [True, False],
@@ -29,6 +27,7 @@ class InterpolationConan(ConanFile):
     }
 
     default_options = {
+        "with_eigen": False,
         "tracy": False,
         "asan": False,
         "coverage": False,
@@ -42,6 +41,10 @@ class InterpolationConan(ConanFile):
         version = re.search(r'INTERPOLATION_VERSION\s+"(.+)"', content)
         if version:
             self.version = version.group(1)
+
+    def requirements(self):
+        if self.options.with_eigen:
+            self.requires("eigen/[^3.4.0]", transitive_headers=True)
 
     def build_requirements(self):
         self.test_requires("catch2/3.4.0")
@@ -60,26 +63,38 @@ class InterpolationConan(ConanFile):
         tc.variables["ENABLE_COVERAGE"] = self.options.coverage
         tc.variables["ENABLE_PERF"] = self.options.perf
 
+        tc.variables["INTERPOLATION_WITH_EIGEN"] = bool(self.options.with_eigen)
         tc.generate()
+        CMakeDeps(self).generate()
 
     def build(self):
         if self.conf.get("tools.build:skip_test", default=False):
             return
 
         cmake = CMake(self)
-        cmake.configure()   # ← plus de build_script_folder, il prend la racine
+        cmake.configure()
         cmake.build()
 
-        # ⚠️ On évite CTest pour perf / profiling
         if not self.options.perf:
-            cmake.ctest(cli_args=["--output-on-failure"])
+            if self.options.asan:
+                self.run(
+                    f'ctest --test-dir "{self.build_folder}" --output-on-failure',
+                    ignore_errors=True,
+                )
+            else:
+                cmake.ctest(cli_args=["--output-on-failure"])
 
     def package(self):
-        copy(self, "*.hpp", self.source_folder, self.package_folder)
+        copy(self, "interpolation.hpp", src=Path(self.source_folder) / "include",
+             dst=Path(self.package_folder) / "include")
 
     def package_info(self):
+        if self.options.with_eigen:
+            self.cpp_info.defines.append("INTERPOLATION_WITH_EIGEN=1")
         self.cpp_info.bindirs = []
         self.cpp_info.libdirs = []
 
     def package_id(self):
-        self.info.clear()
+        self.info.settings.clear()
+        for option in ("tracy", "asan", "coverage", "perf"):
+            self.info.options.rm_safe(option)

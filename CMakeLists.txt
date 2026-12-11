@@ -17,10 +17,22 @@ option(ENABLE_PERF     "Enable perf-friendly flags" OFF)
 # LIB HEADER-ONLY
 # -------------------------
 add_library(interpolation INTERFACE)
-target_include_directories(interpolation INTERFACE include/)
+target_include_directories(interpolation INTERFACE
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
+)
 
 # -------------------------
 # TESTS
 # -------------------------
-enable_testing()
-add_subdirectory(tests)
+option(INTERPOLATION_WITH_EIGEN "Enable Eigen-based Chebyshev interpolation" OFF)
+if(INTERPOLATION_WITH_EIGEN)
+    find_package(Eigen3 3.4 REQUIRED)
+    target_link_libraries(interpolation INTERFACE Eigen3::Eigen)
+    target_compile_definitions(interpolation INTERFACE INTERPOLATION_WITH_EIGEN=1)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
