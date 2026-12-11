@@ -2510,6 +2510,179 @@ template<typename T> using CubicTriangleInterpolator=SimplexLagrangeInterpolator
 template<typename T> using QuadraticTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,2>;
 template<typename T> using CubicTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,3>;
 
+
+enum class SplineBoundary { Natural, Clamped, NotAKnot, Periodic };
+
+namespace core {
+// Scalar tridiagonal matrix, generic right hand side.
+template<typename T>
+std::vector<T> spline_tridiagonal(std::vector<double> a,std::vector<double> b,
+    const std::vector<double>& c,std::vector<T> rhs) {
+    const size_t n=b.size();
+    for(size_t i=0;i<n;++i) {
+        if(i) {
+            const double m=a[i]/b[i-1];
+            b[i]-=m*c[i-1];
+            rhs[i]=rhs[i]+rhs[i-1]*(-m);
+        }
+        if(!std::isfinite(b[i]) || b[i]==0 || !std::isfinite(1/b[i]))
+            INTERP_ERROR("Spline: singular tridiagonal system");
+    }
+    rhs[n-1]=rhs[n-1]*(1/b[n-1]);
+    for(size_t i=n-1;i>0;--i)
+        rhs[i-1]=(rhs[i-1]+rhs[i]*(-c[i-1]))*(1/b[i-1]);
+    return rhs;
+}
+
+// Piecewise polynomials in normalized local coordinate.
+template<typename T>
+class SplineSegments {
+protected:
+    std::vector<double> x_;
+    std::vector<std::array<T,4>> coeff_;
+    ExtrapolationMode mode_;
+    SplineSegments(std::vector<double> x,const std::vector<T>& y,ExtrapolationMode mode)
+        :x_(std::move(x)),mode_(mode) {
+        if(x_.size()<2 || x_.size()!=y.size()) INTERP_ERROR("Spline: invalid sample shape");
+        for(size_t i=0;i<x_.size();++i) {
+            if(!std::isfinite(x_[i])) INTERP_ERROR("Spline: nonfinite knot");
+            if(i && (!(x_[i]>x_[i-1]) || !std::isfinite(x_[i]-x_[i-1])
+                || !std::isfinite(1/(x_[i]-x_[i-1]))))
+                INTERP_ERROR("Spline: invalid interval");
+        }
+        coeff_.reserve(x_.size()-1);
+    }
+    T evaluate(double q,unsigned order) const {
+        if(!std::isfinite(q)) INTERP_ERROR("Spline: nonfinite query");
+        const double edge=clamp(q,x_.front(),x_.back());
+        const bool outside=q!=edge;
+        if(outside && mode_==ExtrapolationMode::Throw) INTERP_ERROR("Spline: outside domain");
+        const size_t i=std::min(size_t(std::upper_bound(x_.begin(),x_.end(),edge)-x_.begin()-1),x_.size()-2);
+        const double h=x_[i+1]-x_[i];
+        const double t=((outside && mode_!=ExtrapolationMode::Polynomial?edge:q)-x_[i])/h;
+        if(!std::isfinite(t)) INTERP_ERROR("Spline: coordinate overflow");
+        const auto& c=coeff_[i];
+        T slope=(c[1]+(c[2]*2.+c[3]*(3*t))*t)*(1/h);
+        if(outside && mode_==ExtrapolationMode::None && order) return c[0]*0.;
+        if(outside && mode_==ExtrapolationMode::Linear && order==2) return c[0]*0.;
+        if(order==1) return slope;
+        if(order==2) return (c[2]*2.+c[3]*(6*t))*(1/h)*(1/h);
+        T v=c[0]+(c[1]+(c[2]+c[3]*t)*t)*t;
+        if(outside && mode_==ExtrapolationMode::Linear) v=v+slope*(q-edge);
+        return v;
+    }
+public:
+    T eval(double q) const {return evaluate(q,0);}
+    T derivative(double q) const {return evaluate(q,1);}
+    T second_derivative(double q) const {return evaluate(q,2);}
+    const std::vector<double>& xdata() const {return x_;}
+    std::vector<T> eval_batch(const std::vector<double>& q) const {
+        std::vector<T> out;out.reserve(q.size());for(double v:q) out.push_back(eval(v));return out;
+    }
+};
+} // namespace core
+
+template<typename T>
+class QuadraticSplineInterpolator:public core::SplineSegments<T> {
+    using Base=core::SplineSegments<T>;
+public:
+    QuadraticSplineInterpolator(std::vector<double> x,std::vector<T> y,T initial_slope,
+        ExtrapolationMode mode=ExtrapolationMode::None):Base(std::move(x),y,mode) {
+        T slope=initial_slope;
+        for(size_t i=0;i+1<y.size();++i) {
+            const double h=this->x_[i+1]-this->x_[i];
+            T delta=y[i+1]+y[i]*(-1.);
+            T b=slope*h;
+            T c=delta+b*(-1.);
+            this->coeff_.push_back({{y[i],b,c,y[i]*0.}});
+            slope=(delta*2.+b*(-1.))*(1/h);
+        }
+    }
+};
+
+template<typename T>
+class CubicSplineInterpolator:public core::SplineSegments<T> {
+    using Base=core::SplineSegments<T>;
+    void build(const std::vector<T>& y,SplineBoundary bc,const T& left,const T& right) {
+        const size_t n=y.size();
+        const T zero=y.front()*0.;
+        std::vector<double> h(n-1);
+        std::vector<T> s;s.reserve(n-1);
+        for(size_t i=0;i+1<n;++i) {
+            h[i]=this->x_[i+1]-this->x_[i];
+            s.push_back((y[i+1]+y[i]*(-1.))*(1/h[i]));
+        }
+        std::vector<T> m(n,zero);
+        if(bc==SplineBoundary::NotAKnot && n==2) {}
+        else if(bc==SplineBoundary::NotAKnot && n==3) {
+            T v=(s[1]+s[0]*(-1.))*(2/(h[0]+h[1]));
+            std::fill(m.begin(),m.end(),v);
+        } else if(bc==SplineBoundary::Periodic) {
+            // Caller supplies identical first/last values.
+            if(n<4) INTERP_ERROR("Spline: periodic requires at least three intervals");
+            const size_t k=n-1;
+            std::vector<double> a(k),b(k),c(k),u(k,0.);
+            std::vector<T> rhs(k,zero);
+            for(size_t i=0;i<k;++i) {
+                const size_t j=(i+k-1)%k;
+                a[i]=h[j];b[i]=2*(h[j]+h[i]);c[i]=h[i];
+                rhs[i]=(s[i]+s[j]*(-1.))*6.;
+            }
+            const double corner=h.back(),gamma=-b[0];
+            a[0]=0;c[k-1]=0;
+            b[0]-=gamma;b[k-1]-=corner*corner/gamma;
+            u[0]=gamma;u[k-1]=corner;
+            auto v=core::spline_tridiagonal(a,b,c,rhs);
+            auto z=core::spline_tridiagonal(a,b,c,u);
+            const double denom=1+z[0]+corner*z[k-1]/gamma;
+            if(!std::isfinite(denom)||denom==0) INTERP_ERROR("Spline: singular periodic system");
+            T f=(v[0]+v[k-1]*(corner/gamma))*(1/denom);
+            for(size_t i=0;i<k;++i) m[i]=v[i]+f*(-z[i]);
+            m[k]=m[0];
+        } else {
+            std::vector<double> a(n,0.),b(n,1.),c(n,0.);
+            std::vector<T> rhs(n,zero);
+            for(size_t i=1;i+1<n;++i) {
+                a[i]=h[i-1];b[i]=2*(h[i-1]+h[i]);c[i]=h[i];
+                rhs[i]=(s[i]+s[i-1]*(-1.))*6.;
+            }
+            if(bc==SplineBoundary::Clamped) {
+                b[0]=2*h[0];c[0]=h[0];rhs[0]=(s[0]+left*(-1.))*6.;
+                a[n-1]=h.back();b[n-1]=2*h.back();rhs[n-1]=(right+s.back()*(-1.))*6.;
+            } else if(bc==SplineBoundary::NotAKnot) {
+                // Eliminate endpoint second derivatives from interior equations.
+                const double r=h[0]/h[1],t=h[n-2]/h[n-3];
+                b[1]+=a[1]*(1+r);c[1]-=a[1]*r;a[1]=0;
+                b[n-2]+=c[n-2]*(1+t);a[n-2]-=c[n-2]*t;c[n-2]=0;
+            }
+            m=core::spline_tridiagonal(a,b,c,rhs);
+            if(bc==SplineBoundary::NotAKnot) {
+                const double r=h[0]/h[1],t=h[n-2]/h[n-3];
+                m[0]=m[1]*(1+r)+m[2]*(-r);
+                m[n-1]=m[n-2]*(1+t)+m[n-3]*(-t);
+            }
+        }
+        for(size_t i=0;i+1<n;++i) {
+            const double w=h[i];
+            T c=m[i]*(w*.5)*w;
+            T d=(m[i+1]+m[i]*(-1.))*(w/6)*w;
+            T b=y[i+1]+y[i]*(-1.)+c*(-1.)+d*(-1.);
+            this->coeff_.push_back({{y[i],b,c,d}});
+        }
+    }
+public:
+    CubicSplineInterpolator(std::vector<double> x,std::vector<T> y,
+        SplineBoundary bc=SplineBoundary::Natural,ExtrapolationMode mode=ExtrapolationMode::None)
+        :Base(std::move(x),y,mode) {
+        if(bc==SplineBoundary::Clamped) INTERP_ERROR("Spline: clamped requires endpoint slopes");
+        build(y,bc,y.front()*0.,y.front()*0.);
+    }
+    CubicSplineInterpolator(std::vector<double> x,std::vector<T> y,T left,T right,
+        ExtrapolationMode mode=ExtrapolationMode::None):Base(std::move(x),y,mode) {
+        build(y,SplineBoundary::Clamped,left,right);
+    }
+};
+
 } // namespace interpolation
 
 // EOF
