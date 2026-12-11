@@ -23,6 +23,7 @@
 
 #pragma once
 #include <atomic>
+#include <array>
 
 #include <vector>
 #include <memory>
@@ -566,6 +567,129 @@ public:
             t
         );
     }
+};
+
+// ================================
+// Shared polynomial kernels
+// ================================
+namespace core {
+
+/** Lagrange basis weights and physical derivatives on a local stencil.
+ * Nodes must be distinct and increasing. Derivative order: 0, 1 or 2.
+ * Normalize by the stencil width before forming products.
+ */
+template <size_t K>
+std::array<double, K> lagrange_weights(
+    const std::array<double, K>& nodes, double x, unsigned order = 0
+) {
+    static_assert(K >= 2, "Lagrange stencil requires at least two nodes");
+    const double h = nodes.back() - nodes.front();
+    if (!(h > 0.0) || !std::isfinite(h) || !std::isfinite(x) || order > 2)
+        INTERP_ERROR("Lagrange: invalid stencil or query");
+    std::array<double, K> u{}, w{};
+    const double t = (x - nodes.front()) / h;
+    if (!std::isfinite(t)) INTERP_ERROR("Lagrange: query overflow");
+    for (size_t j = 0; j < K; ++j) {
+        u[j] = (nodes[j] - nodes.front()) / h;
+        if (!std::isfinite(u[j]) || (j && !(u[j] > u[j-1])))
+            INTERP_ERROR("Lagrange: invalid normalized nodes");
+    }
+    for (size_t j = 0; j < K; ++j) {
+        // Product rule recurrence, differentiating with respect to t.
+        double v = 1.0, d = 0.0, dd = 0.0;
+        for (size_t k = 0; k < K; ++k) {
+            if (k == j) continue;
+            const double den = u[j] - u[k];
+            const double a = (t - u[k]) / den;
+            const double da = 1.0 / den;
+            dd = dd * a + 2.0 * d * da;
+            d = d * a + v * da;
+            v *= a;
+        }
+        w[j] = order == 0 ? v : order == 1 ? d / h : (dd / h) / h;
+        if (!std::isfinite(w[j])) INTERP_ERROR("Lagrange: nonfinite basis weight");
+    }
+    return w;
+}
+
+} // namespace core
+
+// ================================
+// Quadratic Lagrange interpolator
+// ================================
+
+/** Piecewise quadratic interpolation on three-node local stencils.
+ * Interval i uses nodes max(0,i-1)..max(0,i-1)+2.
+ * Interior knots select the right interval; derivatives may jump there.
+ */
+template <typename T>
+class QuadraticInterpolator : public Interpolator<T> {
+    using Base = Interpolator<T>;
+
+    void validate() const {
+        if (this->x_->size() < 3)
+            INTERP_ERROR("QuadraticInterpolator: at least three points required");
+        for (size_t j = 0; j + 2 < this->x_->size(); ++j) {
+            const auto& x = *this->x_;
+            const double h = x[j+2] - x[j];
+            const double u = (x[j+1] - x[j]) / h;
+            if (!std::isfinite(h) || !(u > 0.0 && u < 1.0))
+                INTERP_ERROR("QuadraticInterpolator: invalid stencil width");
+        }
+    }
+
+    T polynomial(double x, int interval, unsigned order) const {
+        const size_t j = static_cast<size_t>(std::max(0, interval - 1));
+        const auto& a = *this->x_;
+        const auto& y = *this->y_;
+        const auto w = core::lagrange_weights<3>(
+            {{a[j], a[j+1], a[j+2]}}, x, order);
+        return y[j]*w[0] + y[j+1]*w[1] + y[j+2]*w[2];
+    }
+
+    T evaluate(double x, unsigned order) const {
+        const int i = this->search(x);
+        const auto& a = *this->x_;
+        const bool outside = x < a.front() || x > a.back();
+        if (outside) {
+            const double edge = x < a.front() ? a.front() : a.back();
+            if (this->extrapolate_mode_ == ExtrapolationMode::None)
+                return order == 0 ? polynomial(edge,i,0) : this->zero_like_sample();
+            if (this->extrapolate_mode_ == ExtrapolationMode::Linear) {
+                if (order == 2) return this->zero_like_sample();
+                if (order == 1) return polynomial(edge,i,1);
+                return polynomial(edge,i,0) + polynomial(edge,i,1)*(x-edge);
+            }
+        }
+        return polynomial(x,i,order);
+    }
+
+public:
+    QuadraticInterpolator(
+        std::shared_ptr<const std::vector<double>> x,
+        std::shared_ptr<const std::vector<T>> y,
+        ExtrapolationMode mode = ExtrapolationMode::None
+    ) : Base(std::move(x),std::move(y),mode) { validate(); }
+
+    QuadraticInterpolator(
+        std::shared_ptr<const std::vector<T>> y,
+        std::shared_ptr<IntervalSearch> search,
+        ExtrapolationMode mode = ExtrapolationMode::None
+    ) : Base(std::move(y),std::move(search),mode) { validate(); }
+
+    QuadraticInterpolator(
+        std::shared_ptr<const std::vector<double>> x,
+        std::shared_ptr<const std::vector<T>> y, bool extrapolate
+    ) : QuadraticInterpolator(std::move(x),std::move(y),Base::from_bool(extrapolate)) {}
+
+    QuadraticInterpolator(
+        std::shared_ptr<const std::vector<T>> y,
+        std::shared_ptr<IntervalSearch> search, bool extrapolate
+    ) : QuadraticInterpolator(std::move(y),std::move(search),Base::from_bool(extrapolate)) {}
+
+    T eval(double x) const override { return evaluate(x,0); }
+    T derivative(double x) const { return evaluate(x,1); }
+    T second_derivative(double x) const { return evaluate(x,2); }
 };
 
 // ================================
