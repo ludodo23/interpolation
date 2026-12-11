@@ -24,6 +24,8 @@
 #pragma once
 #include <atomic>
 #include <array>
+#include <tuple>
+#include <type_traits>
 
 #include <vector>
 #include <memory>
@@ -1774,6 +1776,190 @@ public:
 
 template<typename T> using BilinearInterpolator=MultilinearInterpolator<T,2>;
 template<typename T> using TrilinearInterpolator=MultilinearInterpolator<T,3>;
+
+
+// ================================
+// Tensor-product Lagrange interpolation
+// ================================
+namespace core {
+template<size_t... P> struct TensorStencilSize;
+template<> struct TensorStencilSize<> {
+    static constexpr size_t value=1;
+};
+template<size_t P,size_t... Rest>
+struct TensorStencilSize<P,Rest...> {
+    static_assert(P>0 && P<std::numeric_limits<size_t>::max(),
+                  "Tensor degree must be positive and representable");
+    static constexpr size_t tail=TensorStencilSize<Rest...>::value;
+    static_assert(tail<=std::numeric_limits<size_t>::max()/(P+1),
+                  "Tensor stencil size overflow");
+    static constexpr size_t value=(P+1)*tail;
+};
+} // namespace core
+
+/** Tensor Lagrange interpolation with one compile-time degree per axis.
+ * Linear extrapolation applies the endpoint tangent independently along
+ * each outside axis (tensor product of the extended one-dimensional bases).
+ * None clamps coordinates; Polynomial continues the boundary stencil.
+ */
+template<typename T,size_t... Degrees>
+class AnisotropicTensorLagrangeInterpolator {
+    static constexpr size_t N=sizeof...(Degrees);
+    static_assert(N>0,"Tensor dimension must be positive");
+public:
+    using Grid=core::RectilinearGrid<N>;
+    using Point=typename Grid::Point;
+    using Axes=typename Grid::Axes;
+    using Orders=std::array<unsigned,N>;
+    static constexpr size_t stencil_size() {
+        return core::TensorStencilSize<Degrees...>::value;
+    }
+private:
+    std::shared_ptr<const Grid> grid_;
+    std::shared_ptr<const std::vector<T>> values_;
+    ExtrapolationMode mode_;
+    using Cell=typename Grid::Cell;
+    using Weights=std::tuple<std::array<double,Degrees+1>...>;
+    using Index=typename Grid::Index;
+
+    template<size_t D,size_t P>
+    void prepare_axis(const Point& point,const Cell& cell,const Orders& orders,
+                      Index& start,std::array<double,P+1>& weights) const {
+        const auto& a=grid_->axes()[D];
+        const size_t left=(P-1)/2;
+        const size_t i=cell.lower[D];
+        start[D]=std::min(i>left?i-left:0,a.size()-(P+1));
+        std::array<double,P+1> nodes{};
+        for(size_t j=0;j<=P;++j) nodes[j]=a[start[D]+j];
+        const unsigned order=orders[D];
+        if(order>2) INTERP_ERROR("TensorLagrange: derivative order must be 0, 1 or 2");
+        const double q=point[D];
+        const bool outside=q<a.front() || q>a.back();
+        const double edge=clamp(q,a.front(),a.back());
+        if(outside && mode_==ExtrapolationMode::None) {
+            if(order) {weights.fill(0.0);return;}
+            weights=core::lagrange_weights<P+1>(nodes,edge,0);
+        } else if(outside && mode_==ExtrapolationMode::Linear) {
+            if(order==2) {weights.fill(0.0);return;}
+            weights=core::lagrange_weights<P+1>(nodes,edge,order);
+            if(order==0) {
+                const auto slope=core::lagrange_weights<P+1>(nodes,edge,1);
+                for(size_t j=0;j<=P;++j) {
+                    weights[j]+=(q-edge)*slope[j];
+                    if(!std::isfinite(weights[j]))
+                        INTERP_ERROR("TensorLagrange: extrapolation overflow");
+                }
+            }
+        } else weights=core::lagrange_weights<P+1>(nodes,q,order);
+    }
+
+    template<size_t... I>
+    void prepare(const Point& point,const Cell& cell,const Orders& orders,
+                 Index& start,Weights& weights,std::index_sequence<I...>) const {
+        int unused[]={0,(prepare_axis<I,Degrees>(point,cell,orders,start,
+                                                  std::get<I>(weights)),0)...};
+        (void)unused;
+    }
+
+    template<size_t D>
+    typename std::enable_if<D==N,T>::type
+    contract(const Weights&,size_t offset) const {return (*values_)[offset];}
+
+    template<size_t D>
+    typename std::enable_if<(D<N),T>::type
+    contract(const Weights& weights,size_t offset) const {
+        const auto& w=std::get<D>(weights);
+        const size_t stride=grid_->strides()[D];
+        T result=contract<D+1>(weights,offset)*w[0];
+        for(size_t j=1;j<w.size();++j)
+            result=result+contract<D+1>(weights,offset+j*stride)*w[j];
+        return result;
+    }
+
+    template<size_t... I>
+    std::array<T,N> gradient_impl(const Point& p,std::index_sequence<I...>) const {
+        return {{derivative(p,I)...}};
+    }
+public:
+    AnisotropicTensorLagrangeInterpolator(std::shared_ptr<const Grid> grid,
+            std::shared_ptr<const std::vector<T>> values,
+            ExtrapolationMode mode=ExtrapolationMode::None)
+        :grid_(std::move(grid)),values_(std::move(values)),mode_(mode) {
+        if(!grid_ || !values_ || grid_->size()!=values_->size())
+            INTERP_ERROR("TensorLagrange: invalid grid or values shape");
+        const std::array<size_t,N> degrees{{Degrees...}};
+        for(size_t d=0;d<N;++d) {
+            const auto& a=grid_->axes()[d];
+            const size_t p=degrees[d];
+            if(a.size()<=p) INTERP_ERROR("TensorLagrange: insufficient axis nodes");
+            for(size_t j=0;j<a.size()-p;++j) {
+                const double h=a[j+p]-a[j];
+                if(!std::isfinite(h)) INTERP_ERROR("TensorLagrange: stencil width overflow");
+                double prev=0;
+                for(size_t k=1;k<=p;++k) {
+                    const double u=(a[j+k]-a[j])/h;
+                    if(!(u>prev)) INTERP_ERROR("TensorLagrange: collapsed normalized nodes");
+                    prev=u;
+                }
+            }
+        }
+    }
+    AnisotropicTensorLagrangeInterpolator(Axes axes,std::vector<T> values,
+            ExtrapolationMode mode=ExtrapolationMode::None)
+        :AnisotropicTensorLagrangeInterpolator(
+            std::make_shared<Grid>(std::move(axes)),
+            std::make_shared<std::vector<T>>(std::move(values)),mode) {}
+
+    const Grid& grid() const {return *grid_;}
+    const std::vector<T>& ydata() const {return *values_;}
+
+    T partial(const Point& point,const Orders& orders) const {
+        // Clamp only for locating the boundary cell. The basis handles extension.
+        const auto cell=grid_->locate(point,mode_==ExtrapolationMode::Throw?
+                                        mode_:ExtrapolationMode::None);
+        Index start{};
+        Weights weights{};
+        prepare(point,cell,orders,start,weights,std::make_index_sequence<N>{});
+        return contract<0>(weights,grid_->flat_index(start));
+    }
+    T eval(const Point& point) const {return partial(point,Orders{});}
+    T derivative(const Point& point,size_t axis) const {
+        if(axis>=N) INTERP_ERROR("TensorLagrange: invalid derivative axis");
+        Orders orders{};orders[axis]=1;return partial(point,orders);
+    }
+    T second_derivative(const Point& point,size_t a,size_t b) const {
+        if(a>=N || b>=N) INTERP_ERROR("TensorLagrange: invalid derivative axis");
+        Orders orders{};++orders[a];++orders[b];return partial(point,orders);
+    }
+    std::array<T,N> gradient(const Point& point) const {
+        return gradient_impl(point,std::make_index_sequence<N>{});
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+    void eval_batch(const Point* points,size_t n,T* out) const {
+        for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
+    }
+};
+
+namespace core {
+template<typename T,size_t P,typename Sequence> struct UniformTensor;
+template<typename T,size_t P,size_t... I>
+struct UniformTensor<T,P,std::index_sequence<I...>> {
+    using type=AnisotropicTensorLagrangeInterpolator<T,(P+0*I)...>;
+};
+} // namespace core
+
+template<typename T,size_t N,size_t P>
+using TensorLagrangeInterpolator=typename core::UniformTensor<
+    T,P,std::make_index_sequence<N>>::type;
+
+template<typename T> using BiquadraticInterpolator=TensorLagrangeInterpolator<T,2,2>;
+template<typename T> using BicubicLagrangeInterpolator=TensorLagrangeInterpolator<T,2,3>;
+template<typename T> using TriquadraticInterpolator=TensorLagrangeInterpolator<T,3,2>;
+template<typename T> using TricubicInterpolator=TensorLagrangeInterpolator<T,3,3>;
 
 } // namespace interpolation
 
