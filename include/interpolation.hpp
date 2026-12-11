@@ -2151,6 +2151,237 @@ template<typename T> using TricubicHermiteInterpolator=TensorHermiteInterpolator
 template<typename T> using BiquinticHermiteInterpolator=TensorHermiteInterpolator<T,2,2>;
 template<typename T> using TriquinticHermiteInterpolator=TensorHermiteInterpolator<T,3,2>;
 
+
+namespace core {
+/** Affine barycentric map, with scaled partial-pivot Gauss-Jordan inversion.
+ * Rejects numerically degenerate simplexes relative to their largest edge.
+ */
+template<size_t N>
+class BarycentricMap {
+    static_assert(N>0,"Simplex dimension must be positive");
+public:
+    using Point=std::array<double,N>;
+    using Vertices=std::array<Point,N+1>;
+    using Coordinates=std::array<double,N+1>;
+private:
+    Point origin_;
+    std::array<Point,N> inverse_{};
+    double scale_=0;
+public:
+    explicit BarycentricMap(const Vertices& v):origin_(v[0]) {
+        std::array<std::array<double,2*N>,N> a{};
+        for(size_t i=0;i<N;++i) {
+            for(size_t j=0;j<N;++j) {
+                a[i][j]=v[j+1][i]-v[0][i];
+                if(!std::isfinite(a[i][j])) INTERP_ERROR("Simplex: nonfinite edge");
+                scale_=std::max(scale_,std::abs(a[i][j]));
+            }
+            a[i][N+i]=1;
+        }
+        if(!(scale_>0)) INTERP_ERROR("Simplex: degenerate vertices");
+        for(size_t i=0;i<N;++i) for(size_t j=0;j<N;++j) a[i][j]/=scale_;
+        for(size_t j=0;j<N;++j) {
+            size_t pivot=j;
+            for(size_t i=j+1;i<N;++i)
+                if(std::abs(a[i][j])>std::abs(a[pivot][j])) pivot=i;
+            if(std::abs(a[pivot][j])<=64*std::numeric_limits<double>::epsilon()*N)
+                INTERP_ERROR("Simplex: numerically singular cell");
+            std::swap(a[j],a[pivot]);
+            const double p=a[j][j];
+            for(auto& q:a[j]) q/=p;
+            for(size_t i=0;i<N;++i) if(i!=j) {
+                const double f=a[i][j];
+                for(size_t k=0;k<2*N;++k) a[i][k]-=f*a[j][k];
+            }
+        }
+        for(size_t i=0;i<N;++i) for(size_t j=0;j<N;++j)
+            inverse_[i][j]=a[i][N+j];
+    }
+    Coordinates coordinates(const Point& p) const {
+        Point q{};
+        for(size_t d=0;d<N;++d) {
+            q[d]=(p[d]-origin_[d])/scale_;
+            if(!std::isfinite(q[d])) INTERP_ERROR("Simplex: nonfinite query");
+        }
+        Coordinates l{};l[0]=1;
+        for(size_t i=0;i<N;++i) {
+            for(size_t d=0;d<N;++d) l[i+1]+=inverse_[i][d]*q[d];
+            l[0]-=l[i+1];
+        }
+        for(double v:l) if(!std::isfinite(v)) INTERP_ERROR("Simplex: coordinate overflow");
+        return l;
+    }
+    Coordinates derivative(size_t d) const {
+        if(d>=N) INTERP_ERROR("Simplex: invalid derivative axis");
+        Coordinates w{};
+        for(size_t i=0;i<N;++i) {w[i+1]=inverse_[i][d]/scale_;w[0]-=w[i+1];}
+        for(double v:w) if(!std::isfinite(v)) INTERP_ERROR("Simplex: derivative overflow");
+        return w;
+    }
+};
+} // namespace core
+
+/** Piecewise affine interpolation on an explicitly supplied conforming mesh.
+ * Cells must not overlap except at shared faces. Point location is linear
+ * in cell count; ties use the first cell. Outside: Throw or affine extension
+ * of the cell with least negative barycentric mass (Linear/Polynomial).
+ * None is unsupported: coordinate clamping has no canonical mesh meaning.
+ */
+template<typename T,size_t N>
+class SimplexInterpolator {
+public:
+    using Map=core::BarycentricMap<N>;
+    using Point=typename Map::Point;
+    using Cell=std::array<size_t,N+1>;
+private:
+    std::vector<Point> vertices_;
+    std::vector<Cell> cells_;
+    std::vector<T> values_;
+    std::vector<Map> maps_;
+    ExtrapolationMode mode_;
+    using Coordinates=typename Map::Coordinates;
+    struct Location {size_t cell;Coordinates weights;};
+    Location locate(const Point& p) const {
+        Location best{};double score=std::numeric_limits<double>::infinity();
+        for(size_t i=0;i<maps_.size();++i) {
+            auto w=maps_[i].coordinates(p);
+            double s=0;
+            for(double q:w) s+=std::max(0.,-q);
+            if(s<=64*std::numeric_limits<double>::epsilon()*N) return {i,w};
+            if(s<score) {score=s;best={i,w};}
+        }
+        if(mode_==ExtrapolationMode::Throw || !std::isfinite(score))
+            INTERP_ERROR("Simplex: query outside mesh");
+        return best;
+    }
+    T combine(size_t i,const Coordinates& w) const {
+        T out=values_[cells_[i][0]]*w[0];
+        for(size_t j=1;j<=N;++j) out=out+values_[cells_[i][j]]*w[j];
+        return out;
+    }
+    template<size_t... I>
+    std::array<T,N> gradient_impl(size_t cell,std::index_sequence<I...>) const {
+        return {{combine(cell,maps_[cell].derivative(I))...}};
+    }
+public:
+    SimplexInterpolator(std::vector<Point> vertices,std::vector<Cell> cells,
+        std::vector<T> values,ExtrapolationMode mode=ExtrapolationMode::Throw)
+        :vertices_(std::move(vertices)),cells_(std::move(cells)),
+         values_(std::move(values)),mode_(mode) {
+        if(vertices_.size()!=values_.size() || cells_.empty() ||
+           mode_==ExtrapolationMode::None)
+            INTERP_ERROR("Simplex: invalid mesh or unsupported clamp mode");
+        for(const auto& v:vertices_) for(double q:v)
+            if(!std::isfinite(q)) INTERP_ERROR("Simplex: nonfinite vertex");
+        maps_.reserve(cells_.size());
+        for(const auto& c:cells_) {
+            typename Map::Vertices v{};
+            for(size_t j=0;j<=N;++j) {
+                if(c[j]>=vertices_.size()) INTERP_ERROR("Simplex: invalid vertex index");
+                v[j]=vertices_[c[j]];
+            }
+            maps_.emplace_back(v);
+        }
+    }
+    T eval(const Point& p) const {auto l=locate(p);return combine(l.cell,l.weights);}
+    T derivative(const Point& p,size_t d) const {
+        auto l=locate(p);return combine(l.cell,maps_[l.cell].derivative(d));
+    }
+    std::array<T,N> gradient(const Point& p) const {
+        return gradient_impl(locate(p).cell,std::make_index_sequence<N>{});
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+};
+
+/** Freudenthal triangulation of each rectilinear cell into N! simplexes.
+ * Sort normalized coordinates descending; the simplex vertices follow
+ * the resulting axis permutation. Equal coordinates break ties by axis.
+ */
+template<typename T,size_t N>
+class RectilinearSimplexInterpolator {
+public:
+    using Grid=core::RectilinearGrid<N>;
+    using Point=typename Grid::Point;
+    using Axes=typename Grid::Axes;
+private:
+    std::shared_ptr<const Grid> grid_;
+    std::shared_ptr<const std::vector<T>> values_;
+    ExtrapolationMode mode_;
+    struct Stencil {
+        std::array<size_t,N+1> offsets;
+        std::array<size_t,N> axes;
+        std::array<double,N+1> weights;
+        typename Grid::Cell cell;
+    };
+    Stencil locate(const Point& p) const {
+        Stencil s{};
+        s.cell=grid_->locate(p,mode_);
+        for(size_t d=0;d<N;++d) s.axes[d]=d;
+        std::sort(s.axes.begin(),s.axes.end(),[&](size_t a,size_t b){
+            const auto& t=s.cell.fraction;
+            return t[a]==t[b]?a<b:t[a]>t[b];
+        });
+        s.offsets[0]=s.cell.offset;
+        double prev=1;
+        for(size_t j=0;j<N;++j) {
+            const size_t d=s.axes[j];
+            const double t=s.cell.fraction[d];
+            s.weights[j]=prev-t;
+            s.offsets[j+1]=s.offsets[j]+grid_->strides()[d];
+            prev=t;
+        }
+        s.weights[N]=prev;
+        for(double w:s.weights) if(!std::isfinite(w)) INTERP_ERROR("Simplex: weight overflow");
+        return s;
+    }
+    T partial(const Stencil& s,size_t d) const {
+        if(d>=N) INTERP_ERROR("Simplex: invalid derivative axis");
+        if(s.cell.clamped[d]) return values_->front()*0.;
+        size_t j=0;while(s.axes[j]!=d) ++j;
+        const double inv=1/s.cell.width[d];
+        if(!std::isfinite(inv)) INTERP_ERROR("Simplex: derivative overflow");
+        return (*values_)[s.offsets[j+1]]*inv+(*values_)[s.offsets[j]]*(-inv);
+    }
+    template<size_t... I>
+    std::array<T,N> gradient_impl(const Stencil& s,std::index_sequence<I...>) const {
+        return {{partial(s,I)...}};
+    }
+public:
+    RectilinearSimplexInterpolator(std::shared_ptr<const Grid> grid,
+        std::shared_ptr<const std::vector<T>> values,
+        ExtrapolationMode mode=ExtrapolationMode::None)
+        :grid_(std::move(grid)),values_(std::move(values)),mode_(mode) {
+        if(!grid_ || !values_ || grid_->size()!=values_->size())
+            INTERP_ERROR("Simplex: invalid grid or values shape");
+    }
+    RectilinearSimplexInterpolator(Axes axes,std::vector<T> values,
+        ExtrapolationMode mode=ExtrapolationMode::None)
+        :RectilinearSimplexInterpolator(std::make_shared<Grid>(std::move(axes)),
+            std::make_shared<std::vector<T>>(std::move(values)),mode) {}
+    T eval(const Point& p) const {
+        auto s=locate(p);
+        T out=(*values_)[s.offsets[0]]*s.weights[0];
+        for(size_t j=1;j<=N;++j) out=out+(*values_)[s.offsets[j]]*s.weights[j];
+        return out;
+    }
+    T derivative(const Point& p,size_t d) const {return partial(locate(p),d);}
+    std::array<T,N> gradient(const Point& p) const {
+        return gradient_impl(locate(p),std::make_index_sequence<N>{});
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+};
+template<typename T> using TetrahedralInterpolator=RectilinearSimplexInterpolator<T,3>;
+template<typename T> using TriangularMeshInterpolator=SimplexInterpolator<T,2>;
+template<typename T> using TetrahedralMeshInterpolator=SimplexInterpolator<T,3>;
+
 } // namespace interpolation
 
 // EOF
