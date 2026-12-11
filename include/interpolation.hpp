@@ -3216,6 +3216,167 @@ private:
 #endif
 };
 
+
+namespace core {
+/** Nested dyadic hierarchy on [0,1]. Level zero contains both endpoints;
+ * level l>0 contains odd multiples of 2^-l.
+ */
+template<size_t N>
+class SparseGrid {
+    static_assert(N>0,"Positive sparse grid dimension required");
+public:
+    using Point=std::array<double,N>;
+    using Levels=std::array<unsigned,N>;
+    using Indices=std::array<size_t,N>;
+    struct Node {Levels levels;Indices indices;Point point;};
+private:
+    Point lower_,upper_,width_;
+    Levels costs_;
+    unsigned budget_;
+    size_t limit_;
+    std::vector<Node> nodes_;
+    void indices(Node& n,size_t d) {
+        if(d==N) {
+            if(nodes_.size()>=limit_) INTERP_ERROR("SparseGrid: node limit exceeded");
+            nodes_.push_back(n);return;
+        }
+        unsigned l=n.levels[d];
+        size_t end=l?size_t(1)<<l:1;
+        for(size_t i=l?1:0;i<=end;i+=l?2:1) {
+            n.indices[d]=i;
+            double t=std::ldexp(double(i),-int(l));
+            n.point[d]=t==1?upper_[d]:lower_[d]+width_[d]*t;
+            indices(n,d+1);
+        }
+    }
+    void levels(Node& n,size_t d,unsigned remaining) {
+        if(d==N) {if(!remaining) indices(n,0);return;}
+        for(unsigned l=0;l<=remaining/costs_[d];++l) {
+            n.levels[d]=l;levels(n,d+1,remaining-l*costs_[d]);
+        }
+    }
+public:
+    static Levels unit_costs() {Levels c{};c.fill(1);return c;}
+    SparseGrid(Point lower,Point upper,unsigned budget,Levels costs=unit_costs(),
+        size_t max_nodes=1000000)
+        :lower_(lower),upper_(upper),costs_(costs),budget_(budget),limit_(max_nodes) {
+        if(!limit_ || budget_>30 || budget_>=std::numeric_limits<size_t>::digits)
+            INTERP_ERROR("SparseGrid: invalid budget or node limit");
+        for(size_t d=0;d<N;++d) {
+            width_[d]=upper_[d]-lower_[d];
+            if(!std::isfinite(lower_[d]) || !std::isfinite(upper_[d]) ||
+               !(width_[d]>0) || !std::isfinite(width_[d]) || !costs_[d])
+                INTERP_ERROR("SparseGrid: invalid bounds or level cost");
+            const double step=std::ldexp(width_[d],-int(budget_/costs_[d]));
+            if(!(step>0) || lower_[d]+step==lower_[d] || upper_[d]-step==upper_[d])
+                INTERP_ERROR("SparseGrid: unresolved physical nodes");
+        }
+        Node n{};
+        for(unsigned q=0;q<=budget_;++q) levels(n,0,q);
+        // Reject physical coordinate collisions caused by rounding.
+        std::vector<Point> p;p.reserve(nodes_.size());
+        for(const auto& v:nodes_) p.push_back(v.point);
+        std::sort(p.begin(),p.end());
+        if(std::adjacent_find(p.begin(),p.end())!=p.end())
+            INTERP_ERROR("SparseGrid: duplicate physical nodes");
+    }
+    const std::vector<Node>& nodes() const {return nodes_;}
+    size_t size() const {return nodes_.size();}
+    const Point& lower() const {return lower_;}
+    const Point& upper() const {return upper_;}
+    unsigned budget() const {return budget_;}
+    const Levels& costs() const {return costs_;}
+    Point normalize(const Point& p,ExtrapolationMode mode) const {
+        Point t{};
+        for(size_t d=0;d<N;++d) {
+            if(!std::isfinite(p[d])) INTERP_ERROR("SparseGrid: nonfinite query");
+            if(mode==ExtrapolationMode::Throw && (p[d]<lower_[d] || p[d]>upper_[d]))
+                INTERP_ERROR("SparseGrid: outside domain");
+            const double q=mode==ExtrapolationMode::None?clamp(p[d],lower_[d],upper_[d]):p[d];
+            t[d]=(q-lower_[d])/width_[d];
+            if(!std::isfinite(t[d])) INTERP_ERROR("SparseGrid: coordinate overflow");
+        }
+        return t;
+    }
+    static double basis(const Node& n,const Point& t) {
+        double v=1;
+        for(size_t d=0;d<N;++d) {
+            const unsigned l=n.levels[d];
+            const size_t i=n.indices[d];
+            double w;
+            if(!l) w=i?t[d]:1-t[d];
+            else {
+                const double u=std::ldexp(t[d],int(l));
+                // Continue the first/last linear cell outside the domain.
+                if(t[d]<0 && i==1) w=u;
+                else if(t[d]>1 && i==(size_t(1)<<l)-1) w=std::ldexp(1-t[d],int(l));
+                else w=std::max(0.,1-std::abs(u-double(i)));
+            }
+            v*=w;
+            if(v==0) break;
+        }
+        if(!std::isfinite(v)) INTERP_ERROR("SparseGrid: basis overflow");
+        return v;
+    }
+};
+} // namespace core
+
+/** Hierarchical tensor hat interpolation on a downward-closed Smolyak
+ * index set sum(cost[d]*level[d]) <= budget. Samples follow grid.nodes().
+ */
+template<typename T,size_t N>
+class SparseGridInterpolator {
+public:
+    using Grid=core::SparseGrid<N>;
+    using Point=typename Grid::Point;
+private:
+    std::shared_ptr<const Grid> grid_;
+    std::vector<T> surplus_;
+    ExtrapolationMode mode_;
+public:
+    SparseGridInterpolator(std::shared_ptr<const Grid> grid,const std::vector<T>& values,
+        ExtrapolationMode mode=ExtrapolationMode::None)
+        :grid_(std::move(grid)),mode_(mode) {
+        if(!grid_ || values.size()!=grid_->size()) INTERP_ERROR("SparseGrid: invalid sample shape");
+        surplus_.reserve(values.size());
+        for(size_t i=0;i<values.size();++i) {
+            const auto& node=grid_->nodes()[i];
+            Point t{};
+            for(size_t d=0;d<N;++d) t[d]=std::ldexp(double(node.indices[d]),-int(node.levels[d]));
+            T s=values[i];
+            for(size_t j=0;j<i;++j) {
+                double w=Grid::basis(grid_->nodes()[j],t);
+                if(w!=0) s=s+surplus_[j]*(-w);
+            }
+            surplus_.push_back(s);
+        }
+    }
+    template<typename F>
+    static SparseGridInterpolator from_function(std::shared_ptr<const Grid> grid,F f,
+        ExtrapolationMode mode=ExtrapolationMode::None) {
+        if(!grid) INTERP_ERROR("SparseGrid: null grid");
+        std::vector<T> values;values.reserve(grid->size());
+        for(const auto& n:grid->nodes()) values.push_back(f(n.point));
+        return SparseGridInterpolator(std::move(grid),values,mode);
+    }
+    const Grid& grid() const {return *grid_;}
+    const std::vector<T>& surpluses() const {return surplus_;}
+    T eval(const Point& p) const {
+        auto t=grid_->normalize(p,mode_);
+        T out=surplus_[0]*Grid::basis(grid_->nodes()[0],t);
+        for(size_t i=1;i<surplus_.size();++i) {
+            double w=Grid::basis(grid_->nodes()[i],t);
+            if(w!=0) out=out+surplus_[i]*w;
+        }
+        return out;
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+};
+
 } // namespace interpolation
 
 // EOF
