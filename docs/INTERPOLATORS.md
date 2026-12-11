@@ -12,7 +12,7 @@ This document describes the mathematical models, not a promise that every API al
 | Catmull–Rom | 1 | typically 4 values | C1 | Existing |
 | Quintic Hermite | 1 | 2 values + first and second derivatives | C2 | Existing; validation #17 |
 | Piecewise Chebyshev | 1 | p+1 coefficients per segment | Depends on fitting | Existing, Eigen-enabled |
-| Multilinear | N | 2^N values | C0 | [#28](https://github.com/ludodo23/interpolation/issues/28) |
+| Multilinear | N | 2^N values | C0 | Implemented (#28) |
 | Biquadratic | 2 | 9 values | C0 | [#29](https://github.com/ludodo23/interpolation/issues/29) |
 | Bicubic Lagrange | 2 | 16 values | C0 | [#30](https://github.com/ludodo23/interpolation/issues/30) |
 | Bicubic Hermite | 2 | 16 scalar DOFs | C1 | #30 |
@@ -77,6 +77,8 @@ $T_k(\cos\theta)=\cos(k\theta)$. Coefficients are unhalved in the current implem
 A rectilinear grid is a Cartesian product of strictly increasing axes. Spacing may differ between axes and between intervals. It is not a general curvilinear mesh. Flattening convention proposed for new APIs: last axis fastest; check shape and stride overflow.
 
 ### Multilinear (#28)
+
+Public API: `MultilinearInterpolator<T,N>`, `BilinearInterpolator<T>`, `TrilinearInterpolator<T>`. Construct with an array of axes and flattened values, or shared immutable `core::RectilinearGrid<N>` and values. `eval(point)`, `derivative(point,axis)`, `gradient(point)` and `eval_batch(points)` are available. Linear and Polynomial both continue the boundary multilinear cell (including cross terms when several coordinates are outside); None clamps each coordinate and zeroes its normal derivative outside; Throw rejects outside points. Interior knots use the right cell; the final knot uses the last cell. Gradient evaluation costs O(N 2^N). Shared data must not be mutated through external aliases.
 
 For local coordinates $t_d\in[0,1]$ and corner multi-index $\epsilon\in\{0,1\}^N$,
 
