@@ -19,3 +19,9 @@ Full documentation is available [here](https://ludodo23.github.io/interpolation/
 
 
 [Mathematical reference and planned interpolator catalogue](docs/INTERPOLATORS.md) — definitions, equations, stencils, regularity, numerical properties and roadmap.
+
+
+## Theory and C++ courses / Cours de théorie et de pratique C++
+
+- [English — Interpolation theory and C++ practice](docs/INTERPOLATORS.en.md)
+- [Français — Théorie et pratique C++ de l'interpolation](docs/INTERPOLATORS.fr.md)
