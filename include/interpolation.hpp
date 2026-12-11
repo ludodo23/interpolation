@@ -1261,30 +1261,10 @@ public:
 };
 
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
-namespace chebyshev_detail {
-template<class T, class Enable=void> struct Codec {
-    static Eigen::VectorXd pack(const T& y) {
-        Eigen::VectorXd v(y.size());
-        for(Eigen::Index i=0;i<v.size();++i) v[i]=y[i];
-        return v;
-    }
-    static T unpack(const Eigen::VectorXd& v,const T& prototype) {
-        T y=prototype;
-        for(Eigen::Index i=0;i<v.size();++i) y[i]=v[i];
-        return y;
-    }
-};
-template<class T> struct Codec<T,typename std::enable_if<std::is_arithmetic<T>::value>::type> {
-    static Eigen::VectorXd pack(T y) { return Eigen::VectorXd::Constant(1,y); }
-    static T unpack(const Eigen::VectorXd& v,T) { return static_cast<T>(v[0]); }
-};
-}
-
 // Each coefficient row is the unhalved coefficient of T_k on [-1,1].
 // Interior knots select the right segment. Construction owns all data.
 template<class T>
 class PiecewiseChebyshevInterpolator {
-    using Codec=chebyshev_detail::Codec<T>;
     using Matrix=Eigen::MatrixXd;
     using Vec=Eigen::VectorXd;
     struct Segment {
@@ -1294,6 +1274,51 @@ class PiecewiseChebyshevInterpolator {
     std::vector<Segment> segments_;
     T prototype_;
     ExtrapolationMode mode_;
+
+    // Select the scalar or vector overload at compile time in C++14.
+    static Eigen::Index component_count(const T& value) {
+        return component_count(value, std::is_arithmetic<T>{});
+    }
+
+    static Eigen::Index component_count(const T&, std::true_type) {
+        return 1;
+    }
+
+    static Eigen::Index component_count(const T& value, std::false_type) {
+        return static_cast<Eigen::Index>(value.size());
+    }
+
+    static Vec to_eigen_vector(const T& value) {
+        return to_eigen_vector(value, std::is_arithmetic<T>{});
+    }
+
+    static Vec to_eigen_vector(const T& value, std::true_type) {
+        return Vec::Constant(1, static_cast<double>(value));
+    }
+
+    static Vec to_eigen_vector(const T& value, std::false_type) {
+        Vec result(component_count(value));
+        for (Eigen::Index i = 0; i < result.size(); ++i) {
+            result[i] = value[i];
+        }
+        return result;
+    }
+
+    T from_eigen_vector(const Vec& value) const {
+        return from_eigen_vector(value, std::is_arithmetic<T>{});
+    }
+
+    static T from_eigen_vector(const Vec& value, std::true_type) {
+        return static_cast<T>(value[0]);
+    }
+
+    T from_eigen_vector(const Vec& value, std::false_type) const {
+        T result = prototype_;
+        for (Eigen::Index i = 0; i < value.size(); ++i) {
+            result[i] = value[i];
+        }
+        return result;
+    }
 
     static Matrix differentiate(const Matrix& c,double width) {
         Matrix d=Matrix::Zero(c.rows(),c.cols());
@@ -1330,7 +1355,7 @@ class PiecewiseChebyshevInterpolator {
         for(size_t i=0;i<x.size();++i) {
             if(!std::isfinite(x[i]) || x[i]<a || x[i]>b)
                 INTERP_ERROR("Chebyshev: sample outside segment");
-            Vec v=Codec::pack(y[i]);
+            Vec v=to_eigen_vector(y[i]);
             if(v.size()!=dim || !v.allFinite()) INTERP_ERROR("Chebyshev: invalid sample");
             values.row(i)=v.transpose();
             double u=normalized(x[i],a,b);
@@ -1370,7 +1395,7 @@ public:
                                   T prototype,ExtrapolationMode mode=ExtrapolationMode::None)
         :knots_(std::move(knots)),prototype_(std::move(prototype)),mode_(mode) {
         validate_knots(knots_);
-        auto dim=Codec::pack(prototype_).size();
+        auto dim=component_count(prototype_);
         if(dim==0 || coefficients.size()!=knots_.size()-1)
             INTERP_ERROR("Chebyshev: invalid segment count or dimension");
         for(size_t i=0;i<coefficients.size();++i) {
@@ -1393,7 +1418,7 @@ public:
         validate_knots(x);
         if(x.size()!=y.size() || x.front()<knots.front() || x.back()>knots.back())
             INTERP_ERROR("Chebyshev: invalid sample domain");
-        auto dim=Codec::pack(y.front()).size();
+        auto dim=component_count(y.front());
         if(dim==0) INTERP_ERROR("Chebyshev: empty sample");
         std::vector<Matrix> c;
         for(size_t i=0;i+1<knots.size();++i) {
@@ -1417,7 +1442,7 @@ public:
            || atol<0 || rtol<0 || (atol==0 && rtol==0) || max_depth<0 || max_depth>24)
             INTERP_ERROR("Chebyshev: invalid approximation options");
         T prototype=f(a);
-        auto dim=Codec::pack(prototype).size();
+        auto dim=component_count(prototype);
         if(dim==0) INTERP_ERROR("Chebyshev: empty sample");
         std::vector<double> knots{a};
         std::vector<Matrix> coefficients;
@@ -1434,7 +1459,7 @@ public:
             bool ok=true;
             for(int k=0;k<2*degree+3;++k) {
                 double u=-1+2*(k+.5)/(2*degree+3);
-                Vec actual=Codec::pack(f(l+(r-l)*(.5+.5*u)));
+                Vec actual=to_eigen_vector(f(l+(r-l)*(.5+.5*u)));
                 if(actual.size()!=dim || !actual.allFinite()) INTERP_ERROR("Chebyshev: invalid validation sample");
                 Vec error=(clenshaw(c,u)-actual).cwiseAbs();
                 if(!error.allFinite() || (error.array()>atol+rtol*actual.array().abs()).any()) ok=false;
@@ -1449,9 +1474,9 @@ public:
         return PiecewiseChebyshevInterpolator(std::move(knots),std::move(coefficients),std::move(prototype),mode);
     }
 
-    T eval(double x) const { return Codec::unpack(evaluate(x,0),prototype_); }
-    T derivative(double x) const { return Codec::unpack(evaluate(x,1),prototype_); }
-    T second_derivative(double x) const { return Codec::unpack(evaluate(x,2),prototype_); }
+    T eval(double x) const { return from_eigen_vector(evaluate(x,0)); }
+    T derivative(double x) const { return from_eigen_vector(evaluate(x,1)); }
+    T second_derivative(double x) const { return from_eigen_vector(evaluate(x,2)); }
     std::vector<T> eval_batch(const std::vector<double>& x) const {
         std::vector<T> out; out.reserve(x.size());
         for(double q:x) out.push_back(eval(q));

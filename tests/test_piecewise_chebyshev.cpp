@@ -4,6 +4,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include <cmath>
+#include <vector>
 
 using interpolation::PiecewiseChebyshevInterpolator;
 using interpolation::ExtrapolationMode;
@@ -30,6 +31,21 @@ TEST_CASE("Chebyshev vector adaptive approximation", "[chebyshev]") {
         CHECK((p.eval(x)-f(x)).norm()<3e-8);
     }
     for(double x:p.xdata()) CHECK((p.eval(x)-f(x)).norm()<1e-10);
+}
+TEST_CASE("Chebyshev preserves std::vector components", "[chebyshev]") {
+    using V = std::vector<double>;
+    const auto p = PiecewiseChebyshevInterpolator<V>::fit(
+        {0., 2.}, {0., 1., 2.}, {{1., 4.}, {3., 1.}, {5., -2.}}, 1);
+
+    const auto value = p.eval(0.5);
+    REQUIRE(value.size() == 2);
+    CHECK(value[0] == Approx(2.));
+    CHECK(value[1] == Approx(2.5));
+
+    const auto slope = p.derivative(0.5);
+    REQUIRE(slope.size() == 2);
+    CHECK(slope[0] == Approx(2.));
+    CHECK(slope[1] == Approx(-3.));
 }
 TEST_CASE("Chebyshev coefficient convention and extrapolation", "[chebyshev]") {
     Eigen::MatrixXd c(3,1); c<<1,2,3;
