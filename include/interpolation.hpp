@@ -3065,12 +3065,14 @@ inline double rbf_value(RBFKernel kernel,double r,double epsilon,unsigned order)
     double v=0;
     switch(kernel) {
     case RBFKernel::Gaussian: v=std::exp(-t*t);break;
-    case RBFKernel::Multiquadric: v=std::hypot(1.,t);break;
+    case RBFKernel::Multiquadric: v=-std::hypot(1.,t);break;
     case RBFKernel::InverseMultiquadric: v=1/std::hypot(1.,t);break;
     case RBFKernel::ThinPlateSpline: v=r==0?0:r*r*std::log(r);break;
     case RBFKernel::Polyharmonic:
         if(order<1 || order>5) INTERP_ERROR("RBF: unsupported polyharmonic order");
-        v=r==0?0:std::pow(r,double(order))*(order%2?1.:std::log(r));break;
+        v=r==0?0:std::pow(r,double(order))*(order%2?1.:std::log(r));
+        if(order==1 || order==4 || order==5) v=-v;
+        break;
     case RBFKernel::WendlandC2:
         if(t<1) {double q=1-t;v=q*q*q*q*(1+4*t);}break;
     default: INTERP_ERROR("RBF: unknown kernel");
