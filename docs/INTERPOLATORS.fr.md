@@ -41,33 +41,51 @@ Avec CMake, lier la cible INTERFACE interpolation. INTERPOLATION_WITH_EIGEN acti
 
 Soient des abscisses strictement croissantes x_i, les valeurs y_i, h=x_(i+1)-x_i et t=(x-x_i)/h. La recherche d'intervalle est séparée de l'évaluation : BinarySearchInterval coûte O(log M), UniformGridIntervalSearch O(1) sur grille validée, LinearCachedIntervalSearch exploite la proximité des requêtes mais peut parcourir O(M) intervalles. Les dérivées aux nœuds suivent la convention de cellule droite, sauf au dernier nœud.
 
+(course-fr-linear)=
 ### Linéaire
+
+{ref}`English version <course-en-linear>` · {ref}`API C++ <api-family-linear>`
 
 $$P=(1-t)y_i+ty_{i+1}.$$
 
 Deux valeurs suffisent. La pente est (y_(i+1)-y_i)/h, la dérivée seconde est nulle dans la cellule. La fonction est C0, pas nécessairement C1. Les poids positifs de somme un préservent les bornes scalaires. LinearInterpolator<T> convient aux tables robustes.
 
+(course-fr-quadratic)=
 ### Quadratique de Lagrange
+
+{ref}`English version <course-en-quadratic>` · {ref}`API C++ <api-family-quadratic>`
 
 $$P_2(x)=\sum_{j=0}^2 y_j L_j(x),\quad L_j(x)=\prod_{k\ne j}\frac{x-x_k}{x_j-x_k}.$$
 
 Chaque base vaut un à son nœud et zéro aux autres. QuadraticInterpolator<T> utilise trois nœuds, non uniformes possibles, avec stencil commençant à max(0,i-1). La différentiation de la base donne les deux premières dérivées. Le noyau core::lagrange_weights normalise les coordonnées et calcule les dérivées par récurrence de produits. Reproduction exacte des quadratiques, continuité C0, dépassements possibles. Aux limites, le stencil est unilatéral.
 
+(course-fr-cubic-hermite)=
 ### Hermite cubique
+
+{ref}`English version <course-en-cubic-hermite>` · {ref}`API C++ <api-family-cubic-hermite>`
 
 $$P(t)=(2t^3-3t^2+1)y_i+(t^3-2t^2+t)hm_i+(-2t^3+3t^2)y_{i+1}+(t^3-t^2)hm_{i+1}.$$
 
 Les quatre contraintes sont deux valeurs et deux pentes physiques. Les facteurs h sont indispensables : d/dx=(1/h)d/dt. CubicHermiteInterpolator<T> reproduit les cubiques si les pentes sont exactes. Les pentes partagées assurent C1; aucune monotonie générale n'est garantie.
 
+(course-fr-catmull-rom)=
 ### Catmull–Rom
+
+{ref}`English version <course-en-catmull-rom>` · {ref}`API C++ <api-family-catmull-rom>`
 
 CatmullRomInterpolator<T> estime les pentes à partir des valeurs voisines avant d'appliquer Hermite cubique. Sur grille uniforme, la pente intérieure classique est (y_(i+1)-y_(i-1))/(2h). Les règles non uniformes et d'extrémité dépendent de l'implémentation. Quatre échantillons typiques, continuité C1 avec pentes partagées, pas de reproduction cubique générale.
 
+(course-fr-quintic-hermite)=
 ### Hermite quintique
+
+{ref}`English version <course-en-quintic-hermite>` · {ref}`API C++ <api-family-quintic-hermite>`
 
 QuinticHermiteInterpolator<T> impose valeur, pente et courbure aux deux extrémités. Pour P(t)=sum a_k t^k, a_0=y_i, a_1=hm_i, a_2=h²s_i/2; les trois coefficients restants satisfont les contraintes à t=1. Les six degrés de liberté donnent une reproduction quintique avec dérivées exactes et C2 avec données partagées. Application : position, vitesse, accélération d'une trajectoire.
 
+(course-fr-chebyshev)=
 ### Chebyshev par morceaux
+
+{ref}`English version <course-en-chebyshev>` · {ref}`API C++ <api-family-chebyshev>`
 
 $$P(x)=\sum_{k=0}^p c_k T_k(u),\quad u=2(x-a)/(b-a)-1.$$
 
@@ -79,13 +97,19 @@ T_0=1, T_1=u, T_(k+1)=2uT_k-T_(k-1). Les coefficients ne sont pas divisés par d
 
 core::RectilinearGrid<N> possède les axes, dimensions et strides. Les axes sont croissants, non uniformes autorisés. Le dernier axe varie le plus vite : en 3D, offset=(i*n_y+j)*n_z+k. La recherche renvoie cellule, fractions, largeurs et offset; la contraction tensorielle combine les valeurs sans imposer Eigen.
 
+(course-fr-multilinear)=
 ### Multilinéaire
+
+{ref}`English version <course-en-multilinear>` · {ref}`API C++ <api-family-multilinear>`
 
 $$P(\mathbf x)=\sum_{\epsilon\in\{0,1\}^N} f_\epsilon\prod_d t_d^{\epsilon_d}(1-t_d)^{1-\epsilon_d}.$$
 
 MultilinearInterpolator<T,N>, BilinearInterpolator<T>, TrilinearInterpolator<T> utilisent 2^N sommets. Reproduction des fonctions affines par axe, y compris xy et xyz. C0, gradients généralement discontinus aux faces. Les poids sont convexes à l'intérieur. eval, derivative(point,axis), gradient et eval_batch sont disponibles. Coût O(2^N) hors recherche, gradient O(N 2^N).
 
+(course-fr-tensor-lagrange)=
 ### Lagrange tensoriel
+
+{ref}`English version <course-en-tensor-lagrange>` · {ref}`API C++ <api-family-tensor-lagrange>`
 
 $$P(\mathbf x)=\sum_{j_1,\ldots,j_N}f_{j_1,\ldots,j_N}\prod_d L_{d,j_d}(x_d).$$
 
@@ -101,11 +125,17 @@ TensorLagrangeInterpolator<T,N,P> impose un degré uniforme; AnisotropicTensorLa
 
 Reproduction exacte du degré par axe, C0 pour traces compatibles, pas de C1 général. Coût de préparation O(sum(P_d+1)^2), contraction O(product(P_d+1)). Les degrés élevés et nœuds rapprochés dégradent le conditionnement.
 
+(course-fr-tensor-hermite)=
 ### Hermite tensoriel
+
+{ref}`English version <course-en-tensor-hermite>` · {ref}`API C++ <api-family-tensor-hermite>`
 
 TensorHermiteInterpolator<T,N,R> utilise R=1 pour cubique, R=2 pour quintique. Les données par nœud sont les dérivées multi-indices de 0 à R par axe, dernier axe rapide. En bicubique : f, fy, fx, fxy. Chaque dérivée physique est multipliée par le produit des h_d élevés à son ordre. Les 4^N ou 6^N degrés de liberté donnent C1 ou C2 avec données partagées cohérentes. from_values estime les dérivées par Lagrange local sur 3 ou 5 nœuds par axe, puis compose les dérivations pour les termes mixtes. Cela ne garantit pas la reproduction exacte de tous les polynômes cubiques ou quintiques. Les alias BicubicHermiteInterpolator, TricubicHermiteInterpolator, BiquinticHermiteInterpolator, TriquinticHermiteInterpolator sont disponibles.
 
+(course-fr-simplex)=
 ## 3. Simplexes
+
+{ref}`English version <course-en-simplex>` · {ref}`API C++ <api-family-simplex>`
 
 ![Nœuds triangulaires et tétraédriques](figures/simplex-stencils.svg)
 
@@ -133,7 +163,10 @@ Alias QuadraticTriangleInterpolator, CubicTriangleInterpolator, QuadraticTetrahe
 
 ## 4. Splines
 
+(course-fr-splines)=
 ### Splines quadratiques et cubiques
+
+{ref}`English version <course-en-splines>` · {ref}`API C++ <api-family-splines>`
 
 Une spline est un polynôme par morceaux soumis à des contraintes de raccordement. QuadraticSplineInterpolator<T> impose une pente initiale, propage la pente de cellule en cellule et assure C1. CubicSplineInterpolator<T> assure C2. Soit M_i=S''(x_i), delta_i=(y_(i+1)-y_i)/h_i. La continuité de S' impose :
 
@@ -141,7 +174,10 @@ $$h_{i-1}M_{i-1}+2(h_{i-1}+h_i)M_i+h_iM_{i+1}=6(\delta_i-\delta_{i-1}).$$
 
 Deux conditions de bord ferment le système : Natural (courbure nulle), Clamped (pentes imposées), NotAKnot (continuité de la dérivée troisième aux premiers et derniers nœuds intérieurs), Periodic (raccord des dérivées et valeurs compatibles). Les valeurs périodiques aux extrémités doivent être identiques, précondition du code. Periodic ne signifie pas repliement automatique des requêtes. Le solveur de Thomas et la correction cyclique construisent les coefficients en O(M), puis la recherche binaire coûte O(log M). La spline naturelle ne reproduit pas tout cubique.
 
+(course-fr-bsplines)=
 ### B-splines
+
+{ref}`English version <course-en-bsplines>` · {ref}`API C++ <api-family-bsplines>`
 
 Pour un vecteur de nœuds non décroissant U, la base de degré zéro est l'indicatrice de [U_i,U_(i+1)). La récurrence de Cox-de Boor est :
 
@@ -157,13 +193,19 @@ TensorBSplineInterpolator<T,N> accepte des degrés par axe, coefficients dernier
 
 core::ScatteredPointCloud<N> possède les coordonnées finies distinctes et les échelles positives. La distance est la norme euclidienne des différences divisées par les échelles. Les doublons sont rejetés. La recherche parcourt les points et trie les voisins, avec égalités départagées par indice d'origine.
 
+(course-fr-idw)=
 ### Shepard / IDW
+
+{ref}`English version <course-en-idw>` · {ref}`API C++ <api-family-idw>`
 
 $$P(x)=\frac{\sum_i w_i y_i}{\sum_i w_i},\quad w_i=(d_{min}/d_i)^q.$$
 
 IDWInterpolator<T,N> (alias ShepardInterpolator) retourne directement la valeur si la distance est nulle. Les poids relatifs évitent le débordement près d'un échantillon. Options : power=2, neighbors=0 (tous), radius=infini. Les poids convexes préservent les bornes scalaires et reproduisent les constantes, pas généralement les fonctions affines. Hors enveloppe convexe autorisé; voisinage vide rejeté. Les coupures dures de voisinage peuvent introduire des discontinuités. Pas de KD-tree ni de dérivées.
 
+(course-fr-rbf)=
 ### RBF
+
+{ref}`English version <course-en-rbf>` · {ref}`API C++ <api-family-rbf>`
 
 $$P(x)=\sum_i w_i\phi(\|x-x_i\|)+q(x).$$
 
@@ -173,7 +215,10 @@ $$\begin{bmatrix}K+\lambda I&P\\P^T&0\end{bmatrix}\begin{bmatrix}w\\c\end{bmatri
 
 Les contraintes P^T w=0 et l'augmentation polynomiale (degré total jusqu'à 2) assurent la formulation des noyaux conditionnellement positifs. Les monômes utilisent les coordonnées mises à l'échelle relativement au premier point. fit avec Eigen construit la matrice dense, effectue QR pivoté et rejette le rang déficient. Pour les valeurs génériques, un opérateur de résolution scalaire est appliqué aux échantillons. Coût O(M³), mémoire O(M²), évaluation O(MN). Sans régularisation et avec système non singulier, reproduction nodale; lambda>0 donne une approximation. Les coefficients sont accessibles et évaluables sans Eigen. Pas de solveur creux, sélection automatique de forme ou estimation du conditionnement.
 
+(course-fr-sparse-grid)=
 ## 6. Grilles creuses
+
+{ref}`English version <course-en-sparse-grid>` · {ref}`API C++ <api-family-sparse-grid>`
 
 Les grilles tensorielles souffrent de la malédiction de la dimension. Pour des opérateurs 1D emboîtés U_l, les différences hiérarchiques Delta_l=U_l-U_(l-1), avec U_(-1)=0, permettent de construire :
 
@@ -181,7 +226,10 @@ $$A_L=\sum_{\sum_d a_d\ell_d\le L}\bigotimes_d\Delta_{\ell_d}.$$
 
 core::SparseGrid<N> utilise les extrémités au niveau zéro, puis les multiples impairs de 2^-l. Les coûts entiers a_d définissent l'anisotropie. Les nœuds sont ordonnés par niveau pondéré puis par indices. SparseGridInterpolator<T,N> calcule chaque surplus comme la différence entre la valeur échantillonnée et l'interpolant précédent. Les bases chapeau tensorielles valent un au nouveau nœud et zéro aux anciens. from_function échantillonne une fonction. Le coût actuel de construction est O(M²N), évaluation O(MN), stockage O(MN). Le budget de niveau est limité à 30, limite de nœuds configurable. La réduction asymptotique du nombre de points est typiquement O(2^L L^(N-1)) contre O(2^(LN)), à dimension fixée. La précision dépend de la régularité mixte.
 
+(course-fr-adaptive-grid)=
 ### Raffinement adaptatif
+
+{ref}`English version <course-en-adaptive-grid>` · {ref}`API C++ <api-family-adaptive-grid>`
 
 AdaptiveSparseGridInterpolator<T,N> initialise une grille isotrope (initial_level=1), puis sélectionne le bloc actif de plus grand surplus maximal. Un enfant est admissible lorsque tous ses prédécesseurs immédiats sont développés. Les blocs actifs contribuent déjà à l'interpolant. Options : tolerance, max_level (somme des niveaux), max_evaluations, initial_level et mode. Une norme personnalisée permet les valeurs vectorielles. diagnostics fournit evaluations, frontier_indicator et status : ToleranceReached, EvaluationBudget ou LevelLimit. La somme des indicateurs de frontière est heuristique : une fonction nulle aux points initiaux peut être grande ailleurs. Le raffinement est dimensionnel, pas spatial local. Le budget insuffisant pour l'initialisation provoque une erreur. Les transformations hiérarchiques rapides restent à développer.
 
