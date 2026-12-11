@@ -6,22 +6,28 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+  checks: write
+
 jobs:
   build:
     runs-on: ${{ matrix.os }}
 
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        eigen: ['False', 'True']
 
     steps:
       # Checkout
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       # Setup Python for Conan
       - name: Setup Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.x"
 
@@ -38,20 +44,35 @@ jobs:
 
       # Install dependencies
       - name: Conan Install
-        run: conan install . --build=missing
+        run: conan install . --build=missing -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release
 
       # Build the project
       - name: Conan Build
-        run: conan build .
+        run: conan build . -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release
       
       - name: Run tests
-        run: ctest --test-dir build  --output-on-failure --output-junit test-results.xml
+        shell: pwsh
+        run: |
+          $cache = Get-ChildItem build -Recurse -Filter CMakeCache.txt | Select-Object -First 1
+          if (-not $cache) { throw 'CMake build directory not found' }
+          ctest --test-dir $cache.DirectoryName -C Release --no-tests=error --output-on-failure --output-junit test-results.xml
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}-eigen-${{ matrix.eigen }}
+          path: build/**/test-results.xml
+          if-no-files-found: warn
 
       - name: Publish Test Results
+        if: always() && runner.os == 'Linux' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: EnricoMi/publish-unit-test-result-action@v2
         with:
-          files: build/test-results.xml
+          check_name: Tests (Eigen ${{ matrix.eigen }})
+          files: build/**/test-results.xml
+          comment_mode: off
 
       # Create the package and test
       - name: Conan Create
-        run: conan create . --build=missing
+        run: conan create . --build=missing -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release
