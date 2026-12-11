@@ -1,6 +1,6 @@
 # Interpolation — théorie et pratique C++
 
-[English version](INTERPOLATORS.en.md)
+[English version](INTERPOLATORS.en.md) · [Référence API](api_reference.rst)
 
 ## Parcours pédagogique
 
