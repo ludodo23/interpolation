@@ -3377,6 +3377,196 @@ public:
     }
 };
 
+
+enum class SparseGridStatus { ToleranceReached, EvaluationBudget, LevelLimit };
+
+/** Dimension-adaptive hierarchical interpolation. Active frontier blocks
+ * are sampled once and included in the approximation immediately.
+ */
+template<typename T,size_t N>
+class AdaptiveSparseGridInterpolator {
+public:
+    using Grid=core::SparseGrid<N>;
+    using Point=typename Grid::Point;
+    using Levels=typename Grid::Levels;
+    using Node=typename Grid::Node;
+    struct Options {
+        double tolerance=1e-6;
+        unsigned max_level=12;
+        size_t max_evaluations=10000;
+        unsigned initial_level=1;
+        ExtrapolationMode mode=ExtrapolationMode::None;
+    };
+    struct Diagnostics {
+        SparseGridStatus status=SparseGridStatus::LevelLimit;
+        size_t evaluations=0;
+        double frontier_indicator=0;
+    };
+private:
+    struct Block {Levels levels;double indicator;bool expanded;};
+    Point lower_,upper_;
+    Options options_;
+    Diagnostics diagnostics_;
+    std::vector<Node> nodes_;
+    std::vector<T> surplus_;
+    std::vector<Block> blocks_;
+    AdaptiveSparseGridInterpolator(Point lower,Point upper,Options options)
+        :lower_(lower),upper_(upper),options_(options) {
+        if(!(options.tolerance>=0) || !std::isfinite(options.tolerance) ||
+           options.max_level>30 || options.max_level>=std::numeric_limits<size_t>::digits ||
+           options.initial_level>options.max_level || !options.max_evaluations)
+            INTERP_ERROR("AdaptiveSparseGrid: invalid options");
+        for(size_t d=0;d<N;++d) {
+            double h=upper[d]-lower[d],step=std::ldexp(h,-int(options.max_level));
+            if(!(h>0) || !std::isfinite(h) || !(step>0) ||
+               lower[d]+step==lower[d] || upper[d]-step==upper[d])
+                INTERP_ERROR("AdaptiveSparseGrid: invalid or unresolved bounds");
+        }
+    }
+    size_t find(const Levels& l) const {
+        for(size_t i=0;i<blocks_.size();++i) if(blocks_[i].levels==l) return i;
+        return blocks_.size();
+    }
+    bool admissible(const Levels& l) const {
+        for(size_t d=0;d<N;++d) if(l[d]) {
+            auto p=l;--p[d];
+            auto i=find(p);
+            if(i==blocks_.size() || !blocks_[i].expanded) return false;
+        }
+        return true;
+    }
+    size_t count(const Levels& l,size_t cap) const {
+        size_t n=1;
+        for(unsigned v:l) {
+            size_t k=v?size_t(1)<<(v-1):2;
+            if(n>cap/k) return 0;
+            n*=k;
+        }
+        return n;
+    }
+    template<typename F,typename Norm>
+    void sample(Node& node,size_t d,F& f,Norm& norm,double& indicator) {
+        if(d==N) {
+            Point t{};
+            for(size_t j=0;j<N;++j) t[j]=std::ldexp(double(node.indices[j]),-int(node.levels[j]));
+            T s=f(node.point);
+            for(size_t j=0;j<nodes_.size();++j) {
+                double w=Grid::basis(nodes_[j],t);
+                if(w!=0) s=s+surplus_[j]*(-w);
+            }
+            double e=norm(s);
+            if(!(e>=0) || !std::isfinite(e)) INTERP_ERROR("AdaptiveSparseGrid: invalid surplus norm");
+            indicator=std::max(indicator,e);
+            nodes_.push_back(node);surplus_.push_back(std::move(s));
+            ++diagnostics_.evaluations;return;
+        }
+        unsigned l=node.levels[d];
+        size_t end=l?size_t(1)<<l:1;
+        for(size_t i=l?1:0;i<=end;i+=l?2:1) {
+            node.indices[d]=i;
+            double t=std::ldexp(double(i),-int(l));
+            node.point[d]=t==1?upper_[d]:lower_[d]+(upper_[d]-lower_[d])*t;
+            sample(node,d+1,f,norm,indicator);
+        }
+    }
+    template<typename F,typename Norm>
+    void add(const Levels& l,F& f,Norm& norm) {
+        Node node{};node.levels=l;double e=0;
+        sample(node,0,f,norm,e);blocks_.push_back({l,e,false});
+    }
+    template<typename F,typename Norm>
+    void seed(Levels& l,size_t d,unsigned remaining,F& f,Norm& norm) {
+        if(d==N) {
+            if(remaining) return;
+            if(!count(l,options_.max_evaluations-diagnostics_.evaluations))
+                INTERP_ERROR("AdaptiveSparseGrid: insufficient initial budget");
+            add(l,f,norm);return;
+        }
+        for(unsigned k=0;k<=remaining;++k) {
+            l[d]=k;seed(l,d+1,remaining-k,f,norm);
+        }
+    }
+public:
+    template<typename F,typename Norm>
+    static AdaptiveSparseGridInterpolator from_function(Point lower,Point upper,F f,Norm norm,
+        Options options=Options{}) {
+        AdaptiveSparseGridInterpolator out(lower,upper,options);
+        Levels l{};
+        for(unsigned q=0;q<=options.initial_level;++q) out.seed(l,0,q,f,norm);
+        // All strict ancestors of the initial frontier are already expanded.
+        for(auto& b:out.blocks_) {
+            unsigned sum=0;for(unsigned k:b.levels) sum+=k;
+            b.expanded=sum<options.initial_level;
+        }
+        for(;;) {
+            size_t best=out.blocks_.size();double total=0;
+            for(size_t i=0;i<out.blocks_.size();++i) if(!out.blocks_[i].expanded) {
+                total+=out.blocks_[i].indicator;
+                if(best==out.blocks_.size() || out.blocks_[i].indicator>out.blocks_[best].indicator) best=i;
+            }
+            out.diagnostics_.frontier_indicator=total;
+            if(total<=options.tolerance) {
+                out.diagnostics_.status=SparseGridStatus::ToleranceReached;break;
+            }
+            if(best==out.blocks_.size()) {out.diagnostics_.status=SparseGridStatus::LevelLimit;break;}
+            auto parent=out.blocks_[best].levels;
+            out.blocks_[best].expanded=true;
+            std::vector<Levels> children;
+            size_t remaining=options.max_evaluations-out.diagnostics_.evaluations;
+            bool blocked=false;
+            for(size_t d=0;d<N;++d) {
+                auto child=parent;++child[d];
+                unsigned sum=0;for(unsigned k:child) sum+=k;
+                if(sum>options.max_level) {blocked=true;continue;}
+                if(out.find(child)!=out.blocks_.size() || !out.admissible(child)) continue;
+                size_t n=out.count(child,remaining);
+                if(!n) {
+                    out.blocks_[best].expanded=false;
+                    out.diagnostics_.status=SparseGridStatus::EvaluationBudget;
+                    return out;
+                }
+                remaining-=n;children.push_back(child);
+            }
+            if(blocked) {
+                out.blocks_[best].expanded=false;
+                out.diagnostics_.status=SparseGridStatus::LevelLimit;break;
+            }
+            for(const auto& child:children) out.add(child,f,norm);
+        }
+        return out;
+    }
+    template<typename F>
+    static AdaptiveSparseGridInterpolator from_function(Point lower,Point upper,F f,
+        Options options=Options{}) {
+        return from_function(lower,upper,f,[](const T& v){using std::abs;return double(abs(v));},options);
+    }
+    const Diagnostics& diagnostics() const {return diagnostics_;}
+    const std::vector<Node>& nodes() const {return nodes_;}
+    const std::vector<T>& surpluses() const {return surplus_;}
+    T eval(const Point& p) const {
+        Point t{};
+        for(size_t d=0;d<N;++d) {
+            if(!std::isfinite(p[d])) INTERP_ERROR("AdaptiveSparseGrid: nonfinite query");
+            if(options_.mode==ExtrapolationMode::Throw && (p[d]<lower_[d] || p[d]>upper_[d]))
+                INTERP_ERROR("AdaptiveSparseGrid: outside domain");
+            double q=options_.mode==ExtrapolationMode::None?clamp(p[d],lower_[d],upper_[d]):p[d];
+            t[d]=(q-lower_[d])/(upper_[d]-lower_[d]);
+            if(!std::isfinite(t[d])) INTERP_ERROR("AdaptiveSparseGrid: coordinate overflow");
+        }
+        T out=surplus_[0]*Grid::basis(nodes_[0],t);
+        for(size_t i=1;i<nodes_.size();++i) {
+            double w=Grid::basis(nodes_[i],t);
+            if(w!=0) out=out+surplus_[i]*w;
+        }
+        return out;
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+};
+
 } // namespace interpolation
 
 // EOF
