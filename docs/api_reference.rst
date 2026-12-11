@@ -94,7 +94,7 @@ both a two-knot grid and a multi-segment grid.
 Interpolation families / Familles d'interpolation
 ------------------------------------------------
 
-The following index links each family to its mathematical course. Existing Doxygen entries above remain unchanged. Eigen-dependent classes are documented by name even when excluded from the current Doxygen configuration.
+The following index links each family to its mathematical course. Generated class members are included below. Eigen-dependent APIs require Eigen in consumer builds.
 
 .. _api-family-linear:
 
@@ -105,6 +105,8 @@ Linear
 
 :ref:`Theory (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
 
+
+
 .. _api-family-quadratic:
 
 Quadratic Lagrange
@@ -113,6 +115,11 @@ Quadratic Lagrange
 ``interpolation::QuadraticInterpolator``
 
 :ref:`Theory (EN) <course-en-quadratic>` · :ref:`Théorie (FR) <course-fr-quadratic>`
+
+.. doxygenclass:: interpolation::QuadraticInterpolator
+   :project: interpolation
+   :members:
+
 
 .. _api-family-cubic-hermite:
 
@@ -123,6 +130,8 @@ Cubic Hermite
 
 :ref:`Theory (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
 
+
+
 .. _api-family-catmull-rom:
 
 Catmull–Rom
@@ -131,6 +140,8 @@ Catmull–Rom
 ``interpolation::CatmullRomInterpolator``
 
 :ref:`Theory (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
+
+
 
 .. _api-family-quintic-hermite:
 
@@ -141,6 +152,8 @@ Quintic Hermite
 
 :ref:`Theory (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
 
+
+
 .. _api-family-chebyshev:
 
 Piecewise Chebyshev
@@ -149,6 +162,11 @@ Piecewise Chebyshev
 ``interpolation::PiecewiseChebyshevInterpolator``
 
 :ref:`Theory (EN) <course-en-chebyshev>` · :ref:`Théorie (FR) <course-fr-chebyshev>`
+
+.. doxygenclass:: interpolation::PiecewiseChebyshevInterpolator
+   :project: interpolation
+   :members:
+
 
 .. _api-family-multilinear:
 
@@ -159,6 +177,11 @@ Multilinear
 
 :ref:`Theory (EN) <course-en-multilinear>` · :ref:`Théorie (FR) <course-fr-multilinear>`
 
+.. doxygenclass:: interpolation::MultilinearInterpolator
+   :project: interpolation
+   :members:
+
+
 .. _api-family-tensor-lagrange:
 
 Tensor Lagrange
@@ -167,6 +190,11 @@ Tensor Lagrange
 ``interpolation::AnisotropicTensorLagrangeInterpolator``
 
 :ref:`Theory (EN) <course-en-tensor-lagrange>` · :ref:`Théorie (FR) <course-fr-tensor-lagrange>`
+
+.. doxygenclass:: interpolation::AnisotropicTensorLagrangeInterpolator
+   :project: interpolation
+   :members:
+
 
 .. _api-family-tensor-hermite:
 
@@ -177,6 +205,11 @@ Tensor Hermite
 
 :ref:`Theory (EN) <course-en-tensor-hermite>` · :ref:`Théorie (FR) <course-fr-tensor-hermite>`
 
+.. doxygenclass:: interpolation::TensorHermiteInterpolator
+   :project: interpolation
+   :members:
+
+
 .. _api-family-simplex:
 
 3. Simplex interpolation
@@ -185,6 +218,19 @@ Tensor Hermite
 ``interpolation::SimplexInterpolator``, ``interpolation::RectilinearSimplexInterpolator``, ``interpolation::SimplexLagrangeInterpolator``
 
 :ref:`Theory (EN) <course-en-simplex>` · :ref:`Théorie (FR) <course-fr-simplex>`
+
+.. doxygenclass:: interpolation::SimplexInterpolator
+   :project: interpolation
+   :members:
+
+.. doxygenclass:: interpolation::RectilinearSimplexInterpolator
+   :project: interpolation
+   :members:
+
+.. doxygenclass:: interpolation::SimplexLagrangeInterpolator
+   :project: interpolation
+   :members:
+
 
 .. _api-family-splines:
 
@@ -195,6 +241,15 @@ Quadratic and cubic interpolating splines
 
 :ref:`Theory (EN) <course-en-splines>` · :ref:`Théorie (FR) <course-fr-splines>`
 
+.. doxygenclass:: interpolation::QuadraticSplineInterpolator
+   :project: interpolation
+   :members:
+
+.. doxygenclass:: interpolation::CubicSplineInterpolator
+   :project: interpolation
+   :members:
+
+
 .. _api-family-bsplines:
 
 B-splines
@@ -203,6 +258,15 @@ B-splines
 ``interpolation::BSplineInterpolator``, ``interpolation::TensorBSplineInterpolator``
 
 :ref:`Theory (EN) <course-en-bsplines>` · :ref:`Théorie (FR) <course-fr-bsplines>`
+
+.. doxygenclass:: interpolation::BSplineInterpolator
+   :project: interpolation
+   :members:
+
+.. doxygenclass:: interpolation::TensorBSplineInterpolator
+   :project: interpolation
+   :members:
+
 
 .. _api-family-idw:
 
@@ -213,6 +277,11 @@ Shepard / inverse distance weighting
 
 :ref:`Theory (EN) <course-en-idw>` · :ref:`Théorie (FR) <course-fr-idw>`
 
+.. doxygenclass:: interpolation::IDWInterpolator
+   :project: interpolation
+   :members:
+
+
 .. _api-family-rbf:
 
 Radial basis functions
@@ -221,6 +290,11 @@ Radial basis functions
 ``interpolation::RBFInterpolator``
 
 :ref:`Theory (EN) <course-en-rbf>` · :ref:`Théorie (FR) <course-fr-rbf>`
+
+.. doxygenclass:: interpolation::RBFInterpolator
+   :project: interpolation
+   :members:
+
 
 .. _api-family-sparse-grid:
 
@@ -231,6 +305,11 @@ Radial basis functions
 
 :ref:`Theory (EN) <course-en-sparse-grid>` · :ref:`Théorie (FR) <course-fr-sparse-grid>`
 
+.. doxygenclass:: interpolation::SparseGridInterpolator
+   :project: interpolation
+   :members:
+
+
 .. _api-family-adaptive-grid:
 
 Dimension-adaptive sparse grids
@@ -240,3 +319,32 @@ Dimension-adaptive sparse grids
 
 :ref:`Theory (EN) <course-en-adaptive-grid>` · :ref:`Théorie (FR) <course-fr-adaptive-grid>`
 
+.. doxygenclass:: interpolation::AdaptiveSparseGridInterpolator
+   :project: interpolation
+   :members:
+
+
+
+Geometry and numerical kernels
+------------------------------
+
+.. doxygenclass:: interpolation::core::RectilinearGrid
+   :members:
+
+.. doxygenclass:: interpolation::core::BarycentricMap
+   :members:
+
+.. doxygenclass:: interpolation::core::SimplexLagrangeBasis
+   :members:
+
+.. doxygenclass:: interpolation::core::BSplineBasis
+   :members:
+
+.. doxygenclass:: interpolation::core::ScatteredPointCloud
+   :members:
+
+.. doxygenclass:: interpolation::core::SparseGrid
+   :members:
+
+.. doxygenclass:: interpolation::core::SplineSegments
+   :members:
