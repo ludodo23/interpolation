@@ -1,0 +1,197 @@
+# Mathematical reference — Interpolation
+
+This document describes the mathematical models, not a promise that every API already exists. The library remains C++14, single-header (`include/interpolation.hpp`), header-only, with optional Eigen. Shared kernels belong in `interpolation::core`; existing public names remain compatible.
+
+## Catalogue and implementation status
+
+| Family | Dimension | Local data / coefficients | Regularity | Status |
+|---|---|---|---|---|
+| Linear | 1 | 2 values | C0 | Existing |
+| Quadratic Lagrange | 1 | 3 values | C0 | [#31](https://github.com/ludodo23/interpolation/issues/31) |
+| Cubic Hermite | 1 | 2 values + 2 slopes | C1 | Existing |
+| Catmull–Rom | 1 | typically 4 values | C1 | Existing |
+| Quintic Hermite | 1 | 2 values + first and second derivatives | C2 | Existing; validation #17 |
+| Piecewise Chebyshev | 1 | p+1 coefficients per segment | Depends on fitting | Existing, Eigen-enabled |
+| Multilinear | N | 2^N values | C0 | [#28](https://github.com/ludodo23/interpolation/issues/28) |
+| Biquadratic | 2 | 9 values | C0 | [#29](https://github.com/ludodo23/interpolation/issues/29) |
+| Bicubic Lagrange | 2 | 16 values | C0 | [#30](https://github.com/ludodo23/interpolation/issues/30) |
+| Bicubic Hermite | 2 | 16 scalar DOFs | C1 | #30 |
+| Tensor Lagrange | N | (p+1)^N values | C0 | [#33](https://github.com/ludodo23/interpolation/issues/33) |
+| Linear simplex | N | N+1 values | C0 | [#32](https://github.com/ludodo23/interpolation/issues/32) |
+| Higher-order simplex | N | binomial(N+p,p) values | C0 | [#34](https://github.com/ludodo23/interpolation/issues/34) |
+| Tensor Hermite | N | 4^N or 6^N scalar DOFs | C1 or C2 | [#35](https://github.com/ludodo23/interpolation/issues/35) |
+| Quadratic / cubic spline | 1 | piecewise coefficients | C1 / C2 | [#36](https://github.com/ludodo23/interpolation/issues/36) |
+| B-spline | N | local (p+1)^N coefficients | Knot dependent | [#37](https://github.com/ludodo23/interpolation/issues/37) |
+| Shepard / IDW | N | scattered neighbors | Kernel dependent | [#38](https://github.com/ludodo23/interpolation/issues/38) |
+| RBF | N | centers and weights | Kernel dependent | [#39](https://github.com/ludodo23/interpolation/issues/39) |
+| Sparse grid | N | hierarchical nodes | Basis dependent | [#40](https://github.com/ludodo23/interpolation/issues/40) |
+
+Existing means present in the main header at the time of writing, not independently certified by this document. Regularity assumes conforming cells, consistent shared data and appropriate boundary conditions. C0 means continuous values; C1 and C2 mean continuous derivatives through the indicated order.
+
+## 1. One-dimensional interpolation
+
+![Illustrative one-dimensional curves and bases](figures/one-dimensional.svg)
+
+Let distinct increasing nodes be $x_i$, values $y_i$, cell width $h=x_{i+1}-x_i>0$, and $t=(x-x_i)/h$. Values may be scalar or vector; linear combinations are componentwise. Search is O(log M) by binary search for M nodes, or O(1) on a validated uniform grid. Fixed-degree evaluation is O(1) after search.
+
+### Linear
+
+$$P(x)=(1-t)y_i+t y_{i+1}.$$
+
+Two nodes, exact affine reproduction, constant derivative $(y_{i+1}-y_i)/h$ and zero second derivative inside a cell. C0; slope generally jumps at knots. Convex combination inside the cell, so scalar bounds are preserved. Useful for robust tables and time series.
+
+### Quadratic Lagrange (#31)
+
+$$P_2(x)=\sum_{j=0}^2 y_j L_j(x),\qquad L_j(x)=\prod_{k\ne j}\frac{x-x_k}{x_j-x_k}.$$
+
+Three distinct nodes, nonuniform spacing allowed. Exact degree-two reproduction; differentiate the basis for first and second derivatives. Local one-sided stencils at boundaries, deterministic stencil selection. C0 at shared interpolation knots, generally not C1. Can overshoot; useful for smooth local tables without supplied derivatives. Normalize local coordinates to improve conditioning.
+
+### Cubic Hermite
+
+$$P(t)=(2t^3-3t^2+1)y_i+(t^3-2t^2+t)hm_i+(-2t^3+3t^2)y_{i+1}+(t^3-t^2)hm_{i+1}.$$
+
+Here $m_i$ is the physical derivative with respect to x. Two endpoint values and slopes uniquely determine a cubic. Derivatives in t must be divided by h (or h squared for second derivatives). Exact cubic reproduction with exact slopes; C1 with shared slopes, not generally C2. No monotonicity guarantee. Useful for position/velocity trajectories.
+
+### Catmull–Rom
+
+A piecewise cubic Hermite construction with slopes estimated from neighboring samples. On uniform grids an interior slope is $(y_{i+1}-y_{i-1})/(2h)$. Nonuniform slope and endpoint rules must be documented separately; this uniform formula is not a specification of every implementation. Typically four samples per segment; C1 with consistent nodal slopes. No supplied derivatives, possible overshoot, and no general exact cubic reproduction. Useful for sampled smooth curves.
+
+### Quintic Hermite
+
+The unique polynomial of degree at most five matching value, first derivative and second derivative at both endpoints. With $P(t)=\sum_{k=0}^5 a_k t^k$, set $a_0=y_i$, $a_1=hm_i$, $a_2=h^2s_i/2$ and solve the remaining three coefficients from $P(1)=y_{i+1}$, $P'(1)=hm_{i+1}$, $P''(1)=h^2s_{i+1}$. Six DOFs, exact quintic reproduction, C2 with shared derivatives. Useful for position/velocity/acceleration trajectories; sensitive to inaccurate derivatives and short intervals.
+
+### Piecewise Chebyshev (#4)
+
+On each segment [a,b], map $u=2(x-a)/(b-a)-1$ and represent
+
+$$P(x)=\sum_{k=0}^p c_k T_k(u),\qquad T_0=1,\quad T_1=u,\quad T_{k+1}=2uT_k-T_{k-1}.$$
+
+$T_k(\cos\theta)=\cos(k\theta)$. Coefficients are unhalved in the current implementation. Clenshaw evaluation is O(p); derivative coefficients can be precomputed with physical-coordinate scaling. Lobatto nodes are $u_j=\cos(j\pi/p)$ for p>0. Interpolation at these nodes differs from least-squares fitting on arbitrary samples. Smooth analytic functions can converge rapidly with degree; nonsmooth functions benefit from subdivision. Independent fits do not guarantee C0 or derivative continuity. Adaptive error probes are estimates, not rigorous global bounds. Current implementation is guarded by INTERPOLATION_WITH_EIGEN. Useful for compact ephemerides and smooth function approximation.
+
+## 2. Rectilinear grids and tensor products
+
+![Bilinear, biquadratic, bicubic and corresponding 3D stencils](figures/tensor-stencils.svg)
+
+A rectilinear grid is a Cartesian product of strictly increasing axes. Spacing may differ between axes and between intervals. It is not a general curvilinear mesh. Flattening convention proposed for new APIs: last axis fastest; check shape and stride overflow.
+
+### Multilinear (#28)
+
+For local coordinates $t_d\in[0,1]$ and corner multi-index $\epsilon\in\{0,1\}^N$,
+
+$$P(\mathbf{x})=\sum_{\epsilon} f_\epsilon\prod_{d=1}^N t_d^{\epsilon_d}(1-t_d)^{1-\epsilon_d}.$$
+
+Bilinear uses four corners, trilinear eight. Exact for polynomials affine in each coordinate separately (including xy or xyz), not just total-degree-one polynomials. C0 on a conforming grid; gradients generally jump at faces. Convex weights inside cells preserve scalar bounds. O(2^N) local values and nested evaluation; axis searches are additional. Applications: atmospheric, aerodynamic and physical lookup tables.
+
+### Tensor Lagrange (#29, #30, #33)
+
+For degree $p_d$ on axis d, define its local one-dimensional Lagrange basis $L_{d,j}$.
+
+$$P(\mathbf{x})=\sum_{j_1=0}^{p_1}\cdots\sum_{j_N=0}^{p_N} f_{j_1,\ldots,j_N}\prod_{d=1}^N L_{d,j_d}(x_d).$$
+
+| Degree per axis | 1D | 2D | 3D | 4D |
+|---|---:|---:|---:|---:|
+| 1 | 2 | 4 | 8 | 16 |
+| 2 | 3 | 9 | 27 | 81 |
+| 3 | 4 | 16 | 64 | 256 |
+| 4 | 5 | 25 | 125 | 625 |
+| 5 | 6 | 36 | 216 | 1296 |
+
+Biquadratic and triquadratic use degree two; bicubic and tricubic use degree three. Exact reproduction of degree at most p_d in each axis. Partial derivatives replace the corresponding basis by its derivative. Local stencils must share compatible tangential traces for C0 across faces; no general C1 guarantee. Use normalized coordinates and stable basis evaluation; high degree and clustered nodes can cause oscillation and poor conditioning. Cost scales with the product of stencil sizes (plus basis construction and search). No mandatory Eigen.
+
+### Tensor Hermite (#30, #35)
+
+Tensor products of endpoint Hermite bases use derivative data indexed by a multi-index $\alpha$. Cubic uses $\alpha_d\in\{0,1\}$, quintic uses $\alpha_d\in\{0,1,2\}$. Each corner derivative is multiplied by $\prod_d h_d^{\alpha_d}$ before applying normalized bases.
+
+Bicubic Hermite needs f, fx, fy and fxy at each of four corners (16 DOFs); tricubic needs eight derivative combinations at each of eight corners (64 DOFs). In N dimensions cubic has 4^N DOFs and quintic 6^N. With exact derivatives, reproduction is exact in the corresponding tensor polynomial space. Shared consistent mixed derivatives give C1 or C2 across faces. Estimated derivatives may reduce accuracy; their nonuniform-grid rules must be specified. Useful for differentiable field maps and sensitivity calculations. Evaluation needs no Eigen.
+
+## 3. Simplex interpolation (#32, #34)
+
+![Triangle and tetrahedron nodes of degrees one to three](figures/simplex-stencils.svg)
+
+An N-simplex is the convex hull of N+1 affinely independent vertices: segment, triangle, tetrahedron, then higher-dimensional simplexes. For vertices $v_i$,
+
+$$x=\sum_{i=0}^N\lambda_i v_i,\qquad \sum_i\lambda_i=1.$$
+
+Solve the affine coordinate system for barycentric coordinates; inside the simplex all are nonnegative. Reject degenerate or numerically singular cells. Linear interpolation is $P=\sum_i\lambda_i f_i$, exact for affine functions, with constant gradient in each simplex. A rectilinear 3D cell can be partitioned consistently into six tetrahedra; an explicit unstructured mesh additionally requires point location and connectivity.
+
+For degree p>=1, use barycentric lattice nodes $\lambda_i=\alpha_i/p$ with nonnegative integer multi-indices summing to p. A nodal basis is
+
+$$L_\alpha(\lambda)=\prod_{i=0}^N\prod_{j=0}^{\alpha_i-1}\frac{p\lambda_i-j}{\alpha_i-j},\qquad P=\sum_\alpha f_\alpha L_\alpha.$$
+
+| Total degree | Segment | Triangle | Tetrahedron | 4-simplex |
+|---|---:|---:|---:|---:|
+| 1 | 2 | 3 | 4 | 5 |
+| 2 | 3 | 6 | 10 | 15 |
+| 3 | 4 | 10 | 20 | 35 |
+| 4 | 5 | 15 | 35 | 70 |
+| 5 | 6 | 21 | 56 | 126 |
+
+The number of nodes is $\binom{N+p}{p}$, compared with $(p+1)^N$ for equal-degree tensor products. These spaces differ: simplex polynomials have bounded total degree, tensor polynomials bounded degree per axis. C0 on conforming meshes with shared face nodes; higher derivative continuity is not automatic. Linear evaluation O(N) after barycentric coordinates; direct higher-order basis evaluation O(p times node count), plus location and coordinate transformation. High-degree equispaced nodes and sliver cells can be poorly conditioned. Applications: irregular spatial meshes, finite-element fields and tetrahedral lookup tables.
+
+## 4. Splines (#36, #37)
+
+### Quadratic and cubic interpolating splines
+
+A spline is a piecewise polynomial with explicit continuity constraints. A quadratic spline uses $S_i=a_i+b_i(x-x_i)+c_i(x-x_i)^2$, matches samples and first derivatives across knots, and needs one additional boundary condition (e.g. prescribed initial slope). A cubic spline adds a cubic term, enforces continuity of first and second derivatives and requires two boundary conditions: natural (zero endpoint curvature), clamped (specified endpoint slopes), not-a-knot, or periodic with compatible endpoint values. Special cases with few nodes require explicit rules.
+
+Standard cubic construction solves a tridiagonal system for nodal second derivatives (cyclic for periodic conditions); standard 1D construction and storage O(M), evaluation O(1) after search. Exact polynomial reproduction depends on boundary conditions; natural splines do not reproduce arbitrary cubics. Smoothness is C1 for quadratic and C2 for cubic, not necessarily monotonic. Useful for smooth tables and derivatives without supplied slopes.
+
+### B-splines
+
+For a nondecreasing knot vector $\tau$, the degree-zero basis is the indicator of $[\tau_i,\tau_{i+1})$. Cox–de Boor recursion:
+
+$$B_{i,p}(x)=\frac{x-\tau_i}{\tau_{i+p}-\tau_i}B_{i,p-1}(x)+\frac{\tau_{i+p+1}-x}{\tau_{i+p+1}-\tau_{i+1}}B_{i+1,p-1}(x).$$
+
+Zero-denominator terms are zero; define the right endpoint separately. $S(x)=\sum_i c_iB_{i,p}(x)$. Coefficients are not generally sample values: interpolation solves a collocation system, fitting solves a least-squares problem. Basis functions have local support, are nonnegative and form a partition of unity on the valid domain. Interior knot multiplicity m gives C^(p-m) regularity when m<=p; multiplicity p+1 permits discontinuity. De Boor evaluation costs O(p²) after span search; derivatives follow differentiated basis or coefficient recurrences. Tensor products extend to N dimensions with local product support. Optional Eigen may support advanced coefficient fitting; evaluation does not require it. Applications: smooth field maps, approximation and geometry.
+
+## 5. Scattered data (#38, #39)
+
+![Scattered samples, radial neighborhoods and sparse grid](figures/scattered-sparse.svg)
+
+A point cloud contains arbitrary distinct sample coordinates, not necessarily a grid. Validate dimensions, finite coordinates, duplicates and scaling; use a documented distance metric. Neighbor search is a separate concern from interpolation.
+
+### Shepard / inverse distance weighting
+
+$$P(x)=\frac{\sum_i w_i(x)y_i}{\sum_i w_i(x)},\qquad w_i(x)=\|x-x_i\|^{-q},\quad q>0.$$
+
+At a sample return its value directly; conflicting duplicate samples are invalid. Positive normalized weights preserve scalar bounds. Reproduces constants but not generally affine functions. Global IDW is continuous at distinct nodes, smooth away from nodes for Euclidean distance; differentiability at nodes depends on q. Hard neighbor cutoffs may introduce discontinuities. O(KN) for K selected neighbors, plus search. Locality, scaling and power affect accuracy. Useful for irregular measurements and quick spatial estimates.
+
+### Radial basis functions
+
+$$P(x)=\sum_{i=1}^M w_i\phi(\|x-x_i\|)+q(x).$$
+
+Examples: Gaussian $\exp(-(\varepsilon r)^2)$, multiquadric $\sqrt{1+(\varepsilon r)^2}$, inverse multiquadric $1/\sqrt{1+(\varepsilon r)^2}$, thin-plate $r^2\log r$ (zero at r=0), and compactly supported Wendland kernels with dimension-appropriate parameters. Polynomial augmentation q and side constraints depend on conditional positive definiteness and unisolvency.
+
+For augmented interpolation solve the block system
+
+$$\begin{bmatrix}A&Q\\Q^T&0\end{bmatrix}\begin{bmatrix}w\\c\end{bmatrix}=\begin{bmatrix}y\\0\end{bmatrix},\quad A_{ij}=\phi(\|x_i-x_j\|).$$
+
+Exact nodal reproduction for a nonsingular unregularized system; regularization changes this property. Smoothness depends on kernel. Dense construction O(M³) time and O(M²) storage; evaluation O(MN) plus polynomial terms. Compact support and local methods can reduce cost. Shape parameters, coordinate scaling and rank diagnostics are essential. Optional Eigen for robust linear solves. Useful for scattered geophysical and simulation data.
+
+## 6. Sparse grids (#40)
+
+For nested one-dimensional interpolation operators U_l, let $\Delta_l=U_l-U_{l-1}$, with U_0=0. An isotropic Smolyak interpolant is
+
+$$A_{q,N}=\sum_{\ell_d\ge1,\ |\ell|_1\le q}\bigotimes_{d=1}^N\Delta_{\ell_d}.$$
+
+The figure above uses a two-dimensional nested hierarchy with level sum at most four. Hierarchical surpluses can drive adaptive refinement; anisotropic index sets allocate more resolution to important axes. For standard dyadic nested grids, fixed dimension N and refinement level L, node counts typically scale as O(2^L L^(N-1)), versus O(2^(LN)) for full tensor grids. Actual accuracy depends on mixed smoothness and basis; no universal error or continuity guarantee. Evaluation cost depends on retained terms and local support. Useful for high-dimensional parameter tables and uncertainty studies. Basic evaluation needs no Eigen.
+
+## 7. Numerical contracts and validation
+
+- Distinguish interpolation from approximation and exact reproduction from convergence rates.
+- Validate finite coordinates, strictly increasing axes, dimensions, shape, degenerate cells and arithmetic overflow. Define treatment of nonfinite values explicitly.
+- Existing extrapolation modes are None, Linear, Polynomial and Throw. For new tensor methods define per-axis clamping, tangent continuation, polynomial continuation and strict rejection; derivatives must match the extension. For unstructured domains, define outside-hull behavior explicitly rather than silently reusing axis rules.
+- At derivative discontinuities define which one-sided derivative is returned. For clamped extensions the derivative normal to the clamped direction is zero outside.
+- Test exact polynomial reproduction, nodal values, nonuniform grids, boundary cases, derivative finite differences, continuity, scalar/vector types, concurrent evaluation and optional Eigen configurations.
+- Document construction cost separately from evaluation and search. Avoid unbounded stencil sizes in high dimensions.
+- Proposed aliases and algorithms are not API commitments until implementation and review.
+
+## Further reading
+
+- C. de Boor, *A Practical Guide to Splines*, revised edition, Springer, 2001.
+- G. E. Fasshauer, *Meshfree Approximation Methods with MATLAB*, World Scientific, 2007.
+- H.-J. Bungartz and M. Griebel, “Sparse grids”, *Acta Numerica* 13 (2004), 147–269.
+- L. N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, 2013.
+- P. G. Ciarlet, *The Finite Element Method for Elliptic Problems*, North-Holland, 1978.
+
+These are mathematical reading references, not claims of verified implementation equivalence.

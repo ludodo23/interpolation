@@ -1,6 +1,6 @@
 <img src="assets/wordmark.png" alt="Interpolation wordmark" width="320">
 
-Univariate interpolation as one header only.
+Scientific interpolation in a single C++14 header. One-dimensional methods are available; multidimensional and scattered-data methods are planned.
 
 # Install
 
@@ -16,3 +16,6 @@ See:
 # Documentation
 
 Full documentation is available [here](https://ludodo23.github.io/interpolation/)
+
+
+[Mathematical reference and planned interpolator catalogue](docs/INTERPOLATORS.md) — definitions, equations, stencils, regularity, numerical properties and roadmap.
