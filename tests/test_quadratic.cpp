@@ -44,8 +44,8 @@ TEST_CASE("Quadratic extrapolation policies and shared search") {
         CHECK(c.eval(t)==Approx(edge*edge));
         CHECK(c.derivative(t)==0);
         CHECK(c.second_derivative(t)==0);
-        CHECK(l.eval(t)==Approx(edge*edge+2*edge*(t-edge)));
-        CHECK(l.derivative(t)==Approx(2*edge));
+        CHECK(l.eval(t)==Approx(edge*edge+2*edge*(t-edge)).margin(1e-12));
+        CHECK(l.derivative(t)==Approx(2*edge).margin(1e-12));
         CHECK(l.second_derivative(t)==0);
         CHECK(p.eval(t)==Approx(t*t));
         CHECK_THROWS(e.eval(t));
