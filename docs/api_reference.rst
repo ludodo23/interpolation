@@ -81,3 +81,154 @@ both a two-knot grid and a multi-segment grid.
 .. doxygenclass:: interpolation::CatmullRomInterpolator
    :project: interpolation
    :members:
+
+
+Interpolation families / Familles d'interpolation
+------------------------------------------------
+
+The following index links each family to its mathematical course. Existing Doxygen entries above remain unchanged. Eigen-dependent classes are documented by name even when excluded from the current Doxygen configuration.
+
+.. _api-family-linear:
+
+Linear
+~~~~~~
+
+``interpolation::LinearInterpolator``
+
+:ref:`Theory (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
+
+.. _api-family-quadratic:
+
+Quadratic Lagrange
+~~~~~~~~~~~~~~~~~~
+
+``interpolation::QuadraticInterpolator``
+
+:ref:`Theory (EN) <course-en-quadratic>` · :ref:`Théorie (FR) <course-fr-quadratic>`
+
+.. _api-family-cubic-hermite:
+
+Cubic Hermite
+~~~~~~~~~~~~~
+
+``interpolation::CubicHermiteInterpolator``
+
+:ref:`Theory (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
+
+.. _api-family-catmull-rom:
+
+Catmull–Rom
+~~~~~~~~~~~
+
+``interpolation::CatmullRomInterpolator``
+
+:ref:`Theory (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
+
+.. _api-family-quintic-hermite:
+
+Quintic Hermite
+~~~~~~~~~~~~~~~
+
+``interpolation::QuinticHermiteInterpolator``
+
+:ref:`Theory (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
+
+.. _api-family-chebyshev:
+
+Piecewise Chebyshev
+~~~~~~~~~~~~~~~~~~~
+
+``interpolation::PiecewiseChebyshevInterpolator``
+
+:ref:`Theory (EN) <course-en-chebyshev>` · :ref:`Théorie (FR) <course-fr-chebyshev>`
+
+.. _api-family-multilinear:
+
+Multilinear
+~~~~~~~~~~~
+
+``interpolation::MultilinearInterpolator``
+
+:ref:`Theory (EN) <course-en-multilinear>` · :ref:`Théorie (FR) <course-fr-multilinear>`
+
+.. _api-family-tensor-lagrange:
+
+Tensor Lagrange
+~~~~~~~~~~~~~~~
+
+``interpolation::AnisotropicTensorLagrangeInterpolator``
+
+:ref:`Theory (EN) <course-en-tensor-lagrange>` · :ref:`Théorie (FR) <course-fr-tensor-lagrange>`
+
+.. _api-family-tensor-hermite:
+
+Tensor Hermite
+~~~~~~~~~~~~~~
+
+``interpolation::TensorHermiteInterpolator``
+
+:ref:`Theory (EN) <course-en-tensor-hermite>` · :ref:`Théorie (FR) <course-fr-tensor-hermite>`
+
+.. _api-family-simplex:
+
+3. Simplex interpolation
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+``interpolation::SimplexInterpolator``, ``interpolation::RectilinearSimplexInterpolator``, ``interpolation::SimplexLagrangeInterpolator``
+
+:ref:`Theory (EN) <course-en-simplex>` · :ref:`Théorie (FR) <course-fr-simplex>`
+
+.. _api-family-splines:
+
+Quadratic and cubic interpolating splines
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``interpolation::QuadraticSplineInterpolator``, ``interpolation::CubicSplineInterpolator``
+
+:ref:`Theory (EN) <course-en-splines>` · :ref:`Théorie (FR) <course-fr-splines>`
+
+.. _api-family-bsplines:
+
+B-splines
+~~~~~~~~~
+
+``interpolation::BSplineInterpolator``, ``interpolation::TensorBSplineInterpolator``
+
+:ref:`Theory (EN) <course-en-bsplines>` · :ref:`Théorie (FR) <course-fr-bsplines>`
+
+.. _api-family-idw:
+
+Shepard / inverse distance weighting
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``interpolation::IDWInterpolator``
+
+:ref:`Theory (EN) <course-en-idw>` · :ref:`Théorie (FR) <course-fr-idw>`
+
+.. _api-family-rbf:
+
+Radial basis functions
+~~~~~~~~~~~~~~~~~~~~~~
+
+``interpolation::RBFInterpolator``
+
+:ref:`Theory (EN) <course-en-rbf>` · :ref:`Théorie (FR) <course-fr-rbf>`
+
+.. _api-family-sparse-grid:
+
+6. Sparse grids
+~~~~~~~~~~~~~~~
+
+``interpolation::SparseGridInterpolator``
+
+:ref:`Theory (EN) <course-en-sparse-grid>` · :ref:`Théorie (FR) <course-fr-sparse-grid>`
+
+.. _api-family-adaptive-grid:
+
+Dimension-adaptive sparse grids
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``interpolation::AdaptiveSparseGridInterpolator``
+
+:ref:`Theory (EN) <course-en-adaptive-grid>` · :ref:`Théorie (FR) <course-fr-adaptive-grid>`
+
