@@ -66,17 +66,25 @@ both a two-knot grid and a multi-segment grid.
    :project: interpolation
    :members:
 
+:ref:`Theory (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
+
 .. doxygenclass:: interpolation::LinearInterpolator
    :project: interpolation
    :members:
+
+:ref:`Theory (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
 
 .. doxygenclass:: interpolation::CubicHermiteInterpolator
    :project: interpolation
    :members:
 
+:ref:`Theory (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
+
 .. doxygenclass:: interpolation::QuinticHermiteInterpolator
    :project: interpolation
    :members:
+
+:ref:`Theory (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
 
 .. doxygenclass:: interpolation::CatmullRomInterpolator
    :project: interpolation
