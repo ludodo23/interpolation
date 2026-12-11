@@ -7,7 +7,7 @@ This document describes the mathematical models, not a promise that every API al
 | Family | Dimension | Local data / coefficients | Regularity | Status |
 |---|---|---|---|---|
 | Linear | 1 | 2 values | C0 | Existing |
-| Quadratic Lagrange | 1 | 3 values | C0 | [#31](https://github.com/ludodo23/interpolation/issues/31) |
+| Quadratic Lagrange | 1 | 3 values | C0 | Implemented (#31) |
 | Cubic Hermite | 1 | 2 values + 2 slopes | C1 | Existing |
 | Catmull–Rom | 1 | typically 4 values | C1 | Existing |
 | Quintic Hermite | 1 | 2 values + first and second derivatives | C2 | Existing; validation #17 |
@@ -43,6 +43,8 @@ Two nodes, exact affine reproduction, constant derivative $(y_{i+1}-y_i)/h$ and 
 ### Quadratic Lagrange (#31)
 
 $$P_2(x)=\sum_{j=0}^2 y_j L_j(x),\qquad L_j(x)=\prod_{k\ne j}\frac{x-x_k}{x_j-x_k}.$$
+
+The public class is `QuadraticInterpolator<T>` with the same shared-data and shared-search constructors as `LinearInterpolator<T>`, plus `derivative` and `second_derivative`. Interval i uses nodes starting at max(0,i-1); interior knots select the right interval. Constant extension has zero derivatives outside; Linear extends the endpoint tangent; Polynomial continues the boundary quadratic; Throw rejects outside queries.
 
 Three distinct nodes, nonuniform spacing allowed. Exact degree-two reproduction; differentiate the basis for first and second derivatives. Local one-sided stencils at boundaries, deterministic stencil selection. C0 at shared interpolation knots, generally not C1. Can overshoot; useful for smooth local tables without supplied derivatives. Normalize local coordinates to improve conditioning.
 
