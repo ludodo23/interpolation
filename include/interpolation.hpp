@@ -2689,6 +2689,51 @@ public:
 };
 
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
+// Tensor-product collocation on a Cartesian sample grid, using
+// successive axis-wise QR solves rather than a full Kronecker matrix.
+template<size_t N>
+TensorBSplineInterpolator<double,N> fit_tensor_bspline(
+    typename TensorBSplineInterpolator<double,N>::Knots knots,
+    typename TensorBSplineInterpolator<double,N>::Degrees degrees,
+    const std::array<std::vector<double>,N>& axes,std::vector<double> values,
+    ExtrapolationMode mode=ExtrapolationMode::None) {
+    std::array<size_t,N> shape{};
+    size_t total=1;
+    for(size_t d=0;d<N;++d) {
+        shape[d]=axes[d].size();
+        if(!shape[d] || total>std::numeric_limits<size_t>::max()/shape[d])
+            INTERP_ERROR("BSpline: invalid sample shape");
+        total*=shape[d];
+    }
+    if(values.size()!=total) INTERP_ERROR("BSpline: sample shape mismatch");
+    for(double v:values) if(!std::isfinite(v)) INTERP_ERROR("BSpline: nonfinite sample");
+    for(size_t d=0;d<N;++d) {
+        core::BSplineBasis b(knots[d],degrees[d]);
+        const size_t m=shape[d],n=b.size();
+        if(m<n) INTERP_ERROR("BSpline: insufficient axis samples");
+        Eigen::MatrixXd a=Eigen::MatrixXd::Zero(m,n);
+        for(size_t i=0;i<m;++i) {
+            auto w=b.weights(axes[d][i],0,ExtrapolationMode::Throw);
+            for(size_t j=0;j<w.values.size();++j) a(i,w.first+j)=w.values[j];
+        }
+        Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr(a);
+        if(qr.rank()!=a.cols()) INTERP_ERROR("BSpline: rank deficient axis");
+        size_t stride=1;
+        for(size_t j=d+1;j<N;++j) stride*=shape[j];
+        const size_t outer=total/m/stride;
+        std::vector<double> next(outer*n*stride);
+        Eigen::VectorXd rhs(m);
+        for(size_t i=0;i<outer;++i) for(size_t j=0;j<stride;++j) {
+            for(size_t k=0;k<m;++k) rhs(k)=values[(i*m+k)*stride+j];
+            Eigen::VectorXd c=qr.solve(rhs);
+            if(!c.allFinite()) INTERP_ERROR("BSpline: nonfinite fit");
+            for(size_t k=0;k<n;++k) next[(i*n+k)*stride+j]=c(k);
+        }
+        shape[d]=n;total=next.size();values=std::move(next);
+    }
+    return TensorBSplineInterpolator<double,N>(std::move(knots),degrees,std::move(values),mode);
+}
+
 // Scalar collocation / least squares with explicit knot vector.
 inline BSplineInterpolator<double> fit_bspline(std::vector<double> knots,size_t degree,
     const std::vector<double>& x,const std::vector<double>& y,
