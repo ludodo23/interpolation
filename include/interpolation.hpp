@@ -3053,6 +3053,169 @@ public:
 };
 template<typename T,size_t N> using ShepardInterpolator=IDWInterpolator<T,N>;
 
+
+enum class RBFKernel { Gaussian, Multiquadric, InverseMultiquadric,
+    ThinPlateSpline, Polyharmonic, WendlandC2 };
+
+namespace core {
+inline double rbf_value(RBFKernel kernel,double r,double epsilon,unsigned order) {
+    if(!(r>=0) || !std::isfinite(r) || !(epsilon>0) || !std::isfinite(epsilon))
+        INTERP_ERROR("RBF: invalid distance or shape");
+    const double t=epsilon*r;
+    double v=0;
+    switch(kernel) {
+    case RBFKernel::Gaussian: v=std::exp(-t*t);break;
+    case RBFKernel::Multiquadric: v=-std::hypot(1.,t);break;
+    case RBFKernel::InverseMultiquadric: v=1/std::hypot(1.,t);break;
+    case RBFKernel::ThinPlateSpline: v=r==0?0:r*r*std::log(r);break;
+    case RBFKernel::Polyharmonic:
+        if(order<1 || order>5) INTERP_ERROR("RBF: unsupported polyharmonic order");
+        v=r==0?0:std::pow(r,double(order))*(order%2?1.:std::log(r));
+        if(order==1 || order==4 || order==5) v=-v;
+        break;
+    case RBFKernel::WendlandC2:
+        if(t<1) {double q=1-t;v=q*q*q*q*(1+4*t);}break;
+    default: INTERP_ERROR("RBF: unknown kernel");
+    }
+    if(!std::isfinite(v)) INTERP_ERROR("RBF: kernel overflow");
+    return v;
+}
+inline unsigned rbf_min_polynomial_degree(RBFKernel k,unsigned order) {
+    switch(k) {
+    case RBFKernel::Multiquadric:return 0;
+    case RBFKernel::ThinPlateSpline:return 1;
+    case RBFKernel::Polyharmonic:return order/2;
+    default:return 0;
+    }
+}
+} // namespace core
+
+template<typename T,size_t N>
+class RBFInterpolator {
+public:
+    using Cloud=core::ScatteredPointCloud<N>;
+    using Point=typename Cloud::Point;
+    using Powers=std::array<unsigned,N>;
+    struct Options {
+        RBFKernel kernel=RBFKernel::Gaussian;
+        double epsilon=1.;
+        unsigned polyharmonic_order=3;
+        int polynomial_degree=-1; // automatic minimum, or no polynomial for PD kernels
+        double regularization=0.;
+    };
+private:
+    std::shared_ptr<const Cloud> cloud_;
+    Options options_;
+    std::vector<Powers> powers_;
+    std::vector<T> weights_,polynomial_;
+    void enumerate(Powers& p,size_t d,unsigned remaining) {
+        if(d==N) {if(!remaining) powers_.push_back(p);return;}
+        for(unsigned k=0;k<=remaining;++k) {
+            p[d]=k;enumerate(p,d+1,remaining-k);
+        }
+    }
+    void initialize() {
+        if(!cloud_ || !(options_.epsilon>0) || !std::isfinite(options_.epsilon) ||
+            !(options_.regularization>=0) || !std::isfinite(options_.regularization) ||
+            options_.polynomial_degree< -1 || options_.polynomial_degree>2)
+            INTERP_ERROR("RBF: invalid options");
+        core::rbf_value(options_.kernel,0,options_.epsilon,options_.polyharmonic_order);
+        const bool conditional=options_.kernel==RBFKernel::Multiquadric ||
+            options_.kernel==RBFKernel::ThinPlateSpline || options_.kernel==RBFKernel::Polyharmonic;
+        if(options_.kernel==RBFKernel::WendlandC2 && N>3)
+            INTERP_ERROR("RBF: Wendland C2 supported only through dimension three");
+        if(conditional) {
+            int min_degree=int(core::rbf_min_polynomial_degree(options_.kernel,options_.polyharmonic_order));
+            if(options_.polynomial_degree==-1) options_.polynomial_degree=min_degree;
+            if(options_.polynomial_degree<min_degree) INTERP_ERROR("RBF: insufficient polynomial degree");
+        }
+        Powers p{};
+        for(int d=0;d<=options_.polynomial_degree;++d) enumerate(p,0,unsigned(d));
+    }
+    double monomial(const Point& p,const Powers& a) const {
+        double v=1;
+        const auto& origin=cloud_->points().front();
+        for(size_t d=0;d<N;++d) if(a[d]) {
+            double q=(p[d]-origin[d])/cloud_->scales()[d];
+            for(unsigned k=0;k<a[d];++k) v*=q;
+        }
+        if(!std::isfinite(v)) INTERP_ERROR("RBF: polynomial overflow");
+        return v;
+    }
+    double kernel(const Point& a,const Point& b) const {
+        return core::rbf_value(options_.kernel,cloud_->distance(a,b),
+            options_.epsilon,options_.polyharmonic_order);
+    }
+public:
+    RBFInterpolator(std::shared_ptr<const Cloud> cloud,std::vector<T> weights,
+        std::vector<T> polynomial,Options options=Options{})
+        :cloud_(std::move(cloud)),options_(options),weights_(std::move(weights)),
+         polynomial_(std::move(polynomial)) {
+        initialize();
+        if(weights_.size()!=cloud_->size() || polynomial_.size()!=powers_.size())
+            INTERP_ERROR("RBF: coefficient shape mismatch");
+    }
+    const Cloud& cloud() const {return *cloud_;}
+    const Options& options() const {return options_;}
+    const std::vector<Powers>& polynomial_powers() const {return powers_;}
+    const std::vector<T>& weights() const {return weights_;}
+    const std::vector<T>& polynomial_coefficients() const {return polynomial_;}
+    T eval(const Point& p) const {
+        Cloud::validate(p);
+        T out=weights_[0]*kernel(p,cloud_->points()[0]);
+        for(size_t i=1;i<weights_.size();++i)
+            out=out+weights_[i]*kernel(p,cloud_->points()[i]);
+        for(size_t i=0;i<polynomial_.size();++i)
+            out=out+polynomial_[i]*monomial(p,powers_[i]);
+        return out;
+    }
+    std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        std::vector<T> out;out.reserve(points.size());
+        for(const auto& p:points) out.push_back(eval(p));
+        return out;
+    }
+#if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
+    // Generic RHS: factor the scalar system once, apply its QR solve
+    // to scalar unit vectors to obtain a linear combination of samples.
+    static RBFInterpolator fit(std::shared_ptr<const Cloud> cloud,
+        const std::vector<T>& values,Options options=Options{}) {
+        if(!cloud || values.size()!=cloud->size()) INTERP_ERROR("RBF: invalid sample shape");
+        RBFInterpolator out(cloud,options);
+        const size_t n=cloud->size(),m=out.powers_.size();
+        if(m>n || n>size_t(std::numeric_limits<Eigen::Index>::max())-m)
+            INTERP_ERROR("RBF: invalid system size");
+        Eigen::MatrixXd a=Eigen::MatrixXd::Zero(n+m,n+m);
+        for(size_t i=0;i<n;++i) {
+            for(size_t j=0;j<=i;++j)
+                a(i,j)=a(j,i)=out.kernel(cloud->points()[i],cloud->points()[j]);
+            a(i,i)+=options.regularization;
+            for(size_t j=0;j<m;++j)
+                a(i,n+j)=a(n+j,i)=out.monomial(cloud->points()[i],out.powers_[j]);
+        }
+        if(!a.allFinite()) INTERP_ERROR("RBF: nonfinite system");
+        Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr(a);
+        if(qr.rank()!=a.cols()) INTERP_ERROR("RBF: rank deficient system");
+        Eigen::MatrixXd rhs=Eigen::MatrixXd::Zero(n+m,n);
+        rhs.topRows(n).setIdentity();
+        Eigen::MatrixXd c=qr.solve(rhs);
+        if(!c.allFinite()) INTERP_ERROR("RBF: nonfinite solution operator");
+        for(size_t i=0;i<n+m;++i) {
+            T v=values[0]*c(i,0);
+            for(size_t j=1;j<n;++j) v=v+values[j]*c(i,j);
+            if(i<n) out.weights_.push_back(v);else out.polynomial_.push_back(v);
+        }
+        return out;
+    }
+    static RBFInterpolator fit(std::vector<Point> points,const std::vector<T>& values,
+        Options options=Options{},Point scales=Cloud::unit_scales()) {
+        return fit(std::make_shared<Cloud>(std::move(points),scales),values,options);
+    }
+private:
+    RBFInterpolator(std::shared_ptr<const Cloud> cloud,Options options)
+        :cloud_(std::move(cloud)),options_(options) {initialize();}
+#endif
+};
+
 } // namespace interpolation
 
 // EOF
