@@ -1,5 +1,6 @@
 """Stage equivalent source paths and build two independent Sphinx sites."""
 import os
+import re
 import pathlib
 import shutil
 import subprocess
@@ -26,13 +27,16 @@ for lang in ("en", "fr"):
         }
         for dest, src in mapping.items():
             text = (docs / src).read_text(encoding="utf-8")
+            text = re.sub(r"\[(?:English version|Version française)\]\(INTERPOLATORS\.(?:en|fr)\.md\)\s*·\s*", "", text)
             text = text.replace("INTERPOLATORS.en.md", "course.md").replace("INTERPOLATORS.fr.md", "course.md")
             text = text.replace("api_reference_fr.rst", "api_reference.rst")
             # Cross-language labels are not part of this independent Sphinx domain.
-            import re
             other = "en" if lang == "fr" else "fr"
             text = re.sub(r":ref:`[^`]*<course-" + other + r"-[^>]+>`\s*·?\s*", "", text)
             text = re.sub(r"\{ref\}`[^`]*<course-" + other + r"-[^>]+>`\s*·?\s*", "", text)
+            text = text.replace(" · \n", "\n")
+            if lang == "fr":
+                text = text.replace("   :no-link:\n", "")
             (stage / dest).write_text(text, encoding="utf-8")
         env = dict(os.environ, DOC_LANGUAGE=lang)
         subprocess.run(["sphinx-build", "-n", "-W", "--keep-going", "-b", "html", str(stage), str(output / lang)], env=env, check=True)
