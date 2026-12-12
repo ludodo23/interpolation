@@ -56,6 +56,15 @@ namespace interpolation {
 /**
  * @brief Version string.
  */
+/**
+ * @~english
+ * @brief Return the library version string.
+ * @return Static version string.
+ * @~french
+ * @brief Renvoie la chaîne de version de la bibliothèque.
+ * @return Chaîne de version statique.
+ * @~
+ */
 inline const char* version() {
     return INTERPOLATION_VERSION;
 }
@@ -71,6 +80,21 @@ inline const char* version() {
  *   T * double
  *   T + T
  */
+/**
+ * @~english
+ * @brief Compute the affine combination (1-t)a+tb.
+ * @param a First value.
+ * @param b Second value.
+ * @param t Dimensionless interpolation parameter; not clamped.
+ * @return Affine combination.
+ * @~french
+ * @brief Calcule la combinaison affine (1-t)a+tb.
+ * @param a Première valeur.
+ * @param b Seconde valeur.
+ * @param t Paramètre sans dimension ; non borné.
+ * @return Combinaison affine.
+ * @~
+ */
 template <typename T>
 constexpr T lerp(const T& a, const T& b, double t) {
     return a * (1.0 - t) + b * t;
@@ -81,6 +105,21 @@ constexpr T lerp(const T& a, const T& b, double t) {
  *
  * Requires:
  *   T supports operator<.
+ */
+/**
+ * @~english
+ * @brief Restrict an ordered value to a closed interval.
+ * @param v Value to restrict.
+ * @param lo Lower bound.
+ * @param hi Upper bound, not less than lo.
+ * @return Reference to v, lo or hi; their lifetimes must cover its use.
+ * @~french
+ * @brief Restreint une valeur ordonnée à un intervalle fermé.
+ * @param v Valeur à borner.
+ * @param lo Borne inférieure.
+ * @param hi Borne supérieure, au moins égale à lo.
+ * @return Référence à v, lo ou hi ; leur durée de vie doit couvrir son utilisation.
+ * @~
  */
 template <typename T>
 constexpr const T& clamp(
@@ -759,6 +798,21 @@ namespace core {
 /** Lagrange basis weights and physical derivatives on a local stencil.
  * Nodes must be distinct and increasing. Derivative order: 0, 1 or 2.
  * Normalize by the stencil width before forming products.
+ */
+/**
+ * @~english
+ * @brief Compute local Lagrange basis weights in O(K²), normalized by stencil width.
+ * @param nodes Finite strictly increasing stencil nodes.
+ * @param x Finite physical query coordinate.
+ * @param order Derivative order 0, 1 or 2.
+ * @return Weights for the requested physical derivative.
+ * @~french
+ * @brief Calcule les poids de Lagrange locaux en O(K²), après normalisation par la largeur du stencil.
+ * @param nodes Nœuds finis strictement croissants.
+ * @param x Abscisse physique finie.
+ * @param order Ordre de dérivation 0, 1 ou 2.
+ * @return Poids de la dérivée physique demandée.
+ * @~
  */
 template <size_t K>
 std::array<double, K> lagrange_weights(
@@ -2745,6 +2799,19 @@ template<typename T> using TricubicInterpolator=TensorLagrangeInterpolator<T,3,3
 
 
 namespace core {
+/**
+ * @~english
+ * @brief Compute an integer power with overflow checking.
+ * @param base Integer base.
+ * @param n Nonnegative exponent.
+ * @return Integer power.
+ * @~french
+ * @brief Calcule une puissance entière avec contrôle du débordement.
+ * @param base Base entière.
+ * @param n Exposant non négatif.
+ * @return Puissance entière.
+ * @~
+ */
 constexpr size_t checked_power(size_t base,size_t n) {
     size_t v=1;
     for(size_t i=0;i<n;++i) {
@@ -2755,6 +2822,21 @@ constexpr size_t checked_power(size_t base,size_t n) {
 }
 
 // Endpoint Hermite bases, ordered by endpoint then derivative order.
+/**
+ * @~english
+ * @brief Compute local Hermite basis weights for physical derivatives.
+ * @param t Normalized segment coordinate.
+ * @param h Physical segment width.
+ * @param order Requested derivative order.
+ * @return Node-major basis weights.
+ * @~french
+ * @brief Calcule les poids de Hermite locaux pour les dérivées physiques.
+ * @param t Coordonnée normalisée du segment.
+ * @param h Largeur physique du segment.
+ * @param order Ordre de dérivation demandé.
+ * @return Poids de base ordonnés par nœud.
+ * @~
+ */
 template<unsigned R>
 std::array<double,2*(R+1)> hermite_weights(double t,double h,unsigned order) {
     static_assert(R==1 || R==2,"Only cubic and quintic Hermite supported");
@@ -3655,6 +3737,23 @@ enum class SplineBoundary {
 
 namespace core {
 // Scalar tridiagonal matrix, generic right hand side.
+/**
+ * @~english
+ * @brief Solve a tridiagonal system by Thomas elimination without pivoting in linear time.
+ * @param a Lower diagonal, first entry unused.
+ * @param b Main diagonal, nonempty.
+ * @param c Upper diagonal, last entry unused.
+ * @param rhs Right-hand side; all arrays must have matching lengths.
+ * @return Solution; zero or nonfinite pivots are rejected.
+ * @~french
+ * @brief Résout un système tridiagonal par élimination de Thomas sans pivotement en temps linéaire.
+ * @param a Diagonale inférieure, premier élément inutilisé.
+ * @param b Diagonale principale, non vide.
+ * @param c Diagonale supérieure, dernier élément inutilisé.
+ * @param rhs Second membre ; tous les tableaux doivent avoir la même taille.
+ * @return Solution ; les pivots nuls ou non finis sont rejetés.
+ * @~
+ */
 template<typename T>
 std::vector<T> spline_tridiagonal(std::vector<double> a,std::vector<double> b,
     const std::vector<double>& c,std::vector<T> rhs) {
@@ -4632,6 +4731,23 @@ enum class RBFKernel {
 };
 
 namespace core {
+/**
+ * @~english
+ * @brief Evaluate a radial kernel.
+ * @param kernel Kernel family.
+ * @param r Scaled radial distance.
+ * @param epsilon Shape parameter.
+ * @param order Polyharmonic order.
+ * @return Kernel value.
+ * @~french
+ * @brief Évalue un noyau radial.
+ * @param kernel Famille de noyau.
+ * @param r Distance radiale mise à l'échelle.
+ * @param epsilon Paramètre de forme.
+ * @param order Ordre polyharmonique.
+ * @return Valeur du noyau.
+ * @~
+ */
 inline double rbf_value(RBFKernel kernel,double r,double epsilon,unsigned order) {
     if(!(r>=0) || !std::isfinite(r) || !(epsilon>0) || !std::isfinite(epsilon))
         INTERP_ERROR("RBF: invalid distance or shape");
@@ -4654,6 +4770,19 @@ inline double rbf_value(RBFKernel kernel,double r,double epsilon,unsigned order)
     if(!std::isfinite(v)) INTERP_ERROR("RBF: kernel overflow");
     return v;
 }
+/**
+ * @~english
+ * @brief Determine the minimum augmentation degree used by the kernel implementation.
+ * @param k Kernel family.
+ * @param order Polyharmonic order.
+ * @return Minimum degree; zero alone does not distinguish optional augmentation.
+ * @~french
+ * @brief Détermine le degré minimal d'augmentation utilisé par l'implémentation du noyau.
+ * @param k Famille de noyau.
+ * @param order Ordre polyharmonique.
+ * @return Degré minimal ; zéro seul ne distingue pas une augmentation facultative.
+ * @~
+ */
 inline unsigned rbf_min_polynomial_degree(RBFKernel k,unsigned order) {
     switch(k) {
     case RBFKernel::Multiquadric:return 0;
