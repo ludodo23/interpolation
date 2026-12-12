@@ -62,7 +62,10 @@ derivative. Endpoint tests cover the knot itself, the nearest representable
 points inside and outside, and polynomial continuation farther outside, on
 both a two-knot grid and a multi-segment grid.
 
-.. _namespaceinterpolation_1aceffacf26abcad483690706f4aace917a8ce61dd2505effd96f937fa743b6491f:
+.. _extrapolation-mode:
+
+.. doxygenenum:: interpolation::ExtrapolationMode
+   :project: interpolation
 
 .. doxygenclass:: interpolation::Interpolator
    :project: interpolation
