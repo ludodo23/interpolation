@@ -50,8 +50,9 @@ for lang in ("en", "fr"):
             # LaTeX cannot include SVG directly; convert staged copies only.
             for svg in (stage / "figures").rglob("*.svg"):
                 subprocess.run(["rsvg-convert", "-f", "pdf", "-o", str(svg.with_suffix(".pdf")), str(svg)], check=True)
-            for source in stage.glob("*.md"):
-                source.write_text(source.read_text(encoding="utf-8").replace(".svg", ".pdf"), encoding="utf-8")
+            originals = {source: source.read_text(encoding="utf-8") for source in stage.glob("*.md")}
+            for source, content in originals.items():
+                source.write_text(content.replace(".svg", ".pdf"), encoding="utf-8")
             latex = docs / "_build" / "latex" / lang
             if latex.exists():
                 shutil.rmtree(latex)
@@ -61,8 +62,8 @@ for lang in ("en", "fr"):
             pdf = latex / (name + ".pdf")
             if not pdf.is_file() or pdf.stat().st_size < 1000:
                 raise RuntimeError("Missing or invalid PDF: " + str(pdf))
-            for source in stage.glob("*.md"):
-                source.write_text(source.read_text(encoding="utf-8").replace(".pdf", ".svg"), encoding="utf-8")
+            for source, content in originals.items():
+                source.write_text(content, encoding="utf-8")
             # Link only when the corresponding manual was successfully built.
             with (stage / "index.rst").open("a", encoding="utf-8") as index:
                 label = "Télécharger le PDF" if lang == "fr" else "Download PDF"
