@@ -81,3 +81,6 @@ latex_documents = [("index", "interpolation-" + language + ".tex",
                     author, "manual")]
 latex_elements = {"papersize": "a4paper", "pointsize": "11pt",
                   "preamble": r"\usepackage{microtype}"}
+
+# Use the standard TeX indexer instead of the failing xindy locale module.
+latex_use_xindy = False
