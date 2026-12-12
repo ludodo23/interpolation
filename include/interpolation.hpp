@@ -2142,6 +2142,25 @@ public:
 
     // Least squares on arbitrary, strictly increasing sample epochs.
     // Samples on an internal boundary participate in both neighboring fits.
+    /**
+     * @~english
+     * @brief Fit coefficients to the supplied samples using the Eigen-backed linear algebra implementation.
+     * @param knots Knot vector or segment boundaries.
+     * @param x Sample coordinates.
+     * @param y Sample values.
+     * @param degree Polynomial degree.
+     * @param mode Extrapolation policy.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Ajuste les coefficients aux échantillons fournis avec l'implémentation algébrique Eigen.
+     * @param knots Vecteur de nœuds ou bornes des segments.
+     * @param x Coordonnées des échantillons.
+     * @param y Valeurs échantillonnées.
+     * @param degree Degré polynomial.
+     * @param mode Politique d'extrapolation.
+     * @return Interpolateur construit.
+     * @~
+     */
     static PiecewiseChebyshevInterpolator fit(const std::vector<double>& knots,
             const std::vector<double>& x,const std::vector<T>& y,int degree,
             ExtrapolationMode mode=ExtrapolationMode::None) {
@@ -2165,6 +2184,31 @@ public:
     // Adaptive approximation of a callable using Lobatto interpolation nodes.
     // Error is checked on independent interior points, not a rigorous bound.
     template<class F>
+    /**
+     * @~english
+     * @brief Construct a piecewise Chebyshev approximation by adaptive subdivision.
+     * @param f Callable evaluated at sample coordinates.
+     * @param a Lower interval endpoint.
+     * @param b Upper interval endpoint.
+     * @param degree Polynomial degree.
+     * @param atol Absolute approximation tolerance.
+     * @param rtol Relative approximation tolerance.
+     * @param max_depth Maximum subdivision depth.
+     * @param mode Extrapolation policy.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Construit une approximation de Chebyshev par morceaux par subdivision adaptative.
+     * @param f Fonction évaluée aux coordonnées échantillonnées.
+     * @param a Borne inférieure de l'intervalle.
+     * @param b Borne supérieure de l'intervalle.
+     * @param degree Degré polynomial.
+     * @param atol Tolérance absolue d'approximation.
+     * @param rtol Tolérance relative d'approximation.
+     * @param max_depth Profondeur maximale de subdivision.
+     * @param mode Politique d'extrapolation.
+     * @return Interpolateur construit.
+     * @~
+     */
     static PiecewiseChebyshevInterpolator approximate(F f,double a,double b,int degree,
             double atol,double rtol=0.,int max_depth=16,
             ExtrapolationMode mode=ExtrapolationMode::None) {
@@ -3017,6 +3061,21 @@ public:
 
     // Estimate all mixed derivatives by successive local Lagrange
     // differentiation along each axis. Uses 3 nodes for cubic, 5 for quintic.
+    /**
+     * @~english
+     * @brief Estimate nodal derivatives from local Lagrange stencils and construct a tensor Hermite interpolant.
+     * @param axes Sample coordinate vectors, one per axis.
+     * @param values Sample values in grid or cloud order.
+     * @param mode Extrapolation policy.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Estime les dérivées nodales par stencils locaux de Lagrange et construit un interpolant tensoriel de Hermite.
+     * @param axes Vecteurs de coordonnées échantillonnées, un par axe.
+     * @param values Valeurs dans l'ordre de la grille ou du nuage.
+     * @param mode Politique d'extrapolation.
+     * @return Interpolateur construit.
+     * @~
+     */
     static TensorHermiteInterpolator from_values(Axes axes,std::vector<T> values,
         ExtrapolationMode mode=ExtrapolationMode::None) {
         auto g=std::make_shared<Grid>(std::move(axes));
@@ -4576,6 +4635,25 @@ public:
 // Tensor-product collocation on a Cartesian sample grid, using
 // successive axis-wise QR solves rather than a full Kronecker matrix.
 template<size_t N>
+/**
+ * @~english
+ * @brief Fit scalar tensor B-spline coefficients by successive axis-wise least-squares solves.
+ * @param knots Knot vector or segment boundaries.
+ * @param degrees Degree along each axis.
+ * @param axes Sample coordinate vectors, one per axis.
+ * @param values Sample values in grid or cloud order.
+ * @param mode Extrapolation policy.
+ * @return Constructed interpolator.
+ * @~french
+ * @brief Ajuste les coefficients scalaires B-spline tensoriels par résolutions successives de moindres carrés selon les axes.
+ * @param knots Vecteur de nœuds ou bornes des segments.
+ * @param degrees Degré selon chaque axe.
+ * @param axes Vecteurs de coordonnées échantillonnées, un par axe.
+ * @param values Valeurs dans l'ordre de la grille ou du nuage.
+ * @param mode Politique d'extrapolation.
+ * @return Interpolateur construit.
+ * @~
+ */
 TensorBSplineInterpolator<double,N> fit_tensor_bspline(
     typename TensorBSplineInterpolator<double,N>::Knots knots,
     typename TensorBSplineInterpolator<double,N>::Degrees degrees,
@@ -4619,6 +4697,25 @@ TensorBSplineInterpolator<double,N> fit_tensor_bspline(
 }
 
 // Scalar collocation / least squares with explicit knot vector.
+/**
+ * @~english
+ * @brief Fit scalar B-spline coefficients by least squares with rank checking.
+ * @param knots Knot vector or segment boundaries.
+ * @param degree Polynomial degree.
+ * @param x Sample coordinates.
+ * @param y Sample values.
+ * @param mode Extrapolation policy.
+ * @return Constructed interpolator.
+ * @~french
+ * @brief Ajuste les coefficients scalaires B-spline par moindres carrés avec contrôle du rang.
+ * @param knots Vecteur de nœuds ou bornes des segments.
+ * @param degree Degré polynomial.
+ * @param x Coordonnées des échantillons.
+ * @param y Valeurs échantillonnées.
+ * @param mode Politique d'extrapolation.
+ * @return Interpolateur construit.
+ * @~
+ */
 inline BSplineInterpolator<double> fit_bspline(std::vector<double> knots,size_t degree,
     const std::vector<double>& x,const std::vector<double>& y,
     ExtrapolationMode mode=ExtrapolationMode::None) {
@@ -5118,6 +5215,21 @@ public:
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
     // Generic RHS: factor the scalar system once, apply its QR solve
     // to scalar unit vectors to obtain a linear combination of samples.
+    /**
+     * @~english
+     * @brief Fit coefficients to the supplied samples using the Eigen-backed linear algebra implementation.
+     * @param cloud Shared immutable point cloud.
+     * @param values Sample values in grid or cloud order.
+     * @param options Algorithm configuration.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Ajuste les coefficients aux échantillons fournis avec l'implémentation algébrique Eigen.
+     * @param cloud Nuage de points immuable partagé.
+     * @param values Valeurs dans l'ordre de la grille ou du nuage.
+     * @param options Configuration de l'algorithme.
+     * @return Interpolateur construit.
+     * @~
+     */
     static RBFInterpolator fit(std::shared_ptr<const Cloud> cloud,
         const std::vector<T>& values,Options options=Options{}) {
         if(!cloud || values.size()!=cloud->size()) INTERP_ERROR("RBF: invalid sample shape");
@@ -5147,6 +5259,23 @@ public:
         }
         return out;
     }
+    /**
+     * @~english
+     * @brief Fit coefficients to the supplied samples using the Eigen-backed linear algebra implementation.
+     * @param points Scattered sample coordinates.
+     * @param values Sample values in grid or cloud order.
+     * @param options Algorithm configuration.
+     * @param scales Positive metric coordinate scales.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Ajuste les coefficients aux échantillons fournis avec l'implémentation algébrique Eigen.
+     * @param points Coordonnées des échantillons dispersés.
+     * @param values Valeurs dans l'ordre de la grille ou du nuage.
+     * @param options Configuration de l'algorithme.
+     * @param scales Échelles positives des coordonnées de la métrique.
+     * @return Interpolateur construit.
+     * @~
+     */
     static RBFInterpolator fit(std::vector<Point> points,const std::vector<T>& values,
         Options options=Options{},Point scales=Cloud::unit_scales()) {
         return fit(std::make_shared<Cloud>(std::move(points),scales),values,options);
@@ -5352,6 +5481,21 @@ public:
         }
     }
     template<typename F>
+    /**
+     * @~english
+     * @brief Sample the callable on hierarchical grid nodes and construct the surplus representation.
+     * @param grid Shared hierarchical grid.
+     * @param f Callable evaluated at sample coordinates.
+     * @param mode Extrapolation policy.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Échantillonne la fonction aux nœuds de la grille hiérarchique et construit la représentation par surplus.
+     * @param grid Grille hiérarchique partagée.
+     * @param f Fonction évaluée aux coordonnées échantillonnées.
+     * @param mode Politique d'extrapolation.
+     * @return Interpolateur construit.
+     * @~
+     */
     static SparseGridInterpolator from_function(std::shared_ptr<const Grid> grid,F f,
         ExtrapolationMode mode=ExtrapolationMode::None) {
         if(!grid) INTERP_ERROR("SparseGrid: null grid");
@@ -5621,6 +5765,25 @@ private:
     }
 public:
     template<typename F,typename Norm>
+    /**
+     * @~english
+     * @brief Sample the callable on hierarchical grid nodes and construct the surplus representation.
+     * @param lower Lower domain bounds.
+     * @param upper Upper domain bounds.
+     * @param f Callable evaluated at sample coordinates.
+     * @param norm Callable returning a nonnegative scalar surplus norm.
+     * @param options Algorithm configuration.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Échantillonne la fonction aux nœuds de la grille hiérarchique et construit la représentation par surplus.
+     * @param lower Bornes inférieures du domaine.
+     * @param upper Bornes supérieures du domaine.
+     * @param f Fonction évaluée aux coordonnées échantillonnées.
+     * @param norm Fonction retournant une norme scalaire non négative du surplus.
+     * @param options Configuration de l'algorithme.
+     * @return Interpolateur construit.
+     * @~
+     */
     static AdaptiveSparseGridInterpolator from_function(Point lower,Point upper,F f,Norm norm,
         Options options=Options{}) {
         AdaptiveSparseGridInterpolator out(lower,upper,options);
@@ -5669,6 +5832,23 @@ public:
         return out;
     }
     template<typename F>
+    /**
+     * @~english
+     * @brief Sample the callable on hierarchical grid nodes and construct the surplus representation.
+     * @param lower Lower domain bounds.
+     * @param upper Upper domain bounds.
+     * @param f Callable evaluated at sample coordinates.
+     * @param options Algorithm configuration.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Échantillonne la fonction aux nœuds de la grille hiérarchique et construit la représentation par surplus.
+     * @param lower Bornes inférieures du domaine.
+     * @param upper Bornes supérieures du domaine.
+     * @param f Fonction évaluée aux coordonnées échantillonnées.
+     * @param options Configuration de l'algorithme.
+     * @return Interpolateur construit.
+     * @~
+     */
     static AdaptiveSparseGridInterpolator from_function(Point lower,Point upper,F f,
         Options options=Options{}) {
         return from_function(lower,upper,f,[](const T& v){using std::abs;return double(abs(v));},options);
