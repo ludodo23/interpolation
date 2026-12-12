@@ -51,12 +51,16 @@ Le mode None prolonge la valeur par une constante ; les dérivées sont nulles s
 
 Les tests comparent les valeurs et dérivées à des polynômes analytiques sur des grilles non uniformes et vérifient les limites aux raccords.
 
+.. _namespaceinterpolation_1aceffacf26abcad483690706f4aace917a8ce61dd2505effd96f937fa743b6491f:
+
 .. doxygenclass:: interpolation::Interpolator
    :project: interpolation_fr
    :no-link:
    :members:
 
 :ref:`Théorie (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
+
+.. _classinterpolation_1_1LinearInterpolator:
 
 .. doxygenclass:: interpolation::LinearInterpolator
    :project: interpolation_fr
@@ -65,6 +69,8 @@ Les tests comparent les valeurs et dérivées à des polynômes analytiques sur 
 
 :ref:`Théorie (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
 
+.. _classinterpolation_1_1CubicHermiteInterpolator:
+
 .. doxygenclass:: interpolation::CubicHermiteInterpolator
    :project: interpolation_fr
    :no-link:
@@ -72,12 +78,16 @@ Les tests comparent les valeurs et dérivées à des polynômes analytiques sur 
 
 :ref:`Théorie (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
 
+.. _classinterpolation_1_1QuinticHermiteInterpolator:
+
 .. doxygenclass:: interpolation::QuinticHermiteInterpolator
    :project: interpolation_fr
    :no-link:
    :members:
 
 :ref:`Théorie (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
+
+.. _classinterpolation_1_1CatmullRomInterpolator:
 
 .. doxygenclass:: interpolation::CatmullRomInterpolator
    :project: interpolation_fr
