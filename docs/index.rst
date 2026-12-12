@@ -23,6 +23,7 @@ interpolation
    :caption: API Reference
 
    api_reference
+   api_reference_fr
 
 .. toctree::
    :maxdepth: 2
