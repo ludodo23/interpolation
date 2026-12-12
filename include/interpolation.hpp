@@ -121,6 +121,15 @@ enum class ExtrapolationMode {
  */
 class IntervalSearch {
 public:
+    /**
+     * @~english
+     * @brief Construct a IntervalSearch instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @~french
+     * @brief Construit une instance de IntervalSearch.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @~
+     */
     explicit IntervalSearch(
         std::shared_ptr<const std::vector<double>> x
     )
@@ -196,6 +205,15 @@ protected:
  */
 class BinarySearchInterval : public IntervalSearch {
 public:
+    /**
+     * @~english
+     * @brief Construct a BinarySearchInterval instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @~french
+     * @brief Construit une instance de BinarySearchInterval.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @~
+     */
     explicit BinarySearchInterval(
         std::shared_ptr<const std::vector<double>> x
     )
@@ -220,11 +238,29 @@ protected:
  */
 class LinearCachedIntervalSearch : public IntervalSearch {
 public:
+    /**
+     * @~english
+     * @brief Construct a LinearCachedIntervalSearch instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @~french
+     * @brief Construit une instance de LinearCachedIntervalSearch.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @~
+     */
     explicit LinearCachedIntervalSearch(
         std::shared_ptr<const std::vector<double>> x
     )
         : IntervalSearch(std::move(x)) {}
 
+    /**
+     * @~english
+     * @brief Construct a LinearCachedIntervalSearch instance.
+     * @param other Search strategy to copy; cache is reset.
+     * @~french
+     * @brief Construit une instance de LinearCachedIntervalSearch.
+     * @param other Stratégie de recherche à copier ; cache réinitialisé.
+     * @~
+     */
     LinearCachedIntervalSearch(const LinearCachedIntervalSearch& other)
         : IntervalSearch(other), last_(0) {}
     LinearCachedIntervalSearch& operator=(const LinearCachedIntervalSearch& other) {
@@ -282,6 +318,15 @@ private:
  */
 class UniformGridIntervalSearch : public IntervalSearch {
 public:
+    /**
+     * @~english
+     * @brief Construct a UniformGridIntervalSearch instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @~french
+     * @brief Construit une instance de UniformGridIntervalSearch.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @~
+     */
     explicit UniformGridIntervalSearch(
         std::shared_ptr<const std::vector<double>> x
     )
@@ -370,6 +415,19 @@ public:
         return extrapolate ? ExtrapolationMode::Polynomial : ExtrapolationMode::None;
     }
 
+    /**
+     * @~english
+     * @brief Construct a Interpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate_mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de Interpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate_mode Politique d'extrapolation.
+     * @~
+     */
     Interpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -401,6 +459,19 @@ public:
             std::make_shared<LinearCachedIntervalSearch>(x_);
     }
 
+    /**
+     * @~english
+     * @brief Construct a Interpolator instance.
+     * @param y Sample values in knot order.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate_mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de Interpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate_mode Politique d'extrapolation.
+     * @~
+     */
     Interpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> s,
@@ -519,6 +590,19 @@ class LinearInterpolator : public Interpolator<T> {
 
 
 public:
+    /**
+     * @~english
+     * @brief Construct a LinearInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de LinearInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     LinearInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -530,6 +614,19 @@ public:
             extrapolate
         ) {}
 
+    /**
+     * @~english
+     * @brief Construct a LinearInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de LinearInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     LinearInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> s,
@@ -542,6 +639,19 @@ public:
         ) {}
 
     // Compatibility overloads with bool (true -> Polynomial, false -> None)
+    /**
+     * @~english
+     * @brief Construct a LinearInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de LinearInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     LinearInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -553,6 +663,19 @@ public:
             Interpolator<T>::from_bool(extrapolate)
         ) {}
 
+    /**
+     * @~english
+     * @brief Construct a LinearInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de LinearInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     LinearInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> s,
@@ -698,23 +821,75 @@ class QuadraticInterpolator : public Interpolator<T> {
     }
 
 public:
+    /**
+     * @~english
+     * @brief Construct a QuadraticInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de QuadraticInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     QuadraticInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
         ExtrapolationMode mode = ExtrapolationMode::None
     ) : Base(std::move(x),std::move(y),mode) { validate(); }
 
+    /**
+     * @~english
+     * @brief Construct a QuadraticInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param search Shared interval search defining the knot grid.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de QuadraticInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param search Recherche d'intervalle partagée définissant la grille.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     QuadraticInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> search,
         ExtrapolationMode mode = ExtrapolationMode::None
     ) : Base(std::move(y),std::move(search),mode) { validate(); }
 
+    /**
+     * @~english
+     * @brief Construct a QuadraticInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de QuadraticInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     QuadraticInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y, bool extrapolate
     ) : QuadraticInterpolator(std::move(x),std::move(y),Base::from_bool(extrapolate)) {}
 
+    /**
+     * @~english
+     * @brief Construct a QuadraticInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param search Shared interval search defining the knot grid.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de QuadraticInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param search Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     QuadraticInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> search, bool extrapolate
@@ -816,6 +991,21 @@ protected:
     }
 
 public:
+    /**
+     * @~english
+     * @brief Construct a CubicHermiteInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CubicHermiteInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     CubicHermiteInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -831,6 +1021,21 @@ public:
         check();
     }
 
+    /**
+     * @~english
+     * @brief Construct a CubicHermiteInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CubicHermiteInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     CubicHermiteInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<const std::vector<T>> dy_dx,
@@ -847,6 +1052,21 @@ public:
     }
 
     // Compatibility overloads with bool (true -> Polynomial, false -> None)
+    /**
+     * @~english
+     * @brief Construct a CubicHermiteInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de CubicHermiteInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     CubicHermiteInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -860,6 +1080,21 @@ public:
             Interpolator<T>::from_bool(extrapolate)
         ) {}
 
+    /**
+     * @~english
+     * @brief Construct a CubicHermiteInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de CubicHermiteInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     CubicHermiteInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<const std::vector<T>> dy_dx,
@@ -1079,6 +1314,23 @@ protected:
     }
 
 public:
+    /**
+     * @~english
+     * @brief Construct a QuinticHermiteInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param d2y_dx2 Second derivatives at the knots, in physical coordinates.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de QuinticHermiteInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param d2y_dx2 Dérivées secondes aux nœuds, en coordonnées physiques.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     QuinticHermiteInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -1096,6 +1348,23 @@ public:
         check();
     }
 
+    /**
+     * @~english
+     * @brief Construct a QuinticHermiteInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param d2y_dx2 Second derivatives at the knots, in physical coordinates.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de QuinticHermiteInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param d2y_dx2 Dérivées secondes aux nœuds, en coordonnées physiques.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     QuinticHermiteInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<const std::vector<T>> dy_dx,
@@ -1114,6 +1383,23 @@ public:
     }
 
     // Compatibility overloads with bool (true -> Polynomial, false -> None)
+    /**
+     * @~english
+     * @brief Construct a QuinticHermiteInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param d2y_dx2 Second derivatives at the knots, in physical coordinates.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de QuinticHermiteInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param d2y_dx2 Dérivées secondes aux nœuds, en coordonnées physiques.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     QuinticHermiteInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -1129,6 +1415,23 @@ public:
             Interpolator<T>::from_bool(extrapolate)
         ) {}
 
+    /**
+     * @~english
+     * @brief Construct a QuinticHermiteInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param d2y_dx2 Second derivatives at the knots, in physical coordinates.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de QuinticHermiteInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param d2y_dx2 Dérivées secondes aux nœuds, en coordonnées physiques.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     QuinticHermiteInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<const std::vector<T>> dy_dx,
@@ -1401,6 +1704,19 @@ class CatmullRomInterpolator : public Interpolator<T> {
     using Interpolator<T>::extrapolate_mode_;
 
 public:
+    /**
+     * @~english
+     * @brief Construct a CatmullRomInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CatmullRomInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     CatmullRomInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -1412,6 +1728,19 @@ public:
             extrapolate
         ) {}
 
+    /**
+     * @~english
+     * @brief Construct a CatmullRomInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CatmullRomInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     CatmullRomInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> s,
@@ -1423,6 +1752,19 @@ public:
             extrapolate
         ) {}
     
+    /**
+     * @~english
+     * @brief Construct a CatmullRomInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de CatmullRomInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     CatmullRomInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -1433,6 +1775,19 @@ public:
             std::move(y),
             Interpolator<T>::from_bool(extrapolate)) {}
 
+    /**
+     * @~english
+     * @brief Construct a CatmullRomInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de CatmullRomInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     CatmullRomInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> s,
@@ -1656,6 +2011,21 @@ class PiecewiseChebyshevInterpolator {
     }
 public:
     // Direct coefficient construction, e.g. imported ephemeris segments.
+    /**
+     * @~english
+     * @brief Construct a PiecewiseChebyshevInterpolator instance.
+     * @param knots Knot coordinates defining the polynomial representation.
+     * @param coefficients Polynomial or spline coefficients in representation order.
+     * @param prototype Value prototype defining the output shape.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de PiecewiseChebyshevInterpolator.
+     * @param knots Nœuds définissant la représentation polynomiale.
+     * @param coefficients Coefficients polynomiaux ou de spline dans l'ordre de la représentation.
+     * @param prototype Prototype de valeur définissant la forme du résultat.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     PiecewiseChebyshevInterpolator(std::vector<double> knots,std::vector<Matrix> coefficients,
                                   T prototype,ExtrapolationMode mode=ExtrapolationMode::None)
         :knots_(std::move(knots)),prototype_(std::move(prototype)),mode_(mode) {
@@ -1827,6 +2197,15 @@ private:
     Index shape_{}, strides_{};
     size_t size_ = 1;
 public:
+    /**
+     * @~english
+     * @brief Construct a RectilinearGrid instance.
+     * @param axes Coordinate vectors for each axis.
+     * @~french
+     * @brief Construit une instance de RectilinearGrid.
+     * @param axes Vecteurs de coordonnées de chaque axe.
+     * @~
+     */
     explicit RectilinearGrid(Axes axes) : axes_(std::move(axes)) {
         for (size_t d=N; d-- > 0;) {
             const auto& a=axes_[d];
@@ -1928,6 +2307,19 @@ private:
         return {{partial(c,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a MultilinearInterpolator instance.
+     * @param grid Shared immutable rectilinear grid.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de MultilinearInterpolator.
+     * @param grid Grille rectiligne immuable partagée.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     MultilinearInterpolator(std::shared_ptr<const Grid> grid,
                             std::shared_ptr<const std::vector<T>> values,
                             ExtrapolationMode mode=ExtrapolationMode::None)
@@ -1935,6 +2327,19 @@ public:
         if(!grid_ || !values_ || grid_->size()!=values_->size())
             INTERP_ERROR("MultilinearInterpolator: invalid grid or values shape");
     }
+    /**
+     * @~english
+     * @brief Construct a MultilinearInterpolator instance.
+     * @param axes Coordinate vectors for each axis.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de MultilinearInterpolator.
+     * @param axes Vecteurs de coordonnées de chaque axe.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     MultilinearInterpolator(Axes axes,std::vector<T> values,
                             ExtrapolationMode mode=ExtrapolationMode::None)
         : MultilinearInterpolator(std::make_shared<Grid>(std::move(axes)),
@@ -2111,6 +2516,19 @@ private:
         return {{derivative(p,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a AnisotropicTensorLagrangeInterpolator instance.
+     * @param grid Shared immutable rectilinear grid.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de AnisotropicTensorLagrangeInterpolator.
+     * @param grid Grille rectiligne immuable partagée.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     AnisotropicTensorLagrangeInterpolator(std::shared_ptr<const Grid> grid,
             std::shared_ptr<const std::vector<T>> values,
             ExtrapolationMode mode=ExtrapolationMode::None)
@@ -2134,6 +2552,19 @@ public:
             }
         }
     }
+    /**
+     * @~english
+     * @brief Construct a AnisotropicTensorLagrangeInterpolator instance.
+     * @param axes Coordinate vectors for each axis.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de AnisotropicTensorLagrangeInterpolator.
+     * @param axes Vecteurs de coordonnées de chaque axe.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     AnisotropicTensorLagrangeInterpolator(Axes axes,std::vector<T> values,
             ExtrapolationMode mode=ExtrapolationMode::None)
         :AnisotropicTensorLagrangeInterpolator(
@@ -2334,6 +2765,19 @@ private:
         return {{derivative(p,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a TensorHermiteInterpolator instance.
+     * @param grid Shared immutable rectilinear grid.
+     * @param data Node-major values and derivative multi-indices, last axis fastest.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de TensorHermiteInterpolator.
+     * @param grid Grille rectiligne immuable partagée.
+     * @param data Valeurs et dérivées multi-indices par nœud, dernier axe variant le plus vite.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     TensorHermiteInterpolator(std::shared_ptr<const Grid> grid,
         std::shared_ptr<const std::vector<T>> data,
         ExtrapolationMode mode=ExtrapolationMode::None)
@@ -2342,6 +2786,19 @@ public:
             || data_->size()!=grid_->size()*derivatives_per_node())
             INTERP_ERROR("TensorHermite: invalid derivative data shape");
     }
+    /**
+     * @~english
+     * @brief Construct a TensorHermiteInterpolator instance.
+     * @param axes Coordinate vectors for each axis.
+     * @param data Node-major values and derivative multi-indices, last axis fastest.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de TensorHermiteInterpolator.
+     * @param axes Vecteurs de coordonnées de chaque axe.
+     * @param data Valeurs et dérivées multi-indices par nœud, dernier axe variant le plus vite.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     TensorHermiteInterpolator(Axes axes,std::vector<T> data,
         ExtrapolationMode mode=ExtrapolationMode::None)
         :TensorHermiteInterpolator(std::make_shared<Grid>(std::move(axes)),
@@ -2530,6 +2987,15 @@ private:
     std::array<Point,N> inverse_{};
     double scale_=0;
 public:
+    /**
+     * @~english
+     * @brief Construct a BarycentricMap instance.
+     * @param v Vertices of the affine simplex.
+     * @~french
+     * @brief Construit une instance de BarycentricMap.
+     * @param v Sommets du simplexe affine.
+     * @~
+     */
     explicit BarycentricMap(const Vertices& v):origin_(v[0]) {
         std::array<std::array<double,2*N>,N> a{};
         for(size_t i=0;i<N;++i) {
@@ -2632,6 +3098,21 @@ private:
         return {{combine(cell,maps_[cell].derivative(I))...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a SimplexInterpolator instance.
+     * @param vertices Mesh vertex coordinates.
+     * @param cells Vertex connectivity of each simplex.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de SimplexInterpolator.
+     * @param vertices Coordonnées des sommets du maillage.
+     * @param cells Connectivité des sommets de chaque simplexe.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     SimplexInterpolator(std::vector<Point> vertices,std::vector<Cell> cells,
         std::vector<T> values,ExtrapolationMode mode=ExtrapolationMode::Throw)
         :vertices_(std::move(vertices)),cells_(std::move(cells)),
@@ -2760,6 +3241,19 @@ private:
         return {{partial(s,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a RectilinearSimplexInterpolator instance.
+     * @param grid Shared immutable rectilinear grid.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de RectilinearSimplexInterpolator.
+     * @param grid Grille rectiligne immuable partagée.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     RectilinearSimplexInterpolator(std::shared_ptr<const Grid> grid,
         std::shared_ptr<const std::vector<T>> values,
         ExtrapolationMode mode=ExtrapolationMode::None)
@@ -2767,6 +3261,19 @@ public:
         if(!grid_ || !values_ || grid_->size()!=values_->size())
             INTERP_ERROR("Simplex: invalid grid or values shape");
     }
+    /**
+     * @~english
+     * @brief Construct a RectilinearSimplexInterpolator instance.
+     * @param axes Coordinate vectors for each axis.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de RectilinearSimplexInterpolator.
+     * @param axes Vecteurs de coordonnées de chaque axe.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     RectilinearSimplexInterpolator(Axes axes,std::vector<T> values,
         ExtrapolationMode mode=ExtrapolationMode::None)
         :RectilinearSimplexInterpolator(std::make_shared<Grid>(std::move(axes)),
@@ -2919,6 +3426,23 @@ private:
         return {{partial(l,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a SimplexLagrangeInterpolator instance.
+     * @param vertices Mesh vertex coordinates.
+     * @param cells Vertex connectivity of each simplex.
+     * @param nodes Nodal connectivity of each higher-order simplex.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de SimplexLagrangeInterpolator.
+     * @param vertices Coordonnées des sommets du maillage.
+     * @param cells Connectivité des sommets de chaque simplexe.
+     * @param nodes Connectivité nodale de chaque simplexe d'ordre supérieur.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     SimplexLagrangeInterpolator(const std::vector<Point>& vertices,
         const std::vector<Cell>& cells,std::vector<NodalCell> nodes,
         std::vector<T> values,ExtrapolationMode mode=ExtrapolationMode::Throw)
@@ -3026,6 +3550,19 @@ protected:
     std::vector<double> x_;
     std::vector<std::array<T,4>> coeff_;
     ExtrapolationMode mode_;
+    /**
+     * @~english
+     * @brief Construct a SplineSegments instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de SplineSegments.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     SplineSegments(std::vector<double> x,const std::vector<T>& y,ExtrapolationMode mode)
         :x_(std::move(x)),mode_(mode) {
         if(x_.size()<2 || x_.size()!=y.size()) INTERP_ERROR("Spline: invalid sample shape");
@@ -3121,6 +3658,21 @@ template<typename T>
 class QuadraticSplineInterpolator:public core::SplineSegments<T> {
     using Base=core::SplineSegments<T>;
 public:
+    /**
+     * @~english
+     * @brief Construct a QuadraticSplineInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param initial_slope First derivative at the left endpoint.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de QuadraticSplineInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param initial_slope Dérivée première à l'extrémité gauche.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     QuadraticSplineInterpolator(std::vector<double> x,std::vector<T> y,T initial_slope,
         ExtrapolationMode mode=ExtrapolationMode::None):Base(std::move(x),y,mode) {
         T slope=initial_slope;
@@ -3212,12 +3764,44 @@ class CubicSplineInterpolator:public core::SplineSegments<T> {
         }
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a CubicSplineInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param bc Spline boundary condition.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CubicSplineInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param bc Condition aux limites de la spline.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     CubicSplineInterpolator(std::vector<double> x,std::vector<T> y,
         SplineBoundary bc=SplineBoundary::Natural,ExtrapolationMode mode=ExtrapolationMode::None)
         :Base(std::move(x),y,mode) {
         if(bc==SplineBoundary::Clamped) INTERP_ERROR("Spline: clamped requires endpoint slopes");
         build(y,bc,y.front()*0.,y.front()*0.);
     }
+    /**
+     * @~english
+     * @brief Construct a CubicSplineInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param left Prescribed left endpoint derivative.
+     * @param right Prescribed right endpoint derivative.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CubicSplineInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param left Dérivée imposée à l'extrémité gauche.
+     * @param right Dérivée imposée à l'extrémité droite.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     CubicSplineInterpolator(std::vector<double> x,std::vector<T> y,T left,T right,
         ExtrapolationMode mode=ExtrapolationMode::None):Base(std::move(x),y,mode) {
         build(y,SplineBoundary::Clamped,left,right);
@@ -3231,6 +3815,17 @@ class BSplineBasis {
     size_t p_,n_;
 public:
     struct Weights {size_t first;std::vector<double> values;};
+    /**
+     * @~english
+     * @brief Construct a BSplineBasis instance.
+     * @param knots Knot coordinates defining the polynomial representation.
+     * @param degree B-spline polynomial degree.
+     * @~french
+     * @brief Construit une instance de BSplineBasis.
+     * @param knots Nœuds définissant la représentation polynomiale.
+     * @param degree Degré polynomial de la B-spline.
+     * @~
+     */
     BSplineBasis(std::vector<double> knots,size_t degree)
         :knots_(std::move(knots)),p_(degree),n_(0) {
         if(p_>=knots_.size()/2 || knots_.size()<2)
@@ -3326,6 +3921,21 @@ private:
         return {{derivative(p,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a TensorBSplineInterpolator instance.
+     * @param knots Knot coordinates defining the polynomial representation.
+     * @param degrees B-spline polynomial degree along each axis.
+     * @param coefficients Polynomial or spline coefficients in representation order.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de TensorBSplineInterpolator.
+     * @param knots Nœuds définissant la représentation polynomiale.
+     * @param degrees Degré polynomial de la B-spline selon chaque axe.
+     * @param coefficients Coefficients polynomiaux ou de spline dans l'ordre de la représentation.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     TensorBSplineInterpolator(Knots knots,Degrees degrees,std::vector<T> coefficients,
         ExtrapolationMode mode=ExtrapolationMode::None)
         :coeff_(std::move(coefficients)),mode_(mode) {
@@ -3445,6 +4055,21 @@ class BSplineInterpolator {
         return out;
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a BSplineInterpolator instance.
+     * @param knots Knot coordinates defining the polynomial representation.
+     * @param degree B-spline polynomial degree.
+     * @param coefficients Polynomial or spline coefficients in representation order.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de BSplineInterpolator.
+     * @param knots Nœuds définissant la représentation polynomiale.
+     * @param degree Degré polynomial de la B-spline.
+     * @param coefficients Coefficients polynomiaux ou de spline dans l'ordre de la représentation.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     BSplineInterpolator(std::vector<double> knots,size_t degree,std::vector<T> coefficients,
         ExtrapolationMode mode=ExtrapolationMode::None)
         :basis_(std::move(knots),degree),coeff_(std::move(coefficients)),mode_(mode) {
@@ -3618,6 +4243,17 @@ private:
     Point scales_;
 public:
     static Point unit_scales() {Point s{};s.fill(1.);return s;}
+    /**
+     * @~english
+     * @brief Construct a ScatteredPointCloud instance.
+     * @param points Scattered sample coordinates.
+     * @param scales Positive coordinate scales for the distance metric.
+     * @~french
+     * @brief Construit une instance de ScatteredPointCloud.
+     * @param points Coordonnées des échantillons dispersés.
+     * @param scales Échelles positives des coordonnées pour la métrique.
+     * @~
+     */
     explicit ScatteredPointCloud(std::vector<Point> points,Point scales=unit_scales())
         :points_(std::move(points)),scales_(scales) {
         if(points_.empty()) INTERP_ERROR("Scattered: empty point cloud");
@@ -3938,6 +4574,17 @@ public:
         return fit(std::make_shared<Cloud>(std::move(points),scales),values,options);
     }
 private:
+    /**
+     * @~english
+     * @brief Construct a RBFInterpolator instance.
+     * @param cloud Shared immutable scattered point cloud.
+     * @param options Algorithm configuration.
+     * @~french
+     * @brief Construit une instance de RBFInterpolator.
+     * @param cloud Nuage de points dispersés immuable partagé.
+     * @param options Configuration de l'algorithme.
+     * @~
+     */
     RBFInterpolator(std::shared_ptr<const Cloud> cloud,Options options)
         :cloud_(std::move(cloud)),options_(options) {initialize();}
 #endif
@@ -3984,6 +4631,23 @@ private:
     }
 public:
     static Levels unit_costs() {Levels c{};c.fill(1);return c;}
+    /**
+     * @~english
+     * @brief Construct a SparseGrid instance.
+     * @param lower Lower domain bounds.
+     * @param upper Upper domain bounds.
+     * @param budget Weighted total-level budget.
+     * @param costs Positive per-axis level costs.
+     * @param max_nodes Maximum permitted number of grid nodes.
+     * @~french
+     * @brief Construit une instance de SparseGrid.
+     * @param lower Bornes inférieures du domaine.
+     * @param upper Bornes supérieures du domaine.
+     * @param budget Budget de niveau total pondéré.
+     * @param costs Coûts de niveau positifs par axe.
+     * @param max_nodes Nombre maximal de nœuds autorisé.
+     * @~
+     */
     SparseGrid(Point lower,Point upper,unsigned budget,Levels costs=unit_costs(),
         size_t max_nodes=1000000)
         :lower_(lower),upper_(upper),costs_(costs),budget_(budget),limit_(max_nodes) {
@@ -4067,6 +4731,19 @@ private:
     std::vector<T> surplus_;
     ExtrapolationMode mode_;
 public:
+    /**
+     * @~english
+     * @brief Construct a SparseGridInterpolator instance.
+     * @param grid Shared immutable rectilinear grid.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de SparseGridInterpolator.
+     * @param grid Grille rectiligne immuable partagée.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     SparseGridInterpolator(std::shared_ptr<const Grid> grid,const std::vector<T>& values,
         ExtrapolationMode mode=ExtrapolationMode::None)
         :grid_(std::move(grid)),mode_(mode) {
@@ -4171,6 +4848,19 @@ private:
     std::vector<Node> nodes_;
     std::vector<T> surplus_;
     std::vector<Block> blocks_;
+    /**
+     * @~english
+     * @brief Construct a AdaptiveSparseGridInterpolator instance.
+     * @param lower Lower domain bounds.
+     * @param upper Upper domain bounds.
+     * @param options Algorithm configuration.
+     * @~french
+     * @brief Construit une instance de AdaptiveSparseGridInterpolator.
+     * @param lower Bornes inférieures du domaine.
+     * @param upper Bornes supérieures du domaine.
+     * @param options Configuration de l'algorithme.
+     * @~
+     */
     AdaptiveSparseGridInterpolator(Point lower,Point upper,Options options)
         :lower_(lower),upper_(upper),options_(options) {
         if(!(options.tolerance>=0) || !std::isfinite(options.tolerance) ||
