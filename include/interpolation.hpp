@@ -961,6 +961,12 @@ std::array<double, K> lagrange_weights(
  */
 template <typename T>
 class QuadraticInterpolator : public Interpolator<T> {
+    /** @~english
+     * @brief Base implementation type.
+     * @~french
+     * @brief Type de l'implémentation de base.
+     * @~
+     */
     using Base = Interpolator<T>;
 
     void validate() const {
@@ -2074,7 +2080,19 @@ public:
  */
 template<class T>
 class PiecewiseChebyshevInterpolator {
+    /** @~english
+     * @brief Dynamic double-precision matrix.
+     * @~french
+     * @brief Matrice dynamique en double précision.
+     * @~
+     */
     using Matrix=Eigen::MatrixXd;
+    /** @~english
+     * @brief Dynamic double-precision vector.
+     * @~french
+     * @brief Vecteur dynamique en double précision.
+     * @~
+     */
     using Vec=Eigen::VectorXd;
     struct Segment {
         Matrix coefficients,first,second;
@@ -2394,6 +2412,18 @@ public:
         for(double q:x) out.push_back(eval(q));
         return out;
     }
+    /** @~english
+     * @brief Evaluate a contiguous array of queries in input order.
+     * @param x Input array of at least n queries.
+     * @param n Number of queries.
+     * @param out Writable array of at least n values.
+     * @~french
+     * @brief Évalue un tableau contigu de requêtes dans l'ordre d'entrée.
+     * @param x Tableau d'au moins n requêtes.
+     * @param n Nombre de requêtes.
+     * @param out Tableau accessible en écriture d'au moins n valeurs.
+     * @~
+     */
     void eval_batch(const double* x,int n,T* out) const {
         for(int i=0;i<n;++i) out[i]=eval(x[i]);
     }
@@ -2437,8 +2467,26 @@ template <size_t N>
 class RectilinearGrid {
     static_assert(N > 0, "Grid dimension must be positive");
 public:
+    /** @~english
+     * @brief Coordinate arrays for each axis.
+     * @~french
+     * @brief Tableaux de coordonnées par axe.
+     * @~
+     */
     using Axes = std::array<std::vector<double>, N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point = std::array<double, N>;
+    /** @~english
+     * @brief Multi-index of the representation.
+     * @~french
+     * @brief Multi-indice de la représentation.
+     * @~
+     */
     using Index = std::array<size_t, N>;
     struct Cell {
         Index lower;
@@ -2584,13 +2632,37 @@ class MultilinearInterpolator {
     static_assert(N>0 && N<std::numeric_limits<size_t>::digits,
                   "Multilinear stencil size must fit size_t");
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::RectilinearGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
+    /** @~english
+     * @brief Coordinate arrays for each axis.
+     * @~french
+     * @brief Tableaux de coordonnées par axe.
+     * @~
+     */
     using Axes=typename Grid::Axes;
 private:
     std::shared_ptr<const Grid> grid_;
     std::shared_ptr<const std::vector<T>> values_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Cell descriptor or vertex connectivity.
+     * @~french
+     * @brief Descripteur de cellule ou connectivité des sommets.
+     * @~
+     */
     using Cell=typename Grid::Cell;
 
     // Recursive tensor contraction; no per-query heap allocation for scalar T.
@@ -2728,6 +2800,18 @@ public:
         for(const auto& p:points) out.push_back(eval(p));
         return out;
     }
+    /** @~english
+     * @brief Evaluate a contiguous array of queries in input order.
+     * @param points Input array of at least n queries.
+     * @param n Number of queries.
+     * @param out Writable array of at least n values.
+     * @~french
+     * @brief Évalue un tableau contigu de requêtes dans l'ordre d'entrée.
+     * @param points Tableau d'au moins n requêtes.
+     * @param n Nombre de requêtes.
+     * @param out Tableau accessible en écriture d'au moins n valeurs.
+     * @~
+     */
     void eval_batch(const Point* points,size_t n,T* out) const {
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
@@ -2794,9 +2878,33 @@ class AnisotropicTensorLagrangeInterpolator {
     static constexpr size_t N=sizeof...(Degrees);
     static_assert(N>0,"Tensor dimension must be positive");
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::RectilinearGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
+    /** @~english
+     * @brief Coordinate arrays for each axis.
+     * @~french
+     * @brief Tableaux de coordonnées par axe.
+     * @~
+     */
     using Axes=typename Grid::Axes;
+    /** @~english
+     * @brief Derivative orders by axis.
+     * @~french
+     * @brief Ordres de dérivation par axe.
+     * @~
+     */
     using Orders=std::array<unsigned,N>;
     static constexpr size_t stencil_size() {
         return core::TensorStencilSize<Degrees...>::value;
@@ -2805,8 +2913,26 @@ private:
     std::shared_ptr<const Grid> grid_;
     std::shared_ptr<const std::vector<T>> values_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Cell descriptor or vertex connectivity.
+     * @~french
+     * @brief Descripteur de cellule ou connectivité des sommets.
+     * @~
+     */
     using Cell=typename Grid::Cell;
+    /** @~english
+     * @brief Local basis weights.
+     * @~french
+     * @brief Poids locaux de base.
+     * @~
+     */
     using Weights=std::tuple<std::array<double,Degrees+1>...>;
+    /** @~english
+     * @brief Multi-index of the representation.
+     * @~french
+     * @brief Multi-indice de la représentation.
+     * @~
+     */
     using Index=typename Grid::Index;
 
     template<size_t D,size_t P>
@@ -3038,6 +3164,18 @@ public:
         for(const auto& p:points) out.push_back(eval(p));
         return out;
     }
+    /** @~english
+     * @brief Evaluate a contiguous array of queries in input order.
+     * @param points Input array of at least n queries.
+     * @param n Number of queries.
+     * @param out Writable array of at least n values.
+     * @~french
+     * @brief Évalue un tableau contigu de requêtes dans l'ordre d'entrée.
+     * @param points Tableau d'au moins n requêtes.
+     * @param n Nombre de requêtes.
+     * @param out Tableau accessible en écriture d'au moins n valeurs.
+     * @~
+     */
     void eval_batch(const Point* points,size_t n,T* out) const {
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
@@ -3193,9 +3331,33 @@ class TensorHermiteInterpolator {
     static constexpr size_t K=R+1;
     static_assert(core::checked_power(2*K,N)!=0,"Hermite stencil overflow");
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::RectilinearGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
+    /** @~english
+     * @brief Coordinate arrays for each axis.
+     * @~french
+     * @brief Tableaux de coordonnées par axe.
+     * @~
+     */
     using Axes=typename Grid::Axes;
+    /** @~english
+     * @brief Derivative orders by axis.
+     * @~french
+     * @brief Ordres de dérivation par axe.
+     * @~
+     */
     using Orders=std::array<unsigned,N>;
     static constexpr size_t derivatives_per_node() {return core::checked_power(K,N);}
     static constexpr size_t stencil_size() {return core::checked_power(2*K,N);}
@@ -3203,6 +3365,12 @@ private:
     std::shared_ptr<const Grid> grid_;
     std::shared_ptr<const std::vector<T>> data_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Local basis weights.
+     * @~french
+     * @brief Poids locaux de base.
+     * @~
+     */
     using Weights=std::array<std::array<double,2*K>,N>;
 
     T contract(const Weights& w,size_t d,size_t node,size_t alpha) const {
@@ -3452,6 +3620,18 @@ public:
         for(const auto& p:points) out.push_back(eval(p));
         return out;
     }
+    /** @~english
+     * @brief Evaluate a contiguous array of queries in input order.
+     * @param points Input array of at least n queries.
+     * @param n Number of queries.
+     * @param out Writable array of at least n values.
+     * @~french
+     * @brief Évalue un tableau contigu de requêtes dans l'ordre d'entrée.
+     * @param points Tableau d'au moins n requêtes.
+     * @param n Nombre de requêtes.
+     * @param out Tableau accessible en écriture d'au moins n valeurs.
+     * @~
+     */
     void eval_batch(const Point* points,size_t n,T* out) const {
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
@@ -3514,8 +3694,26 @@ template<size_t N>
 class BarycentricMap {
     static_assert(N>0,"Simplex dimension must be positive");
 public:
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=std::array<double,N>;
+    /** @~english
+     * @brief Simplex vertex coordinates.
+     * @~french
+     * @brief Coordonnées des sommets du simplexe.
+     * @~
+     */
     using Vertices=std::array<Point,N+1>;
+    /** @~english
+     * @brief Barycentric coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées barycentriques.
+     * @~
+     */
     using Coordinates=std::array<double,N+1>;
 private:
     Point origin_;
@@ -3625,8 +3823,26 @@ public:
 template<typename T,size_t N>
 class SimplexInterpolator {
 public:
+    /** @~english
+     * @brief Affine barycentric map type.
+     * @~french
+     * @brief Type de transformation barycentrique affine.
+     * @~
+     */
     using Map=core::BarycentricMap<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Map::Point;
+    /** @~english
+     * @brief Cell descriptor or vertex connectivity.
+     * @~french
+     * @brief Descripteur de cellule ou connectivité des sommets.
+     * @~
+     */
     using Cell=std::array<size_t,N+1>;
 private:
     std::vector<Point> vertices_;
@@ -3634,6 +3850,12 @@ private:
     std::vector<T> values_;
     std::vector<Map> maps_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Barycentric coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées barycentriques.
+     * @~
+     */
     using Coordinates=typename Map::Coordinates;
     struct Location {size_t cell;Coordinates weights;};
     Location locate(const Point& p) const {
@@ -3770,8 +3992,26 @@ public:
 template<typename T,size_t N>
 class RectilinearSimplexInterpolator {
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::RectilinearGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
+    /** @~english
+     * @brief Coordinate arrays for each axis.
+     * @~french
+     * @brief Tableaux de coordonnées par axe.
+     * @~
+     */
     using Axes=typename Grid::Axes;
 private:
     std::shared_ptr<const Grid> grid_;
@@ -3964,7 +4204,19 @@ template<size_t N,unsigned P>
 class SimplexLagrangeBasis {
     static_assert(N>0 && P>0,"Positive dimension and degree required");
 public:
+    /** @~english
+     * @brief Multi-index of the representation.
+     * @~french
+     * @brief Multi-indice de la représentation.
+     * @~
+     */
     using Index=std::array<unsigned,N+1>;
+    /** @~english
+     * @brief Barycentric coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées barycentriques.
+     * @~
+     */
     using Coordinates=std::array<double,N+1>;
 private:
     std::vector<Index> indices_;
@@ -4037,10 +4289,40 @@ public:
 template<typename T,size_t N,unsigned P>
 class SimplexLagrangeInterpolator {
 public:
+    /** @~english
+     * @brief Affine barycentric map type.
+     * @~french
+     * @brief Type de transformation barycentrique affine.
+     * @~
+     */
     using Map=core::BarycentricMap<N>;
+    /** @~english
+     * @brief Polynomial basis type.
+     * @~french
+     * @brief Type de base polynomiale.
+     * @~
+     */
     using Basis=core::SimplexLagrangeBasis<N,P>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Map::Point;
+    /** @~english
+     * @brief Cell descriptor or vertex connectivity.
+     * @~french
+     * @brief Descripteur de cellule ou connectivité des sommets.
+     * @~
+     */
     using Cell=std::array<size_t,N+1>;
+    /** @~english
+     * @brief Connectivity of interpolation nodes.
+     * @~french
+     * @brief Connectivité des nœuds d'interpolation.
+     * @~
+     */
     using NodalCell=std::vector<size_t>;
 private:
     Basis basis_;
@@ -4048,6 +4330,12 @@ private:
     std::vector<NodalCell> nodes_;
     std::vector<T> values_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Barycentric coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées barycentriques.
+     * @~
+     */
     using Coordinates=typename Map::Coordinates;
     struct Location {size_t cell;Coordinates weights;};
     Location locate(const Point& p) const {
@@ -4422,6 +4710,12 @@ public:
  */
 template<typename T>
 class QuadraticSplineInterpolator:public core::SplineSegments<T> {
+    /** @~english
+     * @brief Base implementation type.
+     * @~french
+     * @brief Type de l'implémentation de base.
+     * @~
+     */
     using Base=core::SplineSegments<T>;
 public:
     /**
@@ -4463,6 +4757,12 @@ public:
  */
 template<typename T>
 class CubicSplineInterpolator:public core::SplineSegments<T> {
+    /** @~english
+     * @brief Base implementation type.
+     * @~french
+     * @brief Type de l'implémentation de base.
+     * @~
+     */
     using Base=core::SplineSegments<T>;
     void build(const std::vector<T>& y,SplineBoundary bc,const T& left,const T& right) {
         const size_t n=y.size();
@@ -4720,15 +5020,45 @@ template<typename T,size_t N>
 class TensorBSplineInterpolator {
     static_assert(N>0,"Positive spline dimension required");
 public:
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=std::array<double,N>;
+    /** @~english
+     * @brief Knot vectors by axis.
+     * @~french
+     * @brief Vecteurs de nœuds par axe.
+     * @~
+     */
     using Knots=std::array<std::vector<double>,N>;
+    /** @~english
+     * @brief Polynomial degrees by axis.
+     * @~french
+     * @brief Degrés polynomiaux par axe.
+     * @~
+     */
     using Degrees=std::array<size_t,N>;
+    /** @~english
+     * @brief Derivative orders by axis.
+     * @~french
+     * @brief Ordres de dérivation par axe.
+     * @~
+     */
     using Orders=std::array<unsigned,N>;
 private:
     std::vector<core::BSplineBasis> bases_;
     std::array<size_t,N> strides_{};
     std::vector<T> coeff_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Local basis weights.
+     * @~french
+     * @brief Poids locaux de base.
+     * @~
+     */
     using Weights=std::array<core::BSplineBasis::Weights,N>;
     T contract(const Weights& w,size_t d,size_t offset) const {
         if(d==N) return coeff_[offset];
@@ -5123,6 +5453,12 @@ template<size_t N>
 class ScatteredPointCloud {
     static_assert(N>0,"Positive point dimension required");
 public:
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=std::array<double,N>;
     struct Neighbor {size_t index;double distance;};
 private:
@@ -5226,7 +5562,19 @@ public:
 template<typename T,size_t N>
 class IDWInterpolator {
 public:
+    /** @~english
+     * @brief Scattered point cloud type.
+     * @~french
+     * @brief Type de nuage de points dispersés.
+     * @~
+     */
     using Cloud=core::ScatteredPointCloud<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Cloud::Point;
     /** @~english
      * @brief Algorithm configuration.
@@ -5322,6 +5670,18 @@ public:
         for(const auto& p:points) out.push_back(eval(p));
         return out;
     }
+    /** @~english
+     * @brief Evaluate a contiguous array of queries in input order.
+     * @param points Input array of at least n queries.
+     * @param n Number of queries.
+     * @param out Writable array of at least n values.
+     * @~french
+     * @brief Évalue un tableau contigu de requêtes dans l'ordre d'entrée.
+     * @param points Tableau d'au moins n requêtes.
+     * @param n Nombre de requêtes.
+     * @param out Tableau accessible en écriture d'au moins n valeurs.
+     * @~
+     */
     void eval_batch(const Point* points,size_t n,T* out) const {
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
@@ -5465,8 +5825,26 @@ inline unsigned rbf_min_polynomial_degree(RBFKernel k,unsigned order) {
 template<typename T,size_t N>
 class RBFInterpolator {
 public:
+    /** @~english
+     * @brief Scattered point cloud type.
+     * @~french
+     * @brief Type de nuage de points dispersés.
+     * @~
+     */
     using Cloud=core::ScatteredPointCloud<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Cloud::Point;
+    /** @~english
+     * @brief Monomial exponents by axis.
+     * @~french
+     * @brief Exposants des monômes par axe.
+     * @~
+     */
     using Powers=std::array<unsigned,N>;
     /** @~english
      * @brief Algorithm configuration.
@@ -5706,8 +6084,26 @@ template<size_t N>
 class SparseGrid {
     static_assert(N>0,"Positive sparse grid dimension required");
 public:
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=std::array<double,N>;
+    /** @~english
+     * @brief Hierarchical levels by axis.
+     * @~french
+     * @brief Niveaux hiérarchiques par axe.
+     * @~
+     */
     using Levels=std::array<unsigned,N>;
+    /** @~english
+     * @brief Hierarchical indices by axis.
+     * @~french
+     * @brief Indices hiérarchiques par axe.
+     * @~
+     */
     using Indices=std::array<size_t,N>;
     struct Node {Levels levels;Indices indices;Point point;};
 private:
@@ -5867,7 +6263,19 @@ public:
 template<typename T,size_t N>
 class SparseGridInterpolator {
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::SparseGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
 private:
     std::shared_ptr<const Grid> grid_;
@@ -6026,9 +6434,33 @@ enum class SparseGridStatus {
 template<typename T,size_t N>
 class AdaptiveSparseGridInterpolator {
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::SparseGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
+    /** @~english
+     * @brief Hierarchical levels by axis.
+     * @~french
+     * @brief Niveaux hiérarchiques par axe.
+     * @~
+     */
     using Levels=typename Grid::Levels;
+    /** @~english
+     * @brief Hierarchical grid node type.
+     * @~french
+     * @brief Type de nœud de grille hiérarchique.
+     * @~
+     */
     using Node=typename Grid::Node;
     /** @~english
      * @brief Algorithm configuration.
