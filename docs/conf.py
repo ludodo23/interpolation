@@ -53,3 +53,19 @@ exclude_patterns += ["INTERPOLATORS.md", "INTERPOLATORS.en.md", "INTERPOLATORS.f
 # Keep nitpicky checks for explicit document and API links; exempt only
 # implicit C++ identifier references emitted inside generated signatures.
 nitpick_ignore_regex = [("cpp:identifier", r".*")]
+
+# Breathe appends a build-dependent suffix to some Doxygen refids.
+# Resolve only the known namespace member refid to its stable API anchor.
+from docutils import nodes
+
+def resolve_doxygen_member(app, env, node, contnode):
+    target = node.get("reftarget", "")
+    if node.get("refdomain") != "std" or node.get("reftype") != "ref":
+        return None
+    if not target.startswith("namespaceinterpolation_1aceffacf26abcad483690706f4aace917a"):
+        return None
+    uri = app.builder.get_relative_uri(node["refdoc"], "api_reference")
+    return nodes.reference("", "", contnode, refuri=uri + "#extrapolation-mode")
+
+def setup(app):
+    app.connect("missing-reference", resolve_doxygen_member)
