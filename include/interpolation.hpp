@@ -629,10 +629,22 @@ public:
         return Y;
     }
 
+    /** @~english
+     * @brief Return stored knot coordinates.
+     * @~french
+     * @brief Renvoie : Coordonnées des nœuds stockés.
+     * @~
+     */
     const std::vector<double>& xdata() const {
         return *x_;
     }
 
+    /** @~english
+     * @brief Return stored sample or nodal data in representation order.
+     * @~french
+     * @brief Renvoie : Données échantillonnées ou nodales dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& ydata() const {
         return *y_;
     }
@@ -2304,7 +2316,21 @@ public:
     void eval_batch(const double* x,int n,T* out) const {
         for(int i=0;i<n;++i) out[i]=eval(x[i]);
     }
+    /** @~english
+     * @brief Return stored knot coordinates.
+     * @~french
+     * @brief Renvoie : Coordonnées des nœuds stockés.
+     * @~
+     */
     const std::vector<double>& xdata() const { return knots_; }
+    /** @~english
+     * @brief Return stored coefficients in representation order.
+     * @param i Zero-based segment index.
+     * @~french
+     * @brief Renvoie : Coefficients stockés dans l'ordre de représentation.
+     * @param i Indice du segment, à partir de zéro.
+     * @~
+     */
     const Matrix& coefficients(size_t i) const { return segments_.at(i).coefficients; }
 };
 #endif
@@ -2370,9 +2396,33 @@ public:
             size_*=a.size();
         }
     }
+    /** @~english
+     * @brief Return coordinate vectors of the grid axes.
+     * @~french
+     * @brief Renvoie : Vecteurs de coordonnées des axes de la grille.
+     * @~
+     */
     const Axes& axes() const { return axes_; }
+    /** @~english
+     * @brief Return number of nodes along each axis.
+     * @~french
+     * @brief Renvoie : Nombre de nœuds selon chaque axe.
+     * @~
+     */
     const Index& shape() const { return shape_; }
+    /** @~english
+     * @brief Return flat indexing strides, last axis fastest.
+     * @~french
+     * @brief Renvoie : Pas d'indexation linéaire, dernier axe variant le plus vite.
+     * @~
+     */
     const Index& strides() const { return strides_; }
+    /** @~english
+     * @brief Return number of entries in the represented collection.
+     * @~french
+     * @brief Renvoie : Nombre d'éléments de la collection représentée.
+     * @~
+     */
     size_t size() const { return size_; }
 
     size_t flat_index(const Index& index) const {
@@ -2496,7 +2546,19 @@ public:
                             ExtrapolationMode mode=ExtrapolationMode::None)
         : MultilinearInterpolator(std::make_shared<Grid>(std::move(axes)),
               std::make_shared<std::vector<T>>(std::move(values)),mode) {}
+    /** @~english
+     * @brief Return underlying immutable grid.
+     * @~french
+     * @brief Renvoie : Grille immuable sous-jacente.
+     * @~
+     */
     const Grid& grid() const { return *grid_; }
+    /** @~english
+     * @brief Return stored sample or nodal data in representation order.
+     * @~french
+     * @brief Renvoie : Données échantillonnées ou nodales dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& ydata() const { return *values_; }
     /**
      * @~english
@@ -2745,7 +2807,19 @@ public:
             std::make_shared<Grid>(std::move(axes)),
             std::make_shared<std::vector<T>>(std::move(values)),mode) {}
 
+    /** @~english
+     * @brief Return underlying immutable grid.
+     * @~french
+     * @brief Renvoie : Grille immuable sous-jacente.
+     * @~
+     */
     const Grid& grid() const {return *grid_;}
+    /** @~english
+     * @brief Return stored sample or nodal data in representation order.
+     * @~french
+     * @brief Renvoie : Données échantillonnées ou nodales dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& ydata() const {return *values_;}
 
     /**
@@ -3056,7 +3130,19 @@ public:
         :TensorHermiteInterpolator(std::make_shared<Grid>(std::move(axes)),
             std::make_shared<std::vector<T>>(std::move(data)),mode) {}
 
+    /** @~english
+     * @brief Return underlying immutable grid.
+     * @~french
+     * @brief Renvoie : Grille immuable sous-jacente.
+     * @~
+     */
     const Grid& grid() const {return *grid_;}
+    /** @~english
+     * @brief Return stored sample or nodal data in representation order.
+     * @~french
+     * @brief Renvoie : Données échantillonnées ou nodales dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& ydata() const {return *data_;}
 
     // Estimate all mixed derivatives by successive local Lagrange
@@ -3710,6 +3796,12 @@ private:
 public:
     SimplexLagrangeBasis() {Index a{};enumerate(a,0,P);}
     const std::vector<Index>& indices() const {return indices_;}
+    /** @~english
+     * @brief Return number of entries in the represented collection.
+     * @~french
+     * @brief Renvoie : Nombre d'éléments de la collection représentée.
+     * @~
+     */
     size_t size() const {return indices_.size();}
     // Directional derivative in barycentric coordinates, or value if dl=null.
     double weight(size_t i,const Coordinates& l,const Coordinates* dl=nullptr) const {
@@ -4088,6 +4180,12 @@ public:
      * @~
      */
     T second_derivative(double q) const {return evaluate(q,2);}
+    /** @~english
+     * @brief Return stored knot coordinates.
+     * @~french
+     * @brief Renvoie : Coordonnées des nœuds stockés.
+     * @~
+     */
     const std::vector<double>& xdata() const {return x_;}
     /**
      * @~english
@@ -4309,10 +4407,28 @@ public:
         if(!(lower()<upper()) || !std::isfinite(knots_.back()-knots_.front()))
             INTERP_ERROR("BSpline: invalid domain");
     }
+    /** @~english
+     * @brief Return polynomial degree of the basis.
+     * @~french
+     * @brief Renvoie : Degré polynomial de la base.
+     * @~
+     */
     size_t degree() const {return p_;}
+    /** @~english
+     * @brief Return number of entries in the represented collection.
+     * @~french
+     * @brief Renvoie : Nombre d'éléments de la collection représentée.
+     * @~
+     */
     size_t size() const {return n_;}
     double lower() const {return knots_[p_];}
     double upper() const {return knots_[n_];}
+    /** @~english
+     * @brief Return stored knot vector.
+     * @~french
+     * @brief Renvoie : Vecteur de nœuds stocké.
+     * @~
+     */
     const std::vector<double>& knots() const {return knots_;}
     size_t span(double x) const {
         if(!std::isfinite(x)) INTERP_ERROR("BSpline: nonfinite query");
@@ -4550,6 +4666,12 @@ public:
         if(coeff_.size()!=basis_.size()) INTERP_ERROR("BSpline: coefficient count mismatch");
     }
     const core::BSplineBasis& basis() const {return basis_;}
+    /** @~english
+     * @brief Return stored coefficients in representation order.
+     * @~french
+     * @brief Renvoie : Coefficients stockés dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& coefficients() const {return coeff_;}
     /**
      * @~english
@@ -4789,6 +4911,12 @@ public:
     }
     const std::vector<Point>& points() const {return points_;}
     const Point& scales() const {return scales_;}
+    /** @~english
+     * @brief Return number of entries in the represented collection.
+     * @~french
+     * @brief Renvoie : Nombre d'éléments de la collection représentée.
+     * @~
+     */
     size_t size() const {return points_.size();}
     double distance(const Point& a,const Point& b) const {
         validate(a);validate(b);
@@ -4888,6 +5016,12 @@ public:
         :IDWInterpolator(std::make_shared<Cloud>(std::move(points),scales),
             std::move(values),options) {}
     const Cloud& cloud() const {return *cloud_;}
+    /** @~english
+     * @brief Return stored sample or nodal data in representation order.
+     * @~french
+     * @brief Renvoie : Données échantillonnées ou nodales dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& ydata() const {return values_;}
     /**
      * @~english
@@ -5387,6 +5521,12 @@ public:
             INTERP_ERROR("SparseGrid: duplicate physical nodes");
     }
     const std::vector<Node>& nodes() const {return nodes_;}
+    /** @~english
+     * @brief Return number of entries in the represented collection.
+     * @~french
+     * @brief Renvoie : Nombre d'éléments de la collection représentée.
+     * @~
+     */
     size_t size() const {return nodes_.size();}
     const Point& lower() const {return lower_;}
     const Point& upper() const {return upper_;}
@@ -5503,7 +5643,19 @@ public:
         for(const auto& n:grid->nodes()) values.push_back(f(n.point));
         return SparseGridInterpolator(std::move(grid),values,mode);
     }
+    /** @~english
+     * @brief Return underlying immutable grid.
+     * @~french
+     * @brief Renvoie : Grille immuable sous-jacente.
+     * @~
+     */
     const Grid& grid() const {return *grid_;}
+    /** @~english
+     * @brief Return hierarchical coefficients in node order.
+     * @~french
+     * @brief Renvoie : Coefficients hiérarchiques dans l'ordre des nœuds.
+     * @~
+     */
     const std::vector<T>& surpluses() const {return surplus_;}
     /**
      * @~english
@@ -5853,8 +6005,20 @@ public:
         Options options=Options{}) {
         return from_function(lower,upper,f,[](const T& v){using std::abs;return double(abs(v));},options);
     }
+    /** @~english
+     * @brief Return adaptive construction termination report.
+     * @~french
+     * @brief Renvoie : Rapport d'arrêt de la construction adaptative.
+     * @~
+     */
     const Diagnostics& diagnostics() const {return diagnostics_;}
     const std::vector<Node>& nodes() const {return nodes_;}
+    /** @~english
+     * @brief Return hierarchical coefficients in node order.
+     * @~french
+     * @brief Renvoie : Coefficients hiérarchiques dans l'ordre des nœuds.
+     * @~
+     */
     const std::vector<T>& surpluses() const {return surplus_;}
     /**
      * @~english
