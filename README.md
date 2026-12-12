@@ -15,7 +15,9 @@ See:
 
 # Documentation
 
-Full documentation is available [here](https://ludodo23.github.io/interpolation/)
+Full documentation is available [here](https://ludodo23.github.io/interpolation/).
+
+PDF manuals: [English](https://ludodo23.github.io/interpolation/en/interpolation-en.pdf) · [Français](https://ludodo23.github.io/interpolation/fr/interpolation-fr.pdf).
 
 
 [Mathematical reference and planned interpolator catalogue](docs/INTERPOLATORS.md) — definitions, equations, stencils, regularity, numerical properties and roadmap.
