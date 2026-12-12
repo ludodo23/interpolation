@@ -4318,9 +4318,33 @@ class IDWInterpolator {
 public:
     using Cloud=core::ScatteredPointCloud<N>;
     using Point=typename Cloud::Point;
+    /** @~english
+     * @brief Algorithm configuration.
+     * @~french
+     * @brief Configuration de l'algorithme.
+     * @~
+     */
     struct Options {
+        /** @~english
+         * @brief Positive inverse-distance exponent.
+         * @~french
+         * @brief Exposant positif de pondération inverse des distances.
+         * @~
+         */
         double power=2.;
+        /** @~english
+         * @brief Maximum neighbor count; zero selects all eligible points.
+         * @~french
+         * @brief Nombre maximal de voisins ; zéro sélectionne tous les points admissibles.
+         * @~
+         */
         size_t neighbors=0;
+        /** @~english
+         * @brief Inclusive radius in scaled metric coordinates.
+         * @~french
+         * @brief Rayon inclusif dans la métrique mise à l'échelle.
+         * @~
+         */
         double radius=std::numeric_limits<double>::infinity();
     };
 private:
@@ -4437,11 +4461,47 @@ public:
     using Cloud=core::ScatteredPointCloud<N>;
     using Point=typename Cloud::Point;
     using Powers=std::array<unsigned,N>;
+    /** @~english
+     * @brief Algorithm configuration.
+     * @~french
+     * @brief Configuration de l'algorithme.
+     * @~
+     */
     struct Options {
+        /** @~english
+         * @brief Radial kernel family.
+         * @~french
+         * @brief Famille de noyaux radiaux.
+         * @~
+         */
         RBFKernel kernel=RBFKernel::Gaussian;
+        /** @~english
+         * @brief Positive kernel shape parameter.
+         * @~french
+         * @brief Paramètre de forme positif du noyau.
+         * @~
+         */
         double epsilon=1.;
+        /** @~english
+         * @brief Polyharmonic order, from one to five.
+         * @~french
+         * @brief Ordre polyharmonique, de un à cinq.
+         * @~
+         */
         unsigned polyharmonic_order=3;
+        /** @~english
+         * @brief Polynomial augmentation degree; -1 selects the automatic minimum or none for positive definite kernels.
+         * @~french
+         * @brief Degré d'augmentation polynomiale ; -1 sélectionne le minimum automatique ou aucune augmentation pour les noyaux définis positifs.
+         * @~
+         */
         int polynomial_degree=-1; // automatic minimum, or no polynomial for PD kernels
+        /** @~english
+         * @brief Nonnegative diagonal regularization of the kernel system.
+         * @~french
+         * @brief Régularisation diagonale non négative du système de noyaux.
+         * @~
+         */
         double regularization=0.;
     };
 private:
@@ -4828,16 +4888,76 @@ public:
     using Point=typename Grid::Point;
     using Levels=typename Grid::Levels;
     using Node=typename Grid::Node;
+    /** @~english
+     * @brief Algorithm configuration.
+     * @~french
+     * @brief Configuration de l'algorithme.
+     * @~
+     */
     struct Options {
+        /** @~english
+         * @brief Target frontier indicator, not a rigorous global error bound.
+         * @~french
+         * @brief Indicateur cible du front, et non borne rigoureuse de l'erreur globale.
+         * @~
+         */
         double tolerance=1e-6;
+        /** @~english
+         * @brief Maximum total refinement level.
+         * @~french
+         * @brief Niveau total maximal de raffinement.
+         * @~
+         */
         unsigned max_level=12;
+        /** @~english
+         * @brief Maximum number of function evaluations.
+         * @~french
+         * @brief Nombre maximal d'évaluations de la fonction.
+         * @~
+         */
         size_t max_evaluations=10000;
+        /** @~english
+         * @brief Initial isotropic total level.
+         * @~french
+         * @brief Niveau total isotrope initial.
+         * @~
+         */
         unsigned initial_level=1;
+        /** @~english
+         * @brief Extrapolation policy.
+         * @~french
+         * @brief Politique d'extrapolation.
+         * @~
+         */
         ExtrapolationMode mode=ExtrapolationMode::None;
     };
+    /** @~english
+     * @brief Adaptive refinement termination report.
+     * @~french
+     * @brief Rapport d'arrêt du raffinement adaptatif.
+     * @~
+     */
     struct Diagnostics {
+        /** @~english
+         * @brief Termination reason.
+         * @~french
+         * @brief Motif d'arrêt.
+         * @~
+         */
         SparseGridStatus status=SparseGridStatus::LevelLimit;
+        /** @~english
+         * @brief Number of sampled function values.
+         * @~french
+         * @brief Nombre de valeurs échantillonnées.
+         * @~
+         */
         size_t evaluations=0;
+        /** @~english
+         * @brief Sum of maximum surplus norms of active blocks.
+         * @~french
+         * @brief Somme des normes maximales des surplus des blocs actifs.
+         * @~
+         */
         double frontier_indicator=0;
     };
 private:
