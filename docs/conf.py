@@ -48,3 +48,8 @@ exclude_patterns += ["INTERPOLATORS.md", "INTERPOLATORS.en.md", "INTERPOLATORS.f
                      "api_reference_fr.rst", "getting_started_fr.md",
                      "validation_fr.md", "benchmarks_fr.md", "index_fr.rst",
                      "piecewise_chebyshev.md", "readme.md", "changelog.md", "license.md"]
+
+# External and dependent C++ names are not all part of our API inventory.
+# Keep nitpicky checks for explicit document and API links; exempt only
+# implicit C++ identifier references emitted inside generated signatures.
+nitpick_ignore_regex = [("cpp:identifier", r".*")]
