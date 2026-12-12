@@ -2511,8 +2511,26 @@ public:
     }
 };
 
-template<typename T> using BilinearInterpolator=MultilinearInterpolator<T,2>;
-template<typename T> using TrilinearInterpolator=MultilinearInterpolator<T,3>;
+/** @~english
+ * @brief Two-dimensional multilinear interpolation.
+ * @tparam T Value type.
+ * @~french
+ * @brief Interpolation multilinéaire en dimension deux.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using BilinearInterpolator=MultilinearInterpolator<T,2>;
+/** @~english
+ * @brief Three-dimensional multilinear interpolation.
+ * @tparam T Value type.
+ * @~french
+ * @brief Interpolation multilinéaire en dimension trois.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TrilinearInterpolator=MultilinearInterpolator<T,3>;
 
 
 // ================================
@@ -2788,14 +2806,58 @@ struct UniformTensor<T,P,std::index_sequence<I...>> {
 };
 } // namespace core
 
+/** @~english
+ * @brief Tensor Lagrange interpolation with equal degree on every axis.
+ * @tparam T Value type.
+ * @~french
+ * @brief Interpolation tensorielle de Lagrange de même degré sur chaque axe.
+ * @tparam T Type des valeurs.
+ * @~
+ */
 template<typename T,size_t N,size_t P>
 using TensorLagrangeInterpolator=typename core::UniformTensor<
     T,P,std::make_index_sequence<N>>::type;
 
-template<typename T> using BiquadraticInterpolator=TensorLagrangeInterpolator<T,2,2>;
-template<typename T> using BicubicLagrangeInterpolator=TensorLagrangeInterpolator<T,2,3>;
-template<typename T> using TriquadraticInterpolator=TensorLagrangeInterpolator<T,3,2>;
-template<typename T> using TricubicInterpolator=TensorLagrangeInterpolator<T,3,3>;
+/** @~english
+ * @brief Convenience alias for the Biquadratic specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation Biquadratic.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using BiquadraticInterpolator=TensorLagrangeInterpolator<T,2,2>;
+/** @~english
+ * @brief Convenience alias for the BicubicLagrange specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation BicubicLagrange.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using BicubicLagrangeInterpolator=TensorLagrangeInterpolator<T,2,3>;
+/** @~english
+ * @brief Convenience alias for the Triquadratic specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation Triquadratic.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TriquadraticInterpolator=TensorLagrangeInterpolator<T,3,2>;
+/** @~english
+ * @brief Convenience alias for the Tricubic specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation Tricubic.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TricubicInterpolator=TensorLagrangeInterpolator<T,3,3>;
 
 
 namespace core {
@@ -3111,10 +3173,46 @@ public:
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
-template<typename T> using BicubicHermiteInterpolator=TensorHermiteInterpolator<T,2,1>;
-template<typename T> using TricubicHermiteInterpolator=TensorHermiteInterpolator<T,3,1>;
-template<typename T> using BiquinticHermiteInterpolator=TensorHermiteInterpolator<T,2,2>;
-template<typename T> using TriquinticHermiteInterpolator=TensorHermiteInterpolator<T,3,2>;
+/** @~english
+ * @brief Convenience alias for the BicubicHermite specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation BicubicHermite.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using BicubicHermiteInterpolator=TensorHermiteInterpolator<T,2,1>;
+/** @~english
+ * @brief Convenience alias for the TricubicHermite specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation TricubicHermite.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TricubicHermiteInterpolator=TensorHermiteInterpolator<T,3,1>;
+/** @~english
+ * @brief Convenience alias for the BiquinticHermite specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation BiquinticHermite.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using BiquinticHermiteInterpolator=TensorHermiteInterpolator<T,2,2>;
+/** @~english
+ * @brief Convenience alias for the TriquinticHermite specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation TriquinticHermite.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TriquinticHermiteInterpolator=TensorHermiteInterpolator<T,3,2>;
 
 
 namespace core {
@@ -3491,9 +3589,36 @@ public:
         return out;
     }
 };
-template<typename T> using TetrahedralInterpolator=RectilinearSimplexInterpolator<T,3>;
-template<typename T> using TriangularMeshInterpolator=SimplexInterpolator<T,2>;
-template<typename T> using TetrahedralMeshInterpolator=SimplexInterpolator<T,3>;
+/** @~english
+ * @brief Convenience alias for the Tetrahedral specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation Tetrahedral.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TetrahedralInterpolator=RectilinearSimplexInterpolator<T,3>;
+/** @~english
+ * @brief Convenience alias for the TriangularMesh specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation TriangularMesh.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TriangularMeshInterpolator=SimplexInterpolator<T,2>;
+/** @~english
+ * @brief Convenience alias for the TetrahedralMesh specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation TetrahedralMesh.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TetrahedralMeshInterpolator=SimplexInterpolator<T,3>;
 
 
 namespace core {
@@ -3692,10 +3817,46 @@ public:
         return out;
     }
 };
-template<typename T> using QuadraticTriangleInterpolator=SimplexLagrangeInterpolator<T,2,2>;
-template<typename T> using CubicTriangleInterpolator=SimplexLagrangeInterpolator<T,2,3>;
-template<typename T> using QuadraticTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,2>;
-template<typename T> using CubicTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,3>;
+/** @~english
+ * @brief Convenience alias for the QuadraticTriangle specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation QuadraticTriangle.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using QuadraticTriangleInterpolator=SimplexLagrangeInterpolator<T,2,2>;
+/** @~english
+ * @brief Convenience alias for the CubicTriangle specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation CubicTriangle.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using CubicTriangleInterpolator=SimplexLagrangeInterpolator<T,2,3>;
+/** @~english
+ * @brief Convenience alias for the QuadraticTetrahedral specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation QuadraticTetrahedral.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using QuadraticTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,2>;
+/** @~english
+ * @brief Convenience alias for the CubicTetrahedral specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation CubicTetrahedral.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using CubicTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,3>;
 
 
 /** @~english
@@ -4676,7 +4837,16 @@ public:
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
-template<typename T,size_t N> using ShepardInterpolator=IDWInterpolator<T,N>;
+/** @~english
+ * @brief Alias for inverse-distance weighted interpolation.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias de l'interpolation par pondération inverse des distances.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T,size_t N>
+using ShepardInterpolator=IDWInterpolator<T,N>;
 
 
 /** @~english
