@@ -78,3 +78,9 @@ La publication provient uniquement de main. Les PR valident les liens sans dépl
 
 Interpolation is the pilot. Existing gaps are tracked explicitly; this standard does not imply that legacy documentation already complies. Reuse the validated infrastructure in the remaining six repositories.
 Interpolation est le pilote. Les lacunes existantes restent explicites ; le standard ne signifie pas que la documentation historique est déjà conforme.
+
+## Editorial consistency / Cohérence éditoriale
+
+English is the reference text; French must faithfully translate every section, example, equation, table and illustration. Do not manually number headings. Use Sphinx numbering only if requested. Use `$...$` for inline mathematics and standalone `$$` delimiter lines for display mathematics. Inspect the rendered equations in both languages; successful Sphinx compilation alone is insufficient.
+
+L’anglais est le texte de référence ; le français doit traduire fidèlement chaque section, exemple, équation, tableau et illustration. Ne pas numéroter manuellement les titres. Utiliser la numérotation Sphinx uniquement sur demande. Utiliser `$...$` pour les mathématiques en ligne et des délimiteurs `$$` sur des lignes séparées pour les équations centrées. Vérifier visuellement les équations dans les deux langues ; une compilation Sphinx réussie ne suffit pas.
