@@ -9,6 +9,8 @@ import tempfile
 root = pathlib.Path(__file__).resolve().parent.parent
 docs = root / "docs"
 output = docs / "_build" / "html"
+if output.exists():
+    shutil.rmtree(output)
 output.mkdir(parents=True, exist_ok=True)
 failures = []
 for lang in ("en", "fr"):
@@ -51,4 +53,7 @@ for lang in ("en", "fr"):
             raise RuntimeError(f"Missing language switch: {lang}")
 if failures:
     raise SystemExit("Sphinx failed for: " + ", ".join(failures))
-(output / "index.html").write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=en/"><title>Interpolation</title><a href="en/">English</a> | <a href="fr/">Français</a></html>', encoding="utf-8")
+(output / "index.html").write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=en/index.html"><title>Interpolation</title><a href="en/index.html">English</a> | <a href="fr/index.html">Français</a></html>', encoding="utf-8")
+
+(output / ".nojekyll").touch()
+(output / "build-revision.txt").write_text(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True), encoding="utf-8")
