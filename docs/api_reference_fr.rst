@@ -242,8 +242,8 @@ Méthodes principales : ``interpolation::TensorHermiteInterpolator::eval``
 
 .. _api-fr-family-simplex:
 
-3. Simplex interpolation
-~~~~~~~~~~~~~~~~~~~~~~~~
+Simplex interpolation
+~~~~~~~~~~~~~~~~~~~~~
 
 ``interpolation::SimplexInterpolator``, ``interpolation::RectilinearSimplexInterpolator``, ``interpolation::SimplexLagrangeInterpolator``
 
@@ -347,8 +347,8 @@ Méthodes principales : ``interpolation::RBFInterpolator::eval``
 
 .. _api-fr-family-sparse-grid:
 
-6. Sparse grids
-~~~~~~~~~~~~~~~
+Sparse grids
+~~~~~~~~~~~~
 
 ``interpolation::SparseGridInterpolator``
 
