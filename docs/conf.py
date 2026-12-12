@@ -23,7 +23,7 @@ myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
 
 # -- Breathe ------------------------------------------------------------------
-breathe_projects        = {"interpolation": "../doxygen/xml"}
+breathe_projects        = {"interpolation": "../doxygen/xml", "interpolation_fr": "../doxygen-fr/xml"}
 breathe_default_project = "interpolation"
 
 # -- HTML output --------------------------------------------------------------
