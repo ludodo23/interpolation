@@ -20,7 +20,7 @@ Then include it in your project:
 #include "interpolation/include/interpolation.hpp"
 ```
 
-> Requires **C++17** or later.
+> Requires **C++14** or later.
 
 ---
 
@@ -132,7 +132,7 @@ Vec3 val = spline.eval(0.5);
 ## Check the Version
 
 ```cpp
-std::cout << interpolation::version(); // "0.2.0"
+std::cout << interpolation::version(); // library version
 ```
 
 ---

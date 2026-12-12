@@ -44,7 +44,7 @@ Soient des abscisses strictement croissantes x_i, les valeurs y_i, h=x_(i+1)-x_i
 (course-fr-linear)=
 ### Linéaire
 
-{ref}`English version <course-en-linear>` · {ref}`API C++ <api-family-linear>`
+{ref}`English version <course-en-linear>` · {ref}`API C++ <api-fr-family-linear>`
 
 $$P=(1-t)y_i+ty_{i+1}.$$
 
@@ -53,7 +53,7 @@ Deux valeurs suffisent. La pente est (y_(i+1)-y_i)/h, la dérivée seconde est n
 (course-fr-quadratic)=
 ### Quadratique de Lagrange
 
-{ref}`English version <course-en-quadratic>` · {ref}`API C++ <api-family-quadratic>`
+{ref}`English version <course-en-quadratic>` · {ref}`API C++ <api-fr-family-quadratic>`
 
 $$P_2(x)=\sum_{j=0}^2 y_j L_j(x),\quad L_j(x)=\prod_{k\ne j}\frac{x-x_k}{x_j-x_k}.$$
 
@@ -62,7 +62,7 @@ Chaque base vaut un à son nœud et zéro aux autres. QuadraticInterpolator<T> u
 (course-fr-cubic-hermite)=
 ### Hermite cubique
 
-{ref}`English version <course-en-cubic-hermite>` · {ref}`API C++ <api-family-cubic-hermite>`
+{ref}`English version <course-en-cubic-hermite>` · {ref}`API C++ <api-fr-family-cubic-hermite>`
 
 $$P(t)=(2t^3-3t^2+1)y_i+(t^3-2t^2+t)hm_i+(-2t^3+3t^2)y_{i+1}+(t^3-t^2)hm_{i+1}.$$
 
@@ -71,21 +71,21 @@ Les quatre contraintes sont deux valeurs et deux pentes physiques. Les facteurs 
 (course-fr-catmull-rom)=
 ### Catmull–Rom
 
-{ref}`English version <course-en-catmull-rom>` · {ref}`API C++ <api-family-catmull-rom>`
+{ref}`English version <course-en-catmull-rom>` · {ref}`API C++ <api-fr-family-catmull-rom>`
 
 CatmullRomInterpolator<T> estime les pentes à partir des valeurs voisines avant d'appliquer Hermite cubique. Sur grille uniforme, la pente intérieure classique est (y_(i+1)-y_(i-1))/(2h). Les règles non uniformes et d'extrémité dépendent de l'implémentation. Quatre échantillons typiques, continuité C1 avec pentes partagées, pas de reproduction cubique générale.
 
 (course-fr-quintic-hermite)=
 ### Hermite quintique
 
-{ref}`English version <course-en-quintic-hermite>` · {ref}`API C++ <api-family-quintic-hermite>`
+{ref}`English version <course-en-quintic-hermite>` · {ref}`API C++ <api-fr-family-quintic-hermite>`
 
 QuinticHermiteInterpolator<T> impose valeur, pente et courbure aux deux extrémités. Pour P(t)=sum a_k t^k, a_0=y_i, a_1=hm_i, a_2=h²s_i/2; les trois coefficients restants satisfont les contraintes à t=1. Les six degrés de liberté donnent une reproduction quintique avec dérivées exactes et C2 avec données partagées. Application : position, vitesse, accélération d'une trajectoire.
 
 (course-fr-chebyshev)=
 ### Chebyshev par morceaux
 
-{ref}`English version <course-en-chebyshev>` · {ref}`API C++ <api-family-chebyshev>`
+{ref}`English version <course-en-chebyshev>` · {ref}`API C++ <api-fr-family-chebyshev>`
 
 $$P(x)=\sum_{k=0}^p c_k T_k(u),\quad u=2(x-a)/(b-a)-1.$$
 
@@ -100,7 +100,7 @@ core::RectilinearGrid<N> possède les axes, dimensions et strides. Les axes sont
 (course-fr-multilinear)=
 ### Multilinéaire
 
-{ref}`English version <course-en-multilinear>` · {ref}`API C++ <api-family-multilinear>`
+{ref}`English version <course-en-multilinear>` · {ref}`API C++ <api-fr-family-multilinear>`
 
 $$P(\mathbf x)=\sum_{\epsilon\in\{0,1\}^N} f_\epsilon\prod_d t_d^{\epsilon_d}(1-t_d)^{1-\epsilon_d}.$$
 
@@ -109,7 +109,7 @@ MultilinearInterpolator<T,N>, BilinearInterpolator<T>, TrilinearInterpolator<T> 
 (course-fr-tensor-lagrange)=
 ### Lagrange tensoriel
 
-{ref}`English version <course-en-tensor-lagrange>` · {ref}`API C++ <api-family-tensor-lagrange>`
+{ref}`English version <course-en-tensor-lagrange>` · {ref}`API C++ <api-fr-family-tensor-lagrange>`
 
 $$P(\mathbf x)=\sum_{j_1,\ldots,j_N}f_{j_1,\ldots,j_N}\prod_d L_{d,j_d}(x_d).$$
 
@@ -128,14 +128,14 @@ Reproduction exacte du degré par axe, C0 pour traces compatibles, pas de C1 gé
 (course-fr-tensor-hermite)=
 ### Hermite tensoriel
 
-{ref}`English version <course-en-tensor-hermite>` · {ref}`API C++ <api-family-tensor-hermite>`
+{ref}`English version <course-en-tensor-hermite>` · {ref}`API C++ <api-fr-family-tensor-hermite>`
 
 TensorHermiteInterpolator<T,N,R> utilise R=1 pour cubique, R=2 pour quintique. Les données par nœud sont les dérivées multi-indices de 0 à R par axe, dernier axe rapide. En bicubique : f, fy, fx, fxy. Chaque dérivée physique est multipliée par le produit des h_d élevés à son ordre. Les 4^N ou 6^N degrés de liberté donnent C1 ou C2 avec données partagées cohérentes. from_values estime les dérivées par Lagrange local sur 3 ou 5 nœuds par axe, puis compose les dérivations pour les termes mixtes. Cela ne garantit pas la reproduction exacte de tous les polynômes cubiques ou quintiques. Les alias BicubicHermiteInterpolator, TricubicHermiteInterpolator, BiquinticHermiteInterpolator, TriquinticHermiteInterpolator sont disponibles.
 
 (course-fr-simplex)=
 ## 3. Simplexes
 
-{ref}`English version <course-en-simplex>` · {ref}`API C++ <api-family-simplex>`
+{ref}`English version <course-en-simplex>` · {ref}`API C++ <api-fr-family-simplex>`
 
 ![Nœuds triangulaires et tétraédriques](figures/simplex-stencils.svg)
 
@@ -166,7 +166,7 @@ Alias QuadraticTriangleInterpolator, CubicTriangleInterpolator, QuadraticTetrahe
 (course-fr-splines)=
 ### Splines quadratiques et cubiques
 
-{ref}`English version <course-en-splines>` · {ref}`API C++ <api-family-splines>`
+{ref}`English version <course-en-splines>` · {ref}`API C++ <api-fr-family-splines>`
 
 Une spline est un polynôme par morceaux soumis à des contraintes de raccordement. QuadraticSplineInterpolator<T> impose une pente initiale, propage la pente de cellule en cellule et assure C1. CubicSplineInterpolator<T> assure C2. Soit M_i=S''(x_i), delta_i=(y_(i+1)-y_i)/h_i. La continuité de S' impose :
 
@@ -177,7 +177,7 @@ Deux conditions de bord ferment le système : Natural (courbure nulle), Clamped 
 (course-fr-bsplines)=
 ### B-splines
 
-{ref}`English version <course-en-bsplines>` · {ref}`API C++ <api-family-bsplines>`
+{ref}`English version <course-en-bsplines>` · {ref}`API C++ <api-fr-family-bsplines>`
 
 Pour un vecteur de nœuds non décroissant U, la base de degré zéro est l'indicatrice de [U_i,U_(i+1)). La récurrence de Cox-de Boor est :
 
@@ -196,7 +196,7 @@ core::ScatteredPointCloud<N> possède les coordonnées finies distinctes et les 
 (course-fr-idw)=
 ### Shepard / IDW
 
-{ref}`English version <course-en-idw>` · {ref}`API C++ <api-family-idw>`
+{ref}`English version <course-en-idw>` · {ref}`API C++ <api-fr-family-idw>`
 
 $$P(x)=\frac{\sum_i w_i y_i}{\sum_i w_i},\quad w_i=(d_{min}/d_i)^q.$$
 
@@ -205,7 +205,7 @@ IDWInterpolator<T,N> (alias ShepardInterpolator) retourne directement la valeur 
 (course-fr-rbf)=
 ### RBF
 
-{ref}`English version <course-en-rbf>` · {ref}`API C++ <api-family-rbf>`
+{ref}`English version <course-en-rbf>` · {ref}`API C++ <api-fr-family-rbf>`
 
 $$P(x)=\sum_i w_i\phi(\|x-x_i\|)+q(x).$$
 
@@ -218,7 +218,7 @@ Les contraintes P^T w=0 et l'augmentation polynomiale (degré total jusqu'à 2) 
 (course-fr-sparse-grid)=
 ## 6. Grilles creuses
 
-{ref}`English version <course-en-sparse-grid>` · {ref}`API C++ <api-family-sparse-grid>`
+{ref}`English version <course-en-sparse-grid>` · {ref}`API C++ <api-fr-family-sparse-grid>`
 
 Les grilles tensorielles souffrent de la malédiction de la dimension. Pour des opérateurs 1D emboîtés U_l, les différences hiérarchiques Delta_l=U_l-U_(l-1), avec U_(-1)=0, permettent de construire :
 
@@ -229,7 +229,7 @@ core::SparseGrid<N> utilise les extrémités au niveau zéro, puis les multiples
 (course-fr-adaptive-grid)=
 ### Raffinement adaptatif
 
-{ref}`English version <course-en-adaptive-grid>` · {ref}`API C++ <api-family-adaptive-grid>`
+{ref}`English version <course-en-adaptive-grid>` · {ref}`API C++ <api-fr-family-adaptive-grid>`
 
 AdaptiveSparseGridInterpolator<T,N> initialise une grille isotrope (initial_level=1), puis sélectionne le bloc actif de plus grand surplus maximal. Un enfant est admissible lorsque tous ses prédécesseurs immédiats sont développés. Les blocs actifs contribuent déjà à l'interpolant. Options : tolerance, max_level (somme des niveaux), max_evaluations, initial_level et mode. Une norme personnalisée permet les valeurs vectorielles. diagnostics fournit evaluations, frontier_indicator et status : ToleranceReached, EvaluationBudget ou LevelLimit. La somme des indicateurs de frontière est heuristique : une fonction nulle aux points initiaux peut être grande ailleurs. Le raffinement est dimensionnel, pas spatial local. Le budget insuffisant pour l'initialisation provoque une erreur. Les transformations hiérarchiques rapides restent à développer.
 

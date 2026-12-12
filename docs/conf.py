@@ -23,7 +23,7 @@ myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
 
 # -- Breathe ------------------------------------------------------------------
-breathe_projects        = {"interpolation": "../doxygen/xml"}
+breathe_projects        = {"interpolation": "../doxygen/xml", "interpolation_fr": "../doxygen-fr/xml"}
 breathe_default_project = "interpolation"
 
 # -- HTML output --------------------------------------------------------------
@@ -38,3 +38,13 @@ html_theme_options = {
 
 # -- General ------------------------------------------------------------------
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+
+# Build each locale independently; common source names preserve page URLs.
+language = os.environ.get("DOC_LANGUAGE", "en")
+breathe_default_project = "interpolation_fr" if language == "fr" else "interpolation"
+html_static_path = ["_static"]
+html_js_files = ["language-switch.js"]
+exclude_patterns += ["INTERPOLATORS.md", "INTERPOLATORS.en.md", "INTERPOLATORS.fr.md",
+                     "api_reference_fr.rst", "getting_started_fr.md",
+                     "validation_fr.md", "benchmarks_fr.md", "index_fr.rst",
+                     "piecewise_chebyshev.md", "readme.md", "changelog.md", "license.md"]

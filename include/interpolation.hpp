@@ -56,6 +56,15 @@ namespace interpolation {
 /**
  * @brief Version string.
  */
+/**
+ * @~english
+ * @brief Return the library version string.
+ * @return Static version string.
+ * @~french
+ * @brief Renvoie la chaîne de version de la bibliothèque.
+ * @return Chaîne de version statique.
+ * @~
+ */
 inline const char* version() {
     return INTERPOLATION_VERSION;
 }
@@ -71,6 +80,21 @@ inline const char* version() {
  *   T * double
  *   T + T
  */
+/**
+ * @~english
+ * @brief Compute the affine combination (1-t)a+tb.
+ * @param a First value.
+ * @param b Second value.
+ * @param t Dimensionless interpolation parameter; not clamped.
+ * @return Affine combination.
+ * @~french
+ * @brief Calcule la combinaison affine (1-t)a+tb.
+ * @param a Première valeur.
+ * @param b Seconde valeur.
+ * @param t Paramètre sans dimension ; non borné.
+ * @return Combinaison affine.
+ * @~
+ */
 template <typename T>
 constexpr T lerp(const T& a, const T& b, double t) {
     return a * (1.0 - t) + b * t;
@@ -81,6 +105,21 @@ constexpr T lerp(const T& a, const T& b, double t) {
  *
  * Requires:
  *   T supports operator<.
+ */
+/**
+ * @~english
+ * @brief Restrict an ordered value to a closed interval.
+ * @param v Value to restrict.
+ * @param lo Lower bound.
+ * @param hi Upper bound, not less than lo.
+ * @return Reference to v, lo or hi; their lifetimes must cover its use.
+ * @~french
+ * @brief Restreint une valeur ordonnée à un intervalle fermé.
+ * @param v Valeur à borner.
+ * @param lo Borne inférieure.
+ * @param hi Borne supérieure, au moins égale à lo.
+ * @return Référence à v, lo ou hi ; leur durée de vie doit couvrir son utilisation.
+ * @~
  */
 template <typename T>
 constexpr const T& clamp(
@@ -99,10 +138,40 @@ constexpr const T& clamp(
  * - Polynomial : polynomial extrapolation (cubic/quintic/Hermite), matching scipy default.
  * - Throw : reject queries outside the closed knot range.
  */
+/** @~english
+ * @brief Policy for queries outside the interpolation domain.
+ * @~french
+ * @brief Politique des requêtes hors du domaine.
+ * @~
+ */
 enum class ExtrapolationMode {
+    /** @~english
+     * @brief Constant extension where supported.
+     * @~french
+     * @brief Prolongement constant lorsqu'il est pris en charge.
+     * @~
+     */
     None,
+    /** @~english
+     * @brief Linear continuation where supported.
+     * @~french
+     * @brief Prolongement linéaire lorsqu'il est pris en charge.
+     * @~
+     */
     Linear,
+    /** @~english
+     * @brief Continuation of the boundary polynomial or basis.
+     * @~french
+     * @brief Prolongement du polynôme ou de la base de bord.
+     * @~
+     */
     Polynomial,
+    /** @~english
+     * @brief Reject out-of-domain queries.
+     * @~french
+     * @brief Rejette les requêtes hors domaine.
+     * @~
+     */
     Throw
 };
 
@@ -119,8 +188,24 @@ enum class ExtrapolationMode {
  *
  * Boundary values are clamped to the first/last interval.
  */
+/**
+ * @~english
+ * @brief Abstract interval search over shared finite strictly increasing knots. Queries outside the domain select a boundary interval.
+ * @~french
+ * @brief Recherche abstraite d'intervalles sur des nœuds partagés, finis et strictement croissants. Les requêtes hors domaine sélectionnent un intervalle extrême.
+ * @~
+ */
 class IntervalSearch {
 public:
+    /**
+     * @~english
+     * @brief Construct a IntervalSearch instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @~french
+     * @brief Construit une instance de IntervalSearch.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @~
+     */
     explicit IntervalSearch(
         std::shared_ptr<const std::vector<double>> x
     )
@@ -154,6 +239,19 @@ public:
     IntervalSearch() = delete;
     virtual ~IntervalSearch() = default;
 
+    /**
+     * @~english
+     * @brief Find a boundary or interior interval for a finite query.
+     * @param X Physical query coordinate.
+     * @return Zero-based interval index between 0 and knot count minus two.
+     * @note Nonfinite queries are rejected.
+     * @~french
+     * @brief Trouve un intervalle intérieur ou extrême pour une requête finie.
+     * @param X Abscisse physique.
+     * @return Indice entre zéro et le nombre de nœuds moins deux.
+     * @note Les requêtes non finies sont rejetées.
+     * @~
+     */
     int find(double X) const {
         if (!std::isfinite(X)) {
             INTERP_ERROR("IntervalSearch: query must be finite");
@@ -169,10 +267,28 @@ public:
         return find_impl(X);
     }
 
+    /**
+     * @~english
+     * @brief Access the shared knot coordinates.
+     * @return Borrowed reference to the knot vector.
+     * @~french
+     * @brief Accède aux coordonnées des nœuds partagés.
+     * @return Référence empruntée au vecteur de nœuds.
+     * @~
+     */
     const std::vector<double>& x() const {
         return *x_;
     }
 
+    /**
+     * @~english
+     * @brief Share ownership of the immutable knot vector.
+     * @return Shared pointer retaining the knot vector.
+     * @~french
+     * @brief Partage la propriété du vecteur de nœuds immuable.
+     * @return Pointeur partagé conservant le vecteur de nœuds.
+     * @~
+     */
     std::shared_ptr<const std::vector<double>> xpointer() const {
         return x_;
     }
@@ -186,6 +302,17 @@ protected:
         return static_cast<int>(x_->size()) - 2;
     }
 
+    /**
+     * @~english
+     * @brief Locate an interior query using the concrete strategy.
+     * @param X Finite coordinate strictly inside the knot range.
+     * @return Interval index.
+     * @~french
+     * @brief Localise une requête intérieure selon la stratégie concrète.
+     * @param X Abscisse finie strictement intérieure au domaine.
+     * @return Indice de l'intervalle.
+     * @~
+     */
     virtual int find_impl(double X) const = 0;
 
     std::shared_ptr<const std::vector<double>> x_;
@@ -194,8 +321,24 @@ protected:
 /**
  * @brief Binary search.
  */
+/**
+ * @~english
+ * @brief Binary interval search in logarithmic time, selecting the right interval at interior knots.
+ * @~french
+ * @brief Recherche dichotomique en temps logarithmique, sélectionnant l'intervalle droit aux nœuds intérieurs.
+ * @~
+ */
 class BinarySearchInterval : public IntervalSearch {
 public:
+    /**
+     * @~english
+     * @brief Construct a BinarySearchInterval instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @~french
+     * @brief Construit une instance de BinarySearchInterval.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @~
+     */
     explicit BinarySearchInterval(
         std::shared_ptr<const std::vector<double>> x
     )
@@ -218,13 +361,38 @@ protected:
  *
  * Keeps the last interval index and walks forward/backward from it.
  */
+/**
+ * @~english
+ * @brief Search from an atomic cached index; worst-case linear time, efficient for nearby queries. Concurrent reads require immutable knots and no concurrent assignment.
+ * @~french
+ * @brief Recherche depuis un indice atomique mémorisé ; temps linéaire au pire, efficace pour les requêtes proches. Les lectures concurrentes exigent des nœuds immuables et aucune affectation concurrente.
+ * @~
+ */
 class LinearCachedIntervalSearch : public IntervalSearch {
 public:
+    /**
+     * @~english
+     * @brief Construct a LinearCachedIntervalSearch instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @~french
+     * @brief Construit une instance de LinearCachedIntervalSearch.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @~
+     */
     explicit LinearCachedIntervalSearch(
         std::shared_ptr<const std::vector<double>> x
     )
         : IntervalSearch(std::move(x)) {}
 
+    /**
+     * @~english
+     * @brief Construct a LinearCachedIntervalSearch instance.
+     * @param other Search strategy to copy; cache is reset.
+     * @~french
+     * @brief Construit une instance de LinearCachedIntervalSearch.
+     * @param other Stratégie de recherche à copier ; cache réinitialisé.
+     * @~
+     */
     LinearCachedIntervalSearch(const LinearCachedIntervalSearch& other)
         : IntervalSearch(other), last_(0) {}
     LinearCachedIntervalSearch& operator=(const LinearCachedIntervalSearch& other) {
@@ -280,8 +448,24 @@ private:
  *
  * Assumes constant spacing.
  */
+/**
+ * @~english
+ * @brief Constant-time arithmetic interval search on uniformly spaced knots; spacing is checked at construction.
+ * @~french
+ * @brief Recherche arithmétique en temps constant sur des nœuds uniformément espacés ; le pas est vérifié à la construction.
+ * @~
+ */
 class UniformGridIntervalSearch : public IntervalSearch {
 public:
+    /**
+     * @~english
+     * @brief Construct a UniformGridIntervalSearch instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @~french
+     * @brief Construit une instance de UniformGridIntervalSearch.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @~
+     */
     explicit UniformGridIntervalSearch(
         std::shared_ptr<const std::vector<double>> x
     )
@@ -370,6 +554,19 @@ public:
         return extrapolate ? ExtrapolationMode::Polynomial : ExtrapolationMode::None;
     }
 
+    /**
+     * @~english
+     * @brief Construct a Interpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate_mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de Interpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate_mode Politique d'extrapolation.
+     * @~
+     */
     Interpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -401,6 +598,19 @@ public:
             std::make_shared<LinearCachedIntervalSearch>(x_);
     }
 
+    /**
+     * @~english
+     * @brief Construct a Interpolator instance.
+     * @param y Sample values in knot order.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate_mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de Interpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate_mode Politique d'extrapolation.
+     * @~
+     */
     Interpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> s,
@@ -439,6 +649,17 @@ public:
      *
      * In ExtrapolationMode::Throw, reject queries outside the knot range.
      */
+    /**
+     * @~english
+     * @brief Select the interval and enforce strict extrapolation when requested.
+     * @param X Query coordinate.
+     * @return Interval index.
+     * @~french
+     * @brief Sélectionne l'intervalle et applique le contrôle strict hors domaine si demandé.
+     * @param X Abscisse d'évaluation.
+     * @return Indice de l'intervalle.
+     * @~
+     */
     virtual int search(double X) const {
         if (extrapolate_mode_ == ExtrapolationMode::Throw
             && !(X >= x_->front() && X <= x_->back())) {
@@ -448,7 +669,15 @@ public:
     }
 
     /**
-     * @brief Evaluate at a single X.
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
      */
     virtual T eval(double X) const = 0;
 
@@ -481,10 +710,22 @@ public:
         return Y;
     }
 
+    /** @~english
+     * @brief Return stored knot coordinates.
+     * @~french
+     * @brief Renvoie : Coordonnées des nœuds stockés.
+     * @~
+     */
     const std::vector<double>& xdata() const {
         return *x_;
     }
 
+    /** @~english
+     * @brief Return stored sample or nodal data in representation order.
+     * @~french
+     * @brief Renvoie : Données échantillonnées ou nodales dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& ydata() const {
         return *y_;
     }
@@ -497,6 +738,14 @@ public:
 /**
  * @brief Piecewise linear interpolator.
  */
+/** @~english
+ * @brief Piecewise affine interpolation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @~french
+ * @brief Interpolation affine par morceaux.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @~
+ */
 template <typename T>
 class LinearInterpolator : public Interpolator<T> {
     using Interpolator<T>::x_;
@@ -505,6 +754,19 @@ class LinearInterpolator : public Interpolator<T> {
 
 
 public:
+    /**
+     * @~english
+     * @brief Construct a LinearInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de LinearInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     LinearInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -516,6 +778,19 @@ public:
             extrapolate
         ) {}
 
+    /**
+     * @~english
+     * @brief Construct a LinearInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de LinearInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     LinearInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> s,
@@ -528,6 +803,19 @@ public:
         ) {}
 
     // Compatibility overloads with bool (true -> Polynomial, false -> None)
+    /**
+     * @~english
+     * @brief Construct a LinearInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de LinearInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     LinearInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -539,6 +827,19 @@ public:
             Interpolator<T>::from_bool(extrapolate)
         ) {}
 
+    /**
+     * @~english
+     * @brief Construct a LinearInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de LinearInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     LinearInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> s,
@@ -550,6 +851,17 @@ public:
             Interpolator<T>::from_bool(extrapolate)
         ) {}
 
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double X) const override {
         const int i = this->search(X);
 
@@ -579,6 +891,21 @@ namespace core {
 /** Lagrange basis weights and physical derivatives on a local stencil.
  * Nodes must be distinct and increasing. Derivative order: 0, 1 or 2.
  * Normalize by the stencil width before forming products.
+ */
+/**
+ * @~english
+ * @brief Compute local Lagrange basis weights in O(K²), normalized by stencil width.
+ * @param nodes Finite strictly increasing stencil nodes.
+ * @param x Finite physical query coordinate.
+ * @param order Derivative order 0, 1 or 2.
+ * @return Weights for the requested physical derivative.
+ * @~french
+ * @brief Calcule les poids de Lagrange locaux en O(K²), après normalisation par la largeur du stencil.
+ * @param nodes Nœuds finis strictement croissants.
+ * @param x Abscisse physique finie.
+ * @param order Ordre de dérivation 0, 1 ou 2.
+ * @return Poids de la dérivée physique demandée.
+ * @~
  */
 template <size_t K>
 std::array<double, K> lagrange_weights(
@@ -624,8 +951,22 @@ std::array<double, K> lagrange_weights(
  * Interval i uses nodes max(0,i-1)..max(0,i-1)+2.
  * Interior knots select the right interval; derivatives may jump there.
  */
+/** @~english
+ * @brief Local quadratic Lagrange interpolation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @~french
+ * @brief Interpolation quadratique locale de Lagrange.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @~
+ */
 template <typename T>
 class QuadraticInterpolator : public Interpolator<T> {
+    /** @~english
+     * @brief Base implementation type.
+     * @~french
+     * @brief Type de l'implémentation de base.
+     * @~
+     */
     using Base = Interpolator<T>;
 
     void validate() const {
@@ -667,30 +1008,115 @@ class QuadraticInterpolator : public Interpolator<T> {
     }
 
 public:
+    /**
+     * @~english
+     * @brief Construct a QuadraticInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de QuadraticInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     QuadraticInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
         ExtrapolationMode mode = ExtrapolationMode::None
     ) : Base(std::move(x),std::move(y),mode) { validate(); }
 
+    /**
+     * @~english
+     * @brief Construct a QuadraticInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param search Shared interval search defining the knot grid.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de QuadraticInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param search Recherche d'intervalle partagée définissant la grille.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     QuadraticInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> search,
         ExtrapolationMode mode = ExtrapolationMode::None
     ) : Base(std::move(y),std::move(search),mode) { validate(); }
 
+    /**
+     * @~english
+     * @brief Construct a QuadraticInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de QuadraticInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     QuadraticInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y, bool extrapolate
     ) : QuadraticInterpolator(std::move(x),std::move(y),Base::from_bool(extrapolate)) {}
 
+    /**
+     * @~english
+     * @brief Construct a QuadraticInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param search Shared interval search defining the knot grid.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de QuadraticInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param search Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     QuadraticInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> search, bool extrapolate
     ) : QuadraticInterpolator(std::move(y),std::move(search),Base::from_bool(extrapolate)) {}
 
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param x Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double x) const override { return evaluate(x,0); }
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(double x) const { return evaluate(x,1); }
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(double x) const { return evaluate(x,2); }
 };
 
@@ -716,6 +1142,14 @@ public:
  *
  *     T * double
  *     T + T
+ */
+/** @~english
+ * @brief Piecewise cubic interpolation matching values and first derivatives.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @~french
+ * @brief Interpolation cubique par morceaux raccordant valeurs et dérivées premières.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @~
  */
 template <typename T>
 class CubicHermiteInterpolator : public Interpolator<T> {
@@ -746,6 +1180,21 @@ protected:
     }
 
 public:
+    /**
+     * @~english
+     * @brief Construct a CubicHermiteInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CubicHermiteInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     CubicHermiteInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -761,6 +1210,21 @@ public:
         check();
     }
 
+    /**
+     * @~english
+     * @brief Construct a CubicHermiteInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CubicHermiteInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     CubicHermiteInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<const std::vector<T>> dy_dx,
@@ -777,6 +1241,21 @@ public:
     }
 
     // Compatibility overloads with bool (true -> Polynomial, false -> None)
+    /**
+     * @~english
+     * @brief Construct a CubicHermiteInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de CubicHermiteInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     CubicHermiteInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -790,6 +1269,21 @@ public:
             Interpolator<T>::from_bool(extrapolate)
         ) {}
 
+    /**
+     * @~english
+     * @brief Construct a CubicHermiteInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de CubicHermiteInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     CubicHermiteInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<const std::vector<T>> dy_dx,
@@ -818,7 +1312,15 @@ public:
     }
 
     /**
-     * @brief Evaluate y(X).
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
      */
     T eval(double X) const override {
         int i;
@@ -850,9 +1352,15 @@ public:
     }
 
     /**
-     * @brief Evaluate dy/dx.
-     *
-     * At a domain endpoint, return the derivative from the interior segment.
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param X Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
      */
     T derivative(double X) const {
         if (this->has_constant_extension_at(X)) {
@@ -887,9 +1395,15 @@ public:
     }
 
     /**
-     * @brief Evaluate d²y/dx².
-     *
-     * At a domain endpoint, return the second derivative from the interior segment.
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param X Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
      */
     T second_derivative(double X) const {
         if (this->has_constant_extension_at(X)) {
@@ -952,6 +1466,14 @@ public:
  *     T * double
  *     T + T
  */
+/** @~english
+ * @brief Piecewise quintic interpolation matching values and two derivatives.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @~french
+ * @brief Interpolation quintique par morceaux raccordant valeurs et deux dérivées.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @~
+ */
 template <typename T>
 class QuinticHermiteInterpolator : public Interpolator<T> {
 protected:
@@ -983,6 +1505,23 @@ protected:
     }
 
 public:
+    /**
+     * @~english
+     * @brief Construct a QuinticHermiteInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param d2y_dx2 Second derivatives at the knots, in physical coordinates.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de QuinticHermiteInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param d2y_dx2 Dérivées secondes aux nœuds, en coordonnées physiques.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     QuinticHermiteInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -1000,6 +1539,23 @@ public:
         check();
     }
 
+    /**
+     * @~english
+     * @brief Construct a QuinticHermiteInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param d2y_dx2 Second derivatives at the knots, in physical coordinates.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de QuinticHermiteInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param d2y_dx2 Dérivées secondes aux nœuds, en coordonnées physiques.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     QuinticHermiteInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<const std::vector<T>> dy_dx,
@@ -1018,6 +1574,23 @@ public:
     }
 
     // Compatibility overloads with bool (true -> Polynomial, false -> None)
+    /**
+     * @~english
+     * @brief Construct a QuinticHermiteInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param d2y_dx2 Second derivatives at the knots, in physical coordinates.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de QuinticHermiteInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param d2y_dx2 Dérivées secondes aux nœuds, en coordonnées physiques.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     QuinticHermiteInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -1033,6 +1606,23 @@ public:
             Interpolator<T>::from_bool(extrapolate)
         ) {}
 
+    /**
+     * @~english
+     * @brief Construct a QuinticHermiteInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param dy_dx First derivatives at the knots, in physical coordinates.
+     * @param d2y_dx2 Second derivatives at the knots, in physical coordinates.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de QuinticHermiteInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param dy_dx Dérivées premières aux nœuds, en coordonnées physiques.
+     * @param d2y_dx2 Dérivées secondes aux nœuds, en coordonnées physiques.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     QuinticHermiteInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<const std::vector<T>> dy_dx,
@@ -1077,7 +1667,15 @@ public:
     }
 
     /**
-     * @brief Evaluate y(X).
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
      */
     T eval(double X) const override {
         int i;
@@ -1137,9 +1735,15 @@ public:
     }
 
     /**
-     * @brief Evaluate dy/dx.
-     *
-     * At a domain endpoint, return the derivative from the interior segment.
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param X Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
      */
     T derivative(double X) const {
         if (this->has_constant_extension_at(X)) {
@@ -1201,9 +1805,15 @@ public:
     }
 
     /**
-     * @brief Evaluate d²y/dx².
-     *
-     * At a domain endpoint, return the second derivative from the interior segment.
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param X Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
      */
     T second_derivative(double X) const {
         if (this->has_constant_extension_at(X)) {
@@ -1272,6 +1882,14 @@ public:
  *
  * Slopes are estimated from neighbouring values.
  */
+/** @~english
+ * @brief Piecewise cubic interpolation with slopes estimated from samples.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @~french
+ * @brief Interpolation cubique par morceaux avec pentes estimées à partir des échantillons.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @~
+ */
 template <typename T>
 class CatmullRomInterpolator : public Interpolator<T> {
     using Interpolator<T>::y_;
@@ -1279,6 +1897,19 @@ class CatmullRomInterpolator : public Interpolator<T> {
     using Interpolator<T>::extrapolate_mode_;
 
 public:
+    /**
+     * @~english
+     * @brief Construct a CatmullRomInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CatmullRomInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     CatmullRomInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -1290,6 +1921,19 @@ public:
             extrapolate
         ) {}
 
+    /**
+     * @~english
+     * @brief Construct a CatmullRomInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CatmullRomInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Politique d'extrapolation.
+     * @~
+     */
     CatmullRomInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> s,
@@ -1301,6 +1945,19 @@ public:
             extrapolate
         ) {}
     
+    /**
+     * @~english
+     * @brief Construct a CatmullRomInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de CatmullRomInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     CatmullRomInterpolator(
         std::shared_ptr<const std::vector<double>> x,
         std::shared_ptr<const std::vector<T>> y,
@@ -1311,6 +1968,19 @@ public:
             std::move(y),
             Interpolator<T>::from_bool(extrapolate)) {}
 
+    /**
+     * @~english
+     * @brief Construct a CatmullRomInterpolator instance.
+     * @param y Sample values in knot order.
+     * @param s Shared interval search defining the knot grid.
+     * @param extrapolate Legacy flag: true selects Polynomial, false selects None.
+     * @~french
+     * @brief Construit une instance de CatmullRomInterpolator.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param s Recherche d'intervalle partagée définissant la grille.
+     * @param extrapolate Indicateur historique : vrai sélectionne Polynomial, faux sélectionne None.
+     * @~
+     */
     CatmullRomInterpolator(
         std::shared_ptr<const std::vector<T>> y,
         std::shared_ptr<IntervalSearch> s,
@@ -1321,6 +1991,17 @@ public:
             std::move(s),
             Interpolator<T>::from_bool(extrapolate)) {}
 
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double X) const override {
         const int i = this->search(X);
 
@@ -1389,9 +2070,29 @@ public:
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
 // Each coefficient row is the unhalved coefficient of T_k on [-1,1].
 // Interior knots select the right segment. Construction owns all data.
+/** @~english
+ * @brief Piecewise Chebyshev polynomial representation; requires Eigen.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @~french
+ * @brief Représentation polynomiale de Chebyshev par morceaux ; nécessite Eigen.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @~
+ */
 template<class T>
 class PiecewiseChebyshevInterpolator {
+    /** @~english
+     * @brief Dynamic double-precision matrix.
+     * @~french
+     * @brief Matrice dynamique en double précision.
+     * @~
+     */
     using Matrix=Eigen::MatrixXd;
+    /** @~english
+     * @brief Dynamic double-precision vector.
+     * @~french
+     * @brief Vecteur dynamique en double précision.
+     * @~
+     */
     using Vec=Eigen::VectorXd;
     struct Segment {
         Matrix coefficients,first,second;
@@ -1517,6 +2218,21 @@ class PiecewiseChebyshevInterpolator {
     }
 public:
     // Direct coefficient construction, e.g. imported ephemeris segments.
+    /**
+     * @~english
+     * @brief Construct a PiecewiseChebyshevInterpolator instance.
+     * @param knots Knot coordinates defining the polynomial representation.
+     * @param coefficients Polynomial or spline coefficients in representation order.
+     * @param prototype Value prototype defining the output shape.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de PiecewiseChebyshevInterpolator.
+     * @param knots Nœuds définissant la représentation polynomiale.
+     * @param coefficients Coefficients polynomiaux ou de spline dans l'ordre de la représentation.
+     * @param prototype Prototype de valeur définissant la forme du résultat.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     PiecewiseChebyshevInterpolator(std::vector<double> knots,std::vector<Matrix> coefficients,
                                   T prototype,ExtrapolationMode mode=ExtrapolationMode::None)
         :knots_(std::move(knots)),prototype_(std::move(prototype)),mode_(mode) {
@@ -1537,6 +2253,25 @@ public:
 
     // Least squares on arbitrary, strictly increasing sample epochs.
     // Samples on an internal boundary participate in both neighboring fits.
+    /**
+     * @~english
+     * @brief Fit coefficients to the supplied samples using the Eigen-backed linear algebra implementation.
+     * @param knots Knot vector or segment boundaries.
+     * @param x Sample coordinates.
+     * @param y Sample values.
+     * @param degree Polynomial degree.
+     * @param mode Extrapolation policy.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Ajuste les coefficients aux échantillons fournis avec l'implémentation algébrique Eigen.
+     * @param knots Vecteur de nœuds ou bornes des segments.
+     * @param x Coordonnées des échantillons.
+     * @param y Valeurs échantillonnées.
+     * @param degree Degré polynomial.
+     * @param mode Politique d'extrapolation.
+     * @return Interpolateur construit.
+     * @~
+     */
     static PiecewiseChebyshevInterpolator fit(const std::vector<double>& knots,
             const std::vector<double>& x,const std::vector<T>& y,int degree,
             ExtrapolationMode mode=ExtrapolationMode::None) {
@@ -1560,6 +2295,31 @@ public:
     // Adaptive approximation of a callable using Lobatto interpolation nodes.
     // Error is checked on independent interior points, not a rigorous bound.
     template<class F>
+    /**
+     * @~english
+     * @brief Construct a piecewise Chebyshev approximation by adaptive subdivision.
+     * @param f Callable evaluated at sample coordinates.
+     * @param a Lower interval endpoint.
+     * @param b Upper interval endpoint.
+     * @param degree Polynomial degree.
+     * @param atol Absolute approximation tolerance.
+     * @param rtol Relative approximation tolerance.
+     * @param max_depth Maximum subdivision depth.
+     * @param mode Extrapolation policy.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Construit une approximation de Chebyshev par morceaux par subdivision adaptative.
+     * @param f Fonction évaluée aux coordonnées échantillonnées.
+     * @param a Borne inférieure de l'intervalle.
+     * @param b Borne supérieure de l'intervalle.
+     * @param degree Degré polynomial.
+     * @param atol Tolérance absolue d'approximation.
+     * @param rtol Tolérance relative d'approximation.
+     * @param max_depth Profondeur maximale de subdivision.
+     * @param mode Politique d'extrapolation.
+     * @return Interpolateur construit.
+     * @~
+     */
     static PiecewiseChebyshevInterpolator approximate(F f,double a,double b,int degree,
             double atol,double rtol=0.,int max_depth=16,
             ExtrapolationMode mode=ExtrapolationMode::None) {
@@ -1600,18 +2360,88 @@ public:
         return PiecewiseChebyshevInterpolator(std::move(knots),std::move(coefficients),std::move(prototype),mode);
     }
 
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param x Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double x) const { return from_eigen_vector(evaluate(x,0)); }
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(double x) const { return from_eigen_vector(evaluate(x,1)); }
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(double x) const { return from_eigen_vector(evaluate(x,2)); }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param x Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<double>& x) const {
         std::vector<T> out; out.reserve(x.size());
         for(double q:x) out.push_back(eval(q));
         return out;
     }
+    /** @~english
+     * @brief Evaluate a contiguous array of queries in input order.
+     * @param x Input array of at least n queries.
+     * @param n Number of queries.
+     * @param out Writable array of at least n values.
+     * @~french
+     * @brief Évalue un tableau contigu de requêtes dans l'ordre d'entrée.
+     * @param x Tableau d'au moins n requêtes.
+     * @param n Nombre de requêtes.
+     * @param out Tableau accessible en écriture d'au moins n valeurs.
+     * @~
+     */
     void eval_batch(const double* x,int n,T* out) const {
         for(int i=0;i<n;++i) out[i]=eval(x[i]);
     }
+    /** @~english
+     * @brief Return stored knot coordinates.
+     * @~french
+     * @brief Renvoie : Coordonnées des nœuds stockés.
+     * @~
+     */
     const std::vector<double>& xdata() const { return knots_; }
+    /** @~english
+     * @brief Return stored coefficients in representation order.
+     * @param i Zero-based segment index.
+     * @~french
+     * @brief Renvoie : Coefficients stockés dans l'ordre de représentation.
+     * @param i Indice du segment, à partir de zéro.
+     * @~
+     */
     const Matrix& coefficients(size_t i) const { return segments_.at(i).coefficients; }
 };
 #endif
@@ -1625,18 +2455,80 @@ namespace core {
 /** Immutable Cartesian product of finite, strictly increasing axes.
  * Flattening is last-axis-fastest. Each axis contains at least two nodes.
  */
+/** @~english
+ * @brief Owns rectilinear axes and checked last-axis-fastest indexing.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Possède les axes rectilignes et l'indexation contrôlée, dernier axe variant le plus vite.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template <size_t N>
 class RectilinearGrid {
     static_assert(N > 0, "Grid dimension must be positive");
 public:
+    /** @~english
+     * @brief Coordinate arrays for each axis.
+     * @~french
+     * @brief Tableaux de coordonnées par axe.
+     * @~
+     */
     using Axes = std::array<std::vector<double>, N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point = std::array<double, N>;
+    /** @~english
+     * @brief Multi-index of the representation.
+     * @~french
+     * @brief Multi-indice de la représentation.
+     * @~
+     */
     using Index = std::array<size_t, N>;
+    /** @~english
+     * @brief Rectilinear cell location and geometry.
+     * @~french
+     * @brief Localisation et géométrie d'une cellule rectiligne.
+     * @~
+     */
     struct Cell {
+        /** @~english
+         * @brief Lower corner indices.
+         * @~french
+         * @brief Indices du coin inférieur.
+         * @~
+         */
         Index lower;
+        /** @~english
+         * @brief Normalized cell coordinates.
+         * @~french
+         * @brief Coordonnées normalisées de la cellule.
+         * @~
+         */
         Point fraction;
+        /** @~english
+         * @brief Physical cell widths.
+         * @~french
+         * @brief Largeurs physiques de la cellule.
+         * @~
+         */
         Point width;
+        /** @~english
+         * @brief Axes clamped by the extrapolation policy.
+         * @~french
+         * @brief Axes bornés par la politique d'extrapolation.
+         * @~
+         */
         std::array<bool,N> clamped;
+        /** @~english
+         * @brief Flat offset of the lower corner.
+         * @~french
+         * @brief Indice linéaire du coin inférieur.
+         * @~
+         */
         size_t offset;
     };
 private:
@@ -1644,6 +2536,15 @@ private:
     Index shape_{}, strides_{};
     size_t size_ = 1;
 public:
+    /**
+     * @~english
+     * @brief Construct a RectilinearGrid instance.
+     * @param axes Coordinate vectors for each axis.
+     * @~french
+     * @brief Construit une instance de RectilinearGrid.
+     * @param axes Vecteurs de coordonnées de chaque axe.
+     * @~
+     */
     explicit RectilinearGrid(Axes axes) : axes_(std::move(axes)) {
         for (size_t d=N; d-- > 0;) {
             const auto& a=axes_[d];
@@ -1660,11 +2561,46 @@ public:
             size_*=a.size();
         }
     }
+    /** @~english
+     * @brief Return coordinate vectors of the grid axes.
+     * @~french
+     * @brief Renvoie : Vecteurs de coordonnées des axes de la grille.
+     * @~
+     */
     const Axes& axes() const { return axes_; }
+    /** @~english
+     * @brief Return number of nodes along each axis.
+     * @~french
+     * @brief Renvoie : Nombre de nœuds selon chaque axe.
+     * @~
+     */
     const Index& shape() const { return shape_; }
+    /** @~english
+     * @brief Return flat indexing strides, last axis fastest.
+     * @~french
+     * @brief Renvoie : Pas d'indexation linéaire, dernier axe variant le plus vite.
+     * @~
+     */
     const Index& strides() const { return strides_; }
+    /** @~english
+     * @brief Return number of entries in the represented collection.
+     * @~french
+     * @brief Renvoie : Nombre d'éléments de la collection représentée.
+     * @~
+     */
     size_t size() const { return size_; }
 
+    /**
+     * @~english
+     * @brief Convert a checked multi-index to a flat last-axis-fastest offset.
+     * @param index Grid node multi-index.
+     * @return Flat offset.
+     * @~french
+     * @brief Convertit un multi-indice contrôlé en indice linéaire, dernier axe variant le plus vite.
+     * @param index Multi-indice du nœud.
+     * @return Indice linéaire.
+     * @~
+     */
     size_t flat_index(const Index& index) const {
         size_t offset=0;
         for(size_t d=0;d<N;++d) {
@@ -1674,6 +2610,19 @@ public:
         return offset;
     }
 
+    /**
+     * @~english
+     * @brief Locate the rectilinear cell and compute local fractions.
+     * @param point Physical query point.
+     * @param mode Extrapolation policy.
+     * @return Cell descriptor.
+     * @~french
+     * @brief Localise la cellule rectiligne et calcule les fractions locales.
+     * @param point Point physique.
+     * @param mode Politique d'extrapolation.
+     * @return Descripteur de cellule.
+     * @~
+     */
     Cell locate(const Point& point, ExtrapolationMode mode) const {
         Cell c{};
         for(size_t d=0;d<N;++d) {
@@ -1704,18 +2653,52 @@ public:
  * None clamps each coordinate independently; Throw rejects outside points.
  * At interior knots, derivatives use the cell on the right.
  */
+/** @~english
+ * @brief Multilinear interpolation on a rectilinear grid.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Interpolation multilinéaire sur grille rectiligne.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template <typename T, size_t N>
 class MultilinearInterpolator {
     static_assert(N>0 && N<std::numeric_limits<size_t>::digits,
                   "Multilinear stencil size must fit size_t");
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::RectilinearGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
+    /** @~english
+     * @brief Coordinate arrays for each axis.
+     * @~french
+     * @brief Tableaux de coordonnées par axe.
+     * @~
+     */
     using Axes=typename Grid::Axes;
 private:
     std::shared_ptr<const Grid> grid_;
     std::shared_ptr<const std::vector<T>> values_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Cell descriptor or vertex connectivity.
+     * @~french
+     * @brief Descripteur de cellule ou connectivité des sommets.
+     * @~
+     */
     using Cell=typename Grid::Cell;
 
     // Recursive tensor contraction; no per-query heap allocation for scalar T.
@@ -1739,6 +2722,19 @@ private:
         return {{partial(c,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a MultilinearInterpolator instance.
+     * @param grid Shared immutable rectilinear grid.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de MultilinearInterpolator.
+     * @param grid Grille rectiligne immuable partagée.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     MultilinearInterpolator(std::shared_ptr<const Grid> grid,
                             std::shared_ptr<const std::vector<T>> values,
                             ExtrapolationMode mode=ExtrapolationMode::None)
@@ -1746,36 +2742,137 @@ public:
         if(!grid_ || !values_ || grid_->size()!=values_->size())
             INTERP_ERROR("MultilinearInterpolator: invalid grid or values shape");
     }
+    /**
+     * @~english
+     * @brief Construct a MultilinearInterpolator instance.
+     * @param axes Coordinate vectors for each axis.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de MultilinearInterpolator.
+     * @param axes Vecteurs de coordonnées de chaque axe.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     MultilinearInterpolator(Axes axes,std::vector<T> values,
                             ExtrapolationMode mode=ExtrapolationMode::None)
         : MultilinearInterpolator(std::make_shared<Grid>(std::move(axes)),
               std::make_shared<std::vector<T>>(std::move(values)),mode) {}
+    /** @~english
+     * @brief Return underlying immutable grid.
+     * @~french
+     * @brief Renvoie : Grille immuable sous-jacente.
+     * @~
+     */
     const Grid& grid() const { return *grid_; }
+    /** @~english
+     * @brief Return stored sample or nodal data in representation order.
+     * @~french
+     * @brief Renvoie : Données échantillonnées ou nodales dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& ydata() const { return *values_; }
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param point Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param point Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& point) const {
         const auto c=grid_->locate(point,mode_);
         return contract(c,0,c.offset,N);
     }
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param point Query coordinate(s).
+     * @param axis Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param point Coordonnée(s) d'évaluation.
+     * @param axis Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& point,size_t axis) const {
         if(axis>=N) INTERP_ERROR("MultilinearInterpolator: invalid derivative axis");
         return partial(grid_->locate(point,mode_),axis);
     }
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param point Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param point Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& point) const {
         return gradient_impl(grid_->locate(point,mode_),std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;
         out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
     }
+    /** @~english
+     * @brief Evaluate a contiguous array of queries in input order.
+     * @param points Input array of at least n queries.
+     * @param n Number of queries.
+     * @param out Writable array of at least n values.
+     * @~french
+     * @brief Évalue un tableau contigu de requêtes dans l'ordre d'entrée.
+     * @param points Tableau d'au moins n requêtes.
+     * @param n Nombre de requêtes.
+     * @param out Tableau accessible en écriture d'au moins n valeurs.
+     * @~
+     */
     void eval_batch(const Point* points,size_t n,T* out) const {
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
 
-template<typename T> using BilinearInterpolator=MultilinearInterpolator<T,2>;
-template<typename T> using TrilinearInterpolator=MultilinearInterpolator<T,3>;
+/** @~english
+ * @brief Two-dimensional multilinear interpolation.
+ * @tparam T Value type.
+ * @~french
+ * @brief Interpolation multilinéaire en dimension deux.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using BilinearInterpolator=MultilinearInterpolator<T,2>;
+/** @~english
+ * @brief Three-dimensional multilinear interpolation.
+ * @tparam T Value type.
+ * @~french
+ * @brief Interpolation multilinéaire en dimension trois.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TrilinearInterpolator=MultilinearInterpolator<T,3>;
 
 
 // ================================
@@ -1802,14 +2899,48 @@ struct TensorStencilSize<P,Rest...> {
  * each outside axis (tensor product of the extended one-dimensional bases).
  * None clamps coordinates; Polynomial continues the boundary stencil.
  */
+/** @~english
+ * @brief Tensor product of local Lagrange polynomials with per-axis degrees.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam Degrees Polynomial degrees along successive axes.
+ * @~french
+ * @brief Produit tensoriel de polynômes locaux de Lagrange de degrés propres à chaque axe.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam Degrees Degrés polynomiaux selon les axes successifs.
+ * @~
+ */
 template<typename T,size_t... Degrees>
 class AnisotropicTensorLagrangeInterpolator {
     static constexpr size_t N=sizeof...(Degrees);
     static_assert(N>0,"Tensor dimension must be positive");
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::RectilinearGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
+    /** @~english
+     * @brief Coordinate arrays for each axis.
+     * @~french
+     * @brief Tableaux de coordonnées par axe.
+     * @~
+     */
     using Axes=typename Grid::Axes;
+    /** @~english
+     * @brief Derivative orders by axis.
+     * @~french
+     * @brief Ordres de dérivation par axe.
+     * @~
+     */
     using Orders=std::array<unsigned,N>;
     static constexpr size_t stencil_size() {
         return core::TensorStencilSize<Degrees...>::value;
@@ -1818,8 +2949,26 @@ private:
     std::shared_ptr<const Grid> grid_;
     std::shared_ptr<const std::vector<T>> values_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Cell descriptor or vertex connectivity.
+     * @~french
+     * @brief Descripteur de cellule ou connectivité des sommets.
+     * @~
+     */
     using Cell=typename Grid::Cell;
+    /** @~english
+     * @brief Local basis weights.
+     * @~french
+     * @brief Poids locaux de base.
+     * @~
+     */
     using Weights=std::tuple<std::array<double,Degrees+1>...>;
+    /** @~english
+     * @brief Multi-index of the representation.
+     * @~french
+     * @brief Multi-indice de la représentation.
+     * @~
+     */
     using Index=typename Grid::Index;
 
     template<size_t D,size_t P>
@@ -1881,6 +3030,19 @@ private:
         return {{derivative(p,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a AnisotropicTensorLagrangeInterpolator instance.
+     * @param grid Shared immutable rectilinear grid.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de AnisotropicTensorLagrangeInterpolator.
+     * @param grid Grille rectiligne immuable partagée.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     AnisotropicTensorLagrangeInterpolator(std::shared_ptr<const Grid> grid,
             std::shared_ptr<const std::vector<T>> values,
             ExtrapolationMode mode=ExtrapolationMode::None)
@@ -1904,15 +3066,53 @@ public:
             }
         }
     }
+    /**
+     * @~english
+     * @brief Construct a AnisotropicTensorLagrangeInterpolator instance.
+     * @param axes Coordinate vectors for each axis.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de AnisotropicTensorLagrangeInterpolator.
+     * @param axes Vecteurs de coordonnées de chaque axe.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     AnisotropicTensorLagrangeInterpolator(Axes axes,std::vector<T> values,
             ExtrapolationMode mode=ExtrapolationMode::None)
         :AnisotropicTensorLagrangeInterpolator(
             std::make_shared<Grid>(std::move(axes)),
             std::make_shared<std::vector<T>>(std::move(values)),mode) {}
 
+    /** @~english
+     * @brief Return underlying immutable grid.
+     * @~french
+     * @brief Renvoie : Grille immuable sous-jacente.
+     * @~
+     */
     const Grid& grid() const {return *grid_;}
+    /** @~english
+     * @brief Return stored sample or nodal data in representation order.
+     * @~french
+     * @brief Renvoie : Données échantillonnées ou nodales dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& ydata() const {return *values_;}
 
+    /**
+     * @~english
+     * @brief Evaluate the requested mixed partial derivative.
+     * @param point Query coordinate(s).
+     * @param orders Derivative order along each axis.
+     * @return Derivative specified by the orders.
+     * @~french
+     * @brief Évalue la dérivée partielle mixte demandée.
+     * @param point Coordonnée(s) d'évaluation.
+     * @param orders Ordre de dérivation selon chaque axe.
+     * @return Dérivée spécifiée par les ordres.
+     * @~
+     */
     T partial(const Point& point,const Orders& orders) const {
         // Clamp only for locating the boundary cell. The basis handles extension.
         const auto cell=grid_->locate(point,mode_==ExtrapolationMode::Throw?
@@ -1922,23 +3122,96 @@ public:
         prepare(point,cell,orders,start,weights,std::make_index_sequence<N>{});
         return contract<0>(weights,grid_->flat_index(start));
     }
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param point Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param point Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& point) const {return partial(point,Orders{});}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param point Query coordinate(s).
+     * @param axis Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param point Coordonnée(s) d'évaluation.
+     * @param axis Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& point,size_t axis) const {
         if(axis>=N) INTERP_ERROR("TensorLagrange: invalid derivative axis");
         Orders orders{};orders[axis]=1;return partial(point,orders);
     }
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param point Query coordinate(s).
+     * @param a Zero-based derivative axis.
+     * @param b Zero-based derivative axis.
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param point Coordonnée(s) d'évaluation.
+     * @param a Indice de l'axe de dérivation, à partir de zéro.
+     * @param b Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(const Point& point,size_t a,size_t b) const {
         if(a>=N || b>=N) INTERP_ERROR("TensorLagrange: invalid derivative axis");
         Orders orders{};++orders[a];++orders[b];return partial(point,orders);
     }
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param point Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param point Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& point) const {
         return gradient_impl(point,std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
     }
+    /** @~english
+     * @brief Evaluate a contiguous array of queries in input order.
+     * @param points Input array of at least n queries.
+     * @param n Number of queries.
+     * @param out Writable array of at least n values.
+     * @~french
+     * @brief Évalue un tableau contigu de requêtes dans l'ordre d'entrée.
+     * @param points Tableau d'au moins n requêtes.
+     * @param n Nombre de requêtes.
+     * @param out Tableau accessible en écriture d'au moins n valeurs.
+     * @~
+     */
     void eval_batch(const Point* points,size_t n,T* out) const {
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
@@ -1952,17 +3225,74 @@ struct UniformTensor<T,P,std::index_sequence<I...>> {
 };
 } // namespace core
 
+/** @~english
+ * @brief Tensor Lagrange interpolation with equal degree on every axis.
+ * @tparam T Value type.
+ * @~french
+ * @brief Interpolation tensorielle de Lagrange de même degré sur chaque axe.
+ * @tparam T Type des valeurs.
+ * @~
+ */
 template<typename T,size_t N,size_t P>
 using TensorLagrangeInterpolator=typename core::UniformTensor<
     T,P,std::make_index_sequence<N>>::type;
 
-template<typename T> using BiquadraticInterpolator=TensorLagrangeInterpolator<T,2,2>;
-template<typename T> using BicubicLagrangeInterpolator=TensorLagrangeInterpolator<T,2,3>;
-template<typename T> using TriquadraticInterpolator=TensorLagrangeInterpolator<T,3,2>;
-template<typename T> using TricubicInterpolator=TensorLagrangeInterpolator<T,3,3>;
+/** @~english
+ * @brief Convenience alias for the Biquadratic specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation Biquadratic.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using BiquadraticInterpolator=TensorLagrangeInterpolator<T,2,2>;
+/** @~english
+ * @brief Convenience alias for the BicubicLagrange specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation BicubicLagrange.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using BicubicLagrangeInterpolator=TensorLagrangeInterpolator<T,2,3>;
+/** @~english
+ * @brief Convenience alias for the Triquadratic specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation Triquadratic.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TriquadraticInterpolator=TensorLagrangeInterpolator<T,3,2>;
+/** @~english
+ * @brief Convenience alias for the Tricubic specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation Tricubic.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TricubicInterpolator=TensorLagrangeInterpolator<T,3,3>;
 
 
 namespace core {
+/**
+ * @~english
+ * @brief Compute an integer power with overflow checking.
+ * @param base Integer base.
+ * @param n Nonnegative exponent.
+ * @return Integer power.
+ * @~french
+ * @brief Calcule une puissance entière avec contrôle du débordement.
+ * @param base Base entière.
+ * @param n Exposant non négatif.
+ * @return Puissance entière.
+ * @~
+ */
 constexpr size_t checked_power(size_t base,size_t n) {
     size_t v=1;
     for(size_t i=0;i<n;++i) {
@@ -1973,6 +3303,21 @@ constexpr size_t checked_power(size_t base,size_t n) {
 }
 
 // Endpoint Hermite bases, ordered by endpoint then derivative order.
+/**
+ * @~english
+ * @brief Compute local Hermite basis weights for physical derivatives.
+ * @param t Normalized segment coordinate.
+ * @param h Physical segment width.
+ * @param order Requested derivative order.
+ * @return Node-major basis weights.
+ * @~french
+ * @brief Calcule les poids de Hermite locaux pour les dérivées physiques.
+ * @param t Coordonnée normalisée du segment.
+ * @param h Largeur physique du segment.
+ * @param order Ordre de dérivation demandé.
+ * @return Poids de base ordonnés par nœud.
+ * @~
+ */
 template<unsigned R>
 std::array<double,2*(R+1)> hermite_weights(double t,double h,unsigned order) {
     static_assert(R==1 || R==2,"Only cubic and quintic Hermite supported");
@@ -2004,15 +3349,51 @@ std::array<double,2*(R+1)> hermite_weights(double t,double h,unsigned order) {
  * R=1: cubic, R=2: quintic. Data are node-major, then derivative
  * multi-index in base R+1, last axis fastest (zero index is value).
  */
+/** @~english
+ * @brief Tensor product Hermite interpolation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @tparam R Highest nodal derivative order (1 for cubic, 2 for quintic).
+ * @~french
+ * @brief Interpolation de Hermite par produit tensoriel.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @tparam R Ordre maximal de dérivée nodale (1 pour cubique, 2 pour quintique).
+ * @~
+ */
 template<typename T,size_t N,unsigned R=1>
 class TensorHermiteInterpolator {
     static_assert(N>0 && (R==1 || R==2),"Invalid Hermite dimension or order");
     static constexpr size_t K=R+1;
     static_assert(core::checked_power(2*K,N)!=0,"Hermite stencil overflow");
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::RectilinearGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
+    /** @~english
+     * @brief Coordinate arrays for each axis.
+     * @~french
+     * @brief Tableaux de coordonnées par axe.
+     * @~
+     */
     using Axes=typename Grid::Axes;
+    /** @~english
+     * @brief Derivative orders by axis.
+     * @~french
+     * @brief Ordres de dérivation par axe.
+     * @~
+     */
     using Orders=std::array<unsigned,N>;
     static constexpr size_t derivatives_per_node() {return core::checked_power(K,N);}
     static constexpr size_t stencil_size() {return core::checked_power(2*K,N);}
@@ -2020,6 +3401,12 @@ private:
     std::shared_ptr<const Grid> grid_;
     std::shared_ptr<const std::vector<T>> data_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Local basis weights.
+     * @~french
+     * @brief Poids locaux de base.
+     * @~
+     */
     using Weights=std::array<std::array<double,2*K>,N>;
 
     T contract(const Weights& w,size_t d,size_t node,size_t alpha) const {
@@ -2035,6 +3422,19 @@ private:
         return {{derivative(p,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a TensorHermiteInterpolator instance.
+     * @param grid Shared immutable rectilinear grid.
+     * @param data Node-major values and derivative multi-indices, last axis fastest.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de TensorHermiteInterpolator.
+     * @param grid Grille rectiligne immuable partagée.
+     * @param data Valeurs et dérivées multi-indices par nœud, dernier axe variant le plus vite.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     TensorHermiteInterpolator(std::shared_ptr<const Grid> grid,
         std::shared_ptr<const std::vector<T>> data,
         ExtrapolationMode mode=ExtrapolationMode::None)
@@ -2043,16 +3443,56 @@ public:
             || data_->size()!=grid_->size()*derivatives_per_node())
             INTERP_ERROR("TensorHermite: invalid derivative data shape");
     }
+    /**
+     * @~english
+     * @brief Construct a TensorHermiteInterpolator instance.
+     * @param axes Coordinate vectors for each axis.
+     * @param data Node-major values and derivative multi-indices, last axis fastest.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de TensorHermiteInterpolator.
+     * @param axes Vecteurs de coordonnées de chaque axe.
+     * @param data Valeurs et dérivées multi-indices par nœud, dernier axe variant le plus vite.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     TensorHermiteInterpolator(Axes axes,std::vector<T> data,
         ExtrapolationMode mode=ExtrapolationMode::None)
         :TensorHermiteInterpolator(std::make_shared<Grid>(std::move(axes)),
             std::make_shared<std::vector<T>>(std::move(data)),mode) {}
 
+    /** @~english
+     * @brief Return underlying immutable grid.
+     * @~french
+     * @brief Renvoie : Grille immuable sous-jacente.
+     * @~
+     */
     const Grid& grid() const {return *grid_;}
+    /** @~english
+     * @brief Return stored sample or nodal data in representation order.
+     * @~french
+     * @brief Renvoie : Données échantillonnées ou nodales dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& ydata() const {return *data_;}
 
     // Estimate all mixed derivatives by successive local Lagrange
     // differentiation along each axis. Uses 3 nodes for cubic, 5 for quintic.
+    /**
+     * @~english
+     * @brief Estimate nodal derivatives from local Lagrange stencils and construct a tensor Hermite interpolant.
+     * @param axes Sample coordinate vectors, one per axis.
+     * @param values Sample values in grid or cloud order.
+     * @param mode Extrapolation policy.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Estime les dérivées nodales par stencils locaux de Lagrange et construit un interpolant tensoriel de Hermite.
+     * @param axes Vecteurs de coordonnées échantillonnées, un par axe.
+     * @param values Valeurs dans l'ordre de la grille ou du nuage.
+     * @param mode Politique d'extrapolation.
+     * @return Interpolateur construit.
+     * @~
+     */
     static TensorHermiteInterpolator from_values(Axes axes,std::vector<T> values,
         ExtrapolationMode mode=ExtrapolationMode::None) {
         auto g=std::make_shared<Grid>(std::move(axes));
@@ -2093,6 +3533,19 @@ public:
         return TensorHermiteInterpolator(g,data,mode);
     }
 
+    /**
+     * @~english
+     * @brief Evaluate the requested mixed partial derivative.
+     * @param p Query coordinate(s).
+     * @param orders Derivative order along each axis.
+     * @return Derivative specified by the orders.
+     * @~french
+     * @brief Évalue la dérivée partielle mixte demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param orders Ordre de dérivation selon chaque axe.
+     * @return Dérivée spécifiée par les ordres.
+     * @~
+     */
     T partial(const Point& p,const Orders& orders) const {
         const auto c=grid_->locate(p,mode_==ExtrapolationMode::Throw?
                                     mode_:ExtrapolationMode::None);
@@ -2125,49 +3578,193 @@ public:
         }
         return contract(w,0,c.offset,0);
     }
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {return partial(p,Orders{});}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& p,size_t d) const {
         if(d>=N) INTERP_ERROR("TensorHermite: invalid derivative axis");
         Orders o{};o[d]=1;return partial(p,o);
     }
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @param e Zero-based derivative axis.
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @param e Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(const Point& p,size_t d,size_t e) const {
         if(d>=N || e>=N) INTERP_ERROR("TensorHermite: invalid derivative axis");
         Orders o{};++o[d];++o[e];return partial(p,o);
     }
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param p Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param p Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(p,std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
     }
+    /** @~english
+     * @brief Evaluate a contiguous array of queries in input order.
+     * @param points Input array of at least n queries.
+     * @param n Number of queries.
+     * @param out Writable array of at least n values.
+     * @~french
+     * @brief Évalue un tableau contigu de requêtes dans l'ordre d'entrée.
+     * @param points Tableau d'au moins n requêtes.
+     * @param n Nombre de requêtes.
+     * @param out Tableau accessible en écriture d'au moins n valeurs.
+     * @~
+     */
     void eval_batch(const Point* points,size_t n,T* out) const {
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
-template<typename T> using BicubicHermiteInterpolator=TensorHermiteInterpolator<T,2,1>;
-template<typename T> using TricubicHermiteInterpolator=TensorHermiteInterpolator<T,3,1>;
-template<typename T> using BiquinticHermiteInterpolator=TensorHermiteInterpolator<T,2,2>;
-template<typename T> using TriquinticHermiteInterpolator=TensorHermiteInterpolator<T,3,2>;
+/** @~english
+ * @brief Convenience alias for the BicubicHermite specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation BicubicHermite.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using BicubicHermiteInterpolator=TensorHermiteInterpolator<T,2,1>;
+/** @~english
+ * @brief Convenience alias for the TricubicHermite specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation TricubicHermite.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TricubicHermiteInterpolator=TensorHermiteInterpolator<T,3,1>;
+/** @~english
+ * @brief Convenience alias for the BiquinticHermite specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation BiquinticHermite.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using BiquinticHermiteInterpolator=TensorHermiteInterpolator<T,2,2>;
+/** @~english
+ * @brief Convenience alias for the TriquinticHermite specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation TriquinticHermite.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TriquinticHermiteInterpolator=TensorHermiteInterpolator<T,3,2>;
 
 
 namespace core {
 /** Affine barycentric map, with scaled partial-pivot Gauss-Jordan inversion.
  * Rejects numerically degenerate simplexes relative to their largest edge.
  */
+/** @~english
+ * @brief Affine barycentric coordinate map for a nondegenerate simplex.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Transformation affine en coordonnées barycentriques pour un simplexe non dégénéré.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template<size_t N>
 class BarycentricMap {
     static_assert(N>0,"Simplex dimension must be positive");
 public:
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=std::array<double,N>;
+    /** @~english
+     * @brief Simplex vertex coordinates.
+     * @~french
+     * @brief Coordonnées des sommets du simplexe.
+     * @~
+     */
     using Vertices=std::array<Point,N+1>;
+    /** @~english
+     * @brief Barycentric coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées barycentriques.
+     * @~
+     */
     using Coordinates=std::array<double,N+1>;
 private:
     Point origin_;
     std::array<Point,N> inverse_{};
     double scale_=0;
 public:
+    /**
+     * @~english
+     * @brief Construct a BarycentricMap instance.
+     * @param v Vertices of the affine simplex.
+     * @~french
+     * @brief Construit une instance de BarycentricMap.
+     * @param v Sommets du simplexe affine.
+     * @~
+     */
     explicit BarycentricMap(const Vertices& v):origin_(v[0]) {
         std::array<std::array<double,2*N>,N> a{};
         for(size_t i=0;i<N;++i) {
@@ -2197,6 +3794,17 @@ public:
         for(size_t i=0;i<N;++i) for(size_t j=0;j<N;++j)
             inverse_[i][j]=a[i][N+j];
     }
+    /**
+     * @~english
+     * @brief Map a physical point to affine barycentric coordinates.
+     * @param p Physical point.
+     * @return Barycentric coordinates, not restricted to the simplex interior.
+     * @~french
+     * @brief Transforme un point physique en coordonnées barycentriques affines.
+     * @param p Point physique.
+     * @return Coordonnées barycentriques, non limitées à l'intérieur du simplexe.
+     * @~
+     */
     Coordinates coordinates(const Point& p) const {
         Point q{};
         for(size_t d=0;d<N;++d) {
@@ -2211,6 +3819,17 @@ public:
         for(double v:l) if(!std::isfinite(v)) INTERP_ERROR("Simplex: coordinate overflow");
         return l;
     }
+    /**
+     * @~english
+     * @brief Return the constant barycentric derivative along a physical axis.
+     * @param d Zero-based axis.
+     * @return Barycentric derivative vector.
+     * @~french
+     * @brief Renvoie la dérivée barycentrique constante selon un axe physique.
+     * @param d Indice de l'axe à partir de zéro.
+     * @return Vecteur des dérivées barycentriques.
+     * @~
+     */
     Coordinates derivative(size_t d) const {
         if(d>=N) INTERP_ERROR("Simplex: invalid derivative axis");
         Coordinates w{};
@@ -2227,11 +3846,39 @@ public:
  * of the cell with least negative barycentric mass (Linear/Polynomial).
  * None is unsupported: coordinate clamping has no canonical mesh meaning.
  */
+/** @~english
+ * @brief Affine interpolation on an explicit simplex mesh.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Interpolation affine sur un maillage explicite de simplexes.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template<typename T,size_t N>
 class SimplexInterpolator {
 public:
+    /** @~english
+     * @brief Affine barycentric map type.
+     * @~french
+     * @brief Type de transformation barycentrique affine.
+     * @~
+     */
     using Map=core::BarycentricMap<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Map::Point;
+    /** @~english
+     * @brief Cell descriptor or vertex connectivity.
+     * @~french
+     * @brief Descripteur de cellule ou connectivité des sommets.
+     * @~
+     */
     using Cell=std::array<size_t,N+1>;
 private:
     std::vector<Point> vertices_;
@@ -2239,8 +3886,35 @@ private:
     std::vector<T> values_;
     std::vector<Map> maps_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Barycentric coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées barycentriques.
+     * @~
+     */
     using Coordinates=typename Map::Coordinates;
-    struct Location {size_t cell;Coordinates weights;};
+    /** @~english
+     * @brief Selected simplex and barycentric weights.
+     * @~french
+     * @brief Simplexe sélectionné et poids barycentriques.
+     * @~
+     */
+    struct Location {
+        /** @~english
+         * @brief Selected cell descriptor or index.
+         * @~french
+         * @brief Descripteur ou indice de cellule sélectionnée.
+         * @~
+         */
+        size_t cell;
+        /** @~english
+         * @brief Local interpolation weights.
+         * @~french
+         * @brief Poids locaux d'interpolation.
+         * @~
+         */
+        Coordinates weights;
+    };
     Location locate(const Point& p) const {
         Location best{};double score=std::numeric_limits<double>::infinity();
         for(size_t i=0;i<maps_.size();++i) {
@@ -2264,6 +3938,21 @@ private:
         return {{combine(cell,maps_[cell].derivative(I))...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a SimplexInterpolator instance.
+     * @param vertices Mesh vertex coordinates.
+     * @param cells Vertex connectivity of each simplex.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de SimplexInterpolator.
+     * @param vertices Coordonnées des sommets du maillage.
+     * @param cells Connectivité des sommets de chaque simplexe.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     SimplexInterpolator(std::vector<Point> vertices,std::vector<Cell> cells,
         std::vector<T> values,ExtrapolationMode mode=ExtrapolationMode::Throw)
         :vertices_(std::move(vertices)),cells_(std::move(cells)),
@@ -2283,13 +3972,59 @@ public:
             maps_.emplace_back(v);
         }
     }
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {auto l=locate(p);return combine(l.cell,l.weights);}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& p,size_t d) const {
         auto l=locate(p);return combine(l.cell,maps_[l.cell].derivative(d));
     }
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param p Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param p Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(locate(p).cell,std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -2301,20 +4036,78 @@ public:
  * Sort normalized coordinates descending; the simplex vertices follow
  * the resulting axis permutation. Equal coordinates break ties by axis.
  */
+/** @~english
+ * @brief Piecewise affine interpolation on a rectilinear simplex decomposition.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Interpolation affine par morceaux sur une décomposition simpliciale rectiligne.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template<typename T,size_t N>
 class RectilinearSimplexInterpolator {
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::RectilinearGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
+    /** @~english
+     * @brief Coordinate arrays for each axis.
+     * @~french
+     * @brief Tableaux de coordonnées par axe.
+     * @~
+     */
     using Axes=typename Grid::Axes;
 private:
     std::shared_ptr<const Grid> grid_;
     std::shared_ptr<const std::vector<T>> values_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Local Freudenthal simplex stencil.
+     * @~french
+     * @brief Stencil simplicial local de Freudenthal.
+     * @~
+     */
     struct Stencil {
+        /** @~english
+         * @brief Flat offsets of simplex vertices.
+         * @~french
+         * @brief Indices linéaires des sommets du simplexe.
+         * @~
+         */
         std::array<size_t,N+1> offsets;
+        /** @~english
+         * @brief Ordered coordinate axes.
+         * @~french
+         * @brief Axes de coordonnées ordonnés.
+         * @~
+         */
         std::array<size_t,N> axes;
+        /** @~english
+         * @brief Local interpolation weights.
+         * @~french
+         * @brief Poids locaux d'interpolation.
+         * @~
+         */
         std::array<double,N+1> weights;
+        /** @~english
+         * @brief Selected cell descriptor or index.
+         * @~french
+         * @brief Descripteur ou indice de cellule sélectionnée.
+         * @~
+         */
         typename Grid::Cell cell;
     };
     Stencil locate(const Point& p) const {
@@ -2351,6 +4144,19 @@ private:
         return {{partial(s,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a RectilinearSimplexInterpolator instance.
+     * @param grid Shared immutable rectilinear grid.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de RectilinearSimplexInterpolator.
+     * @param grid Grille rectiligne immuable partagée.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     RectilinearSimplexInterpolator(std::shared_ptr<const Grid> grid,
         std::shared_ptr<const std::vector<T>> values,
         ExtrapolationMode mode=ExtrapolationMode::None)
@@ -2358,38 +4164,146 @@ public:
         if(!grid_ || !values_ || grid_->size()!=values_->size())
             INTERP_ERROR("Simplex: invalid grid or values shape");
     }
+    /**
+     * @~english
+     * @brief Construct a RectilinearSimplexInterpolator instance.
+     * @param axes Coordinate vectors for each axis.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de RectilinearSimplexInterpolator.
+     * @param axes Vecteurs de coordonnées de chaque axe.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     RectilinearSimplexInterpolator(Axes axes,std::vector<T> values,
         ExtrapolationMode mode=ExtrapolationMode::None)
         :RectilinearSimplexInterpolator(std::make_shared<Grid>(std::move(axes)),
             std::make_shared<std::vector<T>>(std::move(values)),mode) {}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {
         auto s=locate(p);
         T out=(*values_)[s.offsets[0]]*s.weights[0];
         for(size_t j=1;j<=N;++j) out=out+(*values_)[s.offsets[j]]*s.weights[j];
         return out;
     }
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& p,size_t d) const {return partial(locate(p),d);}
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param p Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param p Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(locate(p),std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
     }
 };
-template<typename T> using TetrahedralInterpolator=RectilinearSimplexInterpolator<T,3>;
-template<typename T> using TriangularMeshInterpolator=SimplexInterpolator<T,2>;
-template<typename T> using TetrahedralMeshInterpolator=SimplexInterpolator<T,3>;
+/** @~english
+ * @brief Convenience alias for the Tetrahedral specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation Tetrahedral.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TetrahedralInterpolator=RectilinearSimplexInterpolator<T,3>;
+/** @~english
+ * @brief Convenience alias for the TriangularMesh specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation TriangularMesh.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TriangularMeshInterpolator=SimplexInterpolator<T,2>;
+/** @~english
+ * @brief Convenience alias for the TetrahedralMesh specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation TetrahedralMesh.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using TetrahedralMeshInterpolator=SimplexInterpolator<T,3>;
 
 
 namespace core {
 // Equidistant simplex Lagrange basis indexed by compositions of P.
+/** @~english
+ * @brief Nodal polynomial basis on a simplex using barycentric multi-indices.
+ * @tparam N Number of spatial dimensions.
+ * @tparam P Polynomial degree.
+ * @~french
+ * @brief Base polynomiale nodale sur un simplexe utilisant des multi-indices barycentriques.
+ * @tparam N Nombre de dimensions spatiales.
+ * @tparam P Degré polynomial.
+ * @~
+ */
 template<size_t N,unsigned P>
 class SimplexLagrangeBasis {
     static_assert(N>0 && P>0,"Positive dimension and degree required");
 public:
+    /** @~english
+     * @brief Multi-index of the representation.
+     * @~french
+     * @brief Multi-indice de la représentation.
+     * @~
+     */
     using Index=std::array<unsigned,N+1>;
+    /** @~english
+     * @brief Barycentric coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées barycentriques.
+     * @~
+     */
     using Coordinates=std::array<double,N+1>;
 private:
     std::vector<Index> indices_;
@@ -2402,9 +4316,36 @@ private:
     }
 public:
     SimplexLagrangeBasis() {Index a{};enumerate(a,0,P);}
+    /** @~english
+     * @brief Basis multi-indices in nodal order.
+     * @~french
+     * @brief Multi-indices de base dans l'ordre nodal.
+     * @~
+     */
     const std::vector<Index>& indices() const {return indices_;}
+    /** @~english
+     * @brief Return number of entries in the represented collection.
+     * @~french
+     * @brief Renvoie : Nombre d'éléments de la collection représentée.
+     * @~
+     */
     size_t size() const {return indices_.size();}
     // Directional derivative in barycentric coordinates, or value if dl=null.
+    /**
+     * @~english
+     * @brief Evaluate a simplex nodal basis polynomial or its directional derivative.
+     * @param i Basis index.
+     * @param l Barycentric coordinates.
+     * @param dl Optional barycentric direction; null requests the value.
+     * @return Basis value or directional derivative.
+     * @~french
+     * @brief Évalue un polynôme de base nodale du simplexe ou sa dérivée directionnelle.
+     * @param i Indice de la base.
+     * @param l Coordonnées barycentriques.
+     * @param dl Direction barycentrique facultative ; nul demande la valeur.
+     * @return Valeur de base ou dérivée directionnelle.
+     * @~
+     */
     double weight(size_t i,const Coordinates& l,const Coordinates* dl=nullptr) const {
         if(i>=size()) INTERP_ERROR("SimplexLagrange: invalid basis index");
         double v=1,d=0;
@@ -2426,13 +4367,55 @@ public:
  * connectivity indexes global values in basis multi-index order.
  * Shared face nodes must have consistent global values (caller contract).
  */
+/** @~english
+ * @brief Higher-order nodal Lagrange interpolation on simplexes.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @tparam P Polynomial degree.
+ * @~french
+ * @brief Interpolation nodale de Lagrange d'ordre supérieur sur simplexes.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @tparam P Degré polynomial.
+ * @~
+ */
 template<typename T,size_t N,unsigned P>
 class SimplexLagrangeInterpolator {
 public:
+    /** @~english
+     * @brief Affine barycentric map type.
+     * @~french
+     * @brief Type de transformation barycentrique affine.
+     * @~
+     */
     using Map=core::BarycentricMap<N>;
+    /** @~english
+     * @brief Polynomial basis type.
+     * @~french
+     * @brief Type de base polynomiale.
+     * @~
+     */
     using Basis=core::SimplexLagrangeBasis<N,P>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Map::Point;
+    /** @~english
+     * @brief Cell descriptor or vertex connectivity.
+     * @~french
+     * @brief Descripteur de cellule ou connectivité des sommets.
+     * @~
+     */
     using Cell=std::array<size_t,N+1>;
+    /** @~english
+     * @brief Connectivity of interpolation nodes.
+     * @~french
+     * @brief Connectivité des nœuds d'interpolation.
+     * @~
+     */
     using NodalCell=std::vector<size_t>;
 private:
     Basis basis_;
@@ -2440,8 +4423,35 @@ private:
     std::vector<NodalCell> nodes_;
     std::vector<T> values_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Barycentric coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées barycentriques.
+     * @~
+     */
     using Coordinates=typename Map::Coordinates;
-    struct Location {size_t cell;Coordinates weights;};
+    /** @~english
+     * @brief Selected simplex and barycentric weights.
+     * @~french
+     * @brief Simplexe sélectionné et poids barycentriques.
+     * @~
+     */
+    struct Location {
+        /** @~english
+         * @brief Selected cell descriptor or index.
+         * @~french
+         * @brief Descripteur ou indice de cellule sélectionnée.
+         * @~
+         */
+        size_t cell;
+        /** @~english
+         * @brief Local interpolation weights.
+         * @~french
+         * @brief Poids locaux d'interpolation.
+         * @~
+         */
+        Coordinates weights;
+    };
     Location locate(const Point& p) const {
         Location best{};double score=std::numeric_limits<double>::infinity();
         for(size_t i=0;i<maps_.size();++i) {
@@ -2469,6 +4479,23 @@ private:
         return {{partial(l,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a SimplexLagrangeInterpolator instance.
+     * @param vertices Mesh vertex coordinates.
+     * @param cells Vertex connectivity of each simplex.
+     * @param nodes Nodal connectivity of each higher-order simplex.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de SimplexLagrangeInterpolator.
+     * @param vertices Coordonnées des sommets du maillage.
+     * @param cells Connectivité des sommets de chaque simplexe.
+     * @param nodes Connectivité nodale de chaque simplexe d'ordre supérieur.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     SimplexLagrangeInterpolator(const std::vector<Point>& vertices,
         const std::vector<Cell>& cells,std::vector<NodalCell> nodes,
         std::vector<T> values,ExtrapolationMode mode=ExtrapolationMode::Throw)
@@ -2493,28 +4520,168 @@ public:
             maps_.emplace_back(v);
         }
     }
+    /** @~english
+     * @brief Underlying polynomial basis.
+     * @~french
+     * @brief Base polynomiale sous-jacente.
+     * @~
+     */
     const Basis& basis() const {return basis_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {return combine(locate(p));}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& p,size_t d) const {return partial(locate(p),d);}
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param p Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param p Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(locate(p),std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
     }
 };
-template<typename T> using QuadraticTriangleInterpolator=SimplexLagrangeInterpolator<T,2,2>;
-template<typename T> using CubicTriangleInterpolator=SimplexLagrangeInterpolator<T,2,3>;
-template<typename T> using QuadraticTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,2>;
-template<typename T> using CubicTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,3>;
+/** @~english
+ * @brief Convenience alias for the QuadraticTriangle specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation QuadraticTriangle.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using QuadraticTriangleInterpolator=SimplexLagrangeInterpolator<T,2,2>;
+/** @~english
+ * @brief Convenience alias for the CubicTriangle specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation CubicTriangle.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using CubicTriangleInterpolator=SimplexLagrangeInterpolator<T,2,3>;
+/** @~english
+ * @brief Convenience alias for the QuadraticTetrahedral specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation QuadraticTetrahedral.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using QuadraticTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,2>;
+/** @~english
+ * @brief Convenience alias for the CubicTetrahedral specialization.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias pratique de la spécialisation CubicTetrahedral.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T>
+using CubicTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,3>;
 
 
-enum class SplineBoundary { Natural, Clamped, NotAKnot, Periodic };
+/** @~english
+ * @brief Endpoint conditions for cubic interpolating splines.
+ * @~french
+ * @brief Conditions aux extrémités des splines cubiques interpolantes.
+ * @~
+ */
+enum class SplineBoundary {
+    /** @~english
+     * @brief Zero second derivatives at endpoints.
+     * @~french
+     * @brief Dérivées secondes nulles aux extrémités.
+     * @~
+     */
+    Natural,
+    /** @~english
+     * @brief Prescribed endpoint slopes.
+     * @~french
+     * @brief Pentes imposées aux extrémités.
+     * @~
+     */
+    Clamped,
+    /** @~english
+     * @brief Match the third derivative at the first and last interior knots.
+     * @~french
+     * @brief Raccord de la dérivée troisième aux premier et dernier nœuds intérieurs.
+     * @~
+     */
+    NotAKnot,
+    /** @~english
+     * @brief Periodic derivative matching; endpoint values must agree.
+     * @~french
+     * @brief Raccord périodique des dérivées ; les valeurs aux extrémités doivent coïncider.
+     * @~
+     */
+    Periodic
+};
 
 namespace core {
 // Scalar tridiagonal matrix, generic right hand side.
+/**
+ * @~english
+ * @brief Solve a tridiagonal system by Thomas elimination without pivoting in linear time.
+ * @param a Lower diagonal, first entry unused.
+ * @param b Main diagonal, nonempty.
+ * @param c Upper diagonal, last entry unused.
+ * @param rhs Right-hand side; all arrays must have matching lengths.
+ * @return Solution; zero or nonfinite pivots are rejected.
+ * @~french
+ * @brief Résout un système tridiagonal par élimination de Thomas sans pivotement en temps linéaire.
+ * @param a Diagonale inférieure, premier élément inutilisé.
+ * @param b Diagonale principale, non vide.
+ * @param c Diagonale supérieure, dernier élément inutilisé.
+ * @param rhs Second membre ; tous les tableaux doivent avoir la même taille.
+ * @return Solution ; les pivots nuls ou non finis sont rejetés.
+ * @~
+ */
 template<typename T>
 std::vector<T> spline_tridiagonal(std::vector<double> a,std::vector<double> b,
     const std::vector<double>& c,std::vector<T> rhs) {
@@ -2535,12 +4702,33 @@ std::vector<T> spline_tridiagonal(std::vector<double> a,std::vector<double> b,
 }
 
 // Piecewise polynomials in normalized local coordinate.
+/** @~english
+ * @brief Stores normalized local polynomial segments and evaluates physical derivatives.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @~french
+ * @brief Stocke les segments polynomiaux locaux normalisés et évalue les dérivées physiques.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @~
+ */
 template<typename T>
 class SplineSegments {
 protected:
     std::vector<double> x_;
     std::vector<std::array<T,4>> coeff_;
     ExtrapolationMode mode_;
+    /**
+     * @~english
+     * @brief Construct a SplineSegments instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de SplineSegments.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     SplineSegments(std::vector<double> x,const std::vector<T>& y,ExtrapolationMode mode)
         :x_(std::move(x)),mode_(mode) {
         if(x_.size()<2 || x_.size()!=y.size()) INTERP_ERROR("Spline: invalid sample shape");
@@ -2572,20 +4760,99 @@ protected:
         return v;
     }
 public:
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param q Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param q Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double q) const {return evaluate(q,0);}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param q Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param q Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(double q) const {return evaluate(q,1);}
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param q Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param q Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(double q) const {return evaluate(q,2);}
+    /** @~english
+     * @brief Return stored knot coordinates.
+     * @~french
+     * @brief Renvoie : Coordonnées des nœuds stockés.
+     * @~
+     */
     const std::vector<double>& xdata() const {return x_;}
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param q Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param q Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<double>& q) const {
         std::vector<T> out;out.reserve(q.size());for(double v:q) out.push_back(eval(v));return out;
     }
 };
 } // namespace core
 
+/** @~english
+ * @brief Piecewise quadratic spline with continuous first derivative.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @~french
+ * @brief Spline quadratique par morceaux à dérivée première continue.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @~
+ */
 template<typename T>
 class QuadraticSplineInterpolator:public core::SplineSegments<T> {
+    /** @~english
+     * @brief Base implementation type.
+     * @~french
+     * @brief Type de l'implémentation de base.
+     * @~
+     */
     using Base=core::SplineSegments<T>;
 public:
+    /**
+     * @~english
+     * @brief Construct a QuadraticSplineInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param initial_slope First derivative at the left endpoint.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de QuadraticSplineInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param initial_slope Dérivée première à l'extrémité gauche.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     QuadraticSplineInterpolator(std::vector<double> x,std::vector<T> y,T initial_slope,
         ExtrapolationMode mode=ExtrapolationMode::None):Base(std::move(x),y,mode) {
         T slope=initial_slope;
@@ -2600,8 +4867,22 @@ public:
     }
 };
 
+/** @~english
+ * @brief Piecewise cubic spline with continuous second derivative.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @~french
+ * @brief Spline cubique par morceaux à dérivée seconde continue.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @~
+ */
 template<typename T>
 class CubicSplineInterpolator:public core::SplineSegments<T> {
+    /** @~english
+     * @brief Base implementation type.
+     * @~french
+     * @brief Type de l'implémentation de base.
+     * @~
+     */
     using Base=core::SplineSegments<T>;
     void build(const std::vector<T>& y,SplineBoundary bc,const T& left,const T& right) {
         const size_t n=y.size();
@@ -2671,12 +4952,44 @@ class CubicSplineInterpolator:public core::SplineSegments<T> {
         }
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a CubicSplineInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param bc Spline boundary condition.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CubicSplineInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param bc Condition aux limites de la spline.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     CubicSplineInterpolator(std::vector<double> x,std::vector<T> y,
         SplineBoundary bc=SplineBoundary::Natural,ExtrapolationMode mode=ExtrapolationMode::None)
         :Base(std::move(x),y,mode) {
         if(bc==SplineBoundary::Clamped) INTERP_ERROR("Spline: clamped requires endpoint slopes");
         build(y,bc,y.front()*0.,y.front()*0.);
     }
+    /**
+     * @~english
+     * @brief Construct a CubicSplineInterpolator instance.
+     * @param x Strictly increasing finite sample coordinates.
+     * @param y Sample values in knot order.
+     * @param left Prescribed left endpoint derivative.
+     * @param right Prescribed right endpoint derivative.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de CubicSplineInterpolator.
+     * @param x Abscisses des échantillons, finies et strictement croissantes.
+     * @param y Valeurs échantillonnées dans l'ordre des nœuds.
+     * @param left Dérivée imposée à l'extrémité gauche.
+     * @param right Dérivée imposée à l'extrémité droite.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     CubicSplineInterpolator(std::vector<double> x,std::vector<T> y,T left,T right,
         ExtrapolationMode mode=ExtrapolationMode::None):Base(std::move(x),y,mode) {
         build(y,SplineBoundary::Clamped,left,right);
@@ -2685,11 +4998,49 @@ public:
 
 
 namespace core {
+/** @~english
+ * @brief Local B-spline basis and derivative weights on a nondecreasing knot vector.
+ * @~french
+ * @brief Base B-spline locale et poids de dérivation sur un vecteur de nœuds croissant au sens large.
+ * @~
+ */
 class BSplineBasis {
     std::vector<double> knots_;
     size_t p_,n_;
 public:
-    struct Weights {size_t first;std::vector<double> values;};
+    /** @~english
+     * @brief Local B-spline coefficient range and weights.
+     * @~french
+     * @brief Plage locale de coefficients B-spline et poids.
+     * @~
+     */
+    struct Weights {
+        /** @~english
+         * @brief First active coefficient index.
+         * @~french
+         * @brief Indice du premier coefficient actif.
+         * @~
+         */
+        size_t first;
+        /** @~english
+         * @brief Local basis weights.
+         * @~french
+         * @brief Poids locaux de base.
+         * @~
+         */
+        std::vector<double> values;
+    };
+    /**
+     * @~english
+     * @brief Construct a BSplineBasis instance.
+     * @param knots Knot coordinates defining the polynomial representation.
+     * @param degree B-spline polynomial degree.
+     * @~french
+     * @brief Construit une instance de BSplineBasis.
+     * @param knots Nœuds définissant la représentation polynomiale.
+     * @param degree Degré polynomial de la B-spline.
+     * @~
+     */
     BSplineBasis(std::vector<double> knots,size_t degree)
         :knots_(std::move(knots)),p_(degree),n_(0) {
         if(p_>=knots_.size()/2 || knots_.size()<2)
@@ -2705,11 +5056,52 @@ public:
         if(!(lower()<upper()) || !std::isfinite(knots_.back()-knots_.front()))
             INTERP_ERROR("BSpline: invalid domain");
     }
+    /** @~english
+     * @brief Return polynomial degree of the basis.
+     * @~french
+     * @brief Renvoie : Degré polynomial de la base.
+     * @~
+     */
     size_t degree() const {return p_;}
+    /** @~english
+     * @brief Return number of entries in the represented collection.
+     * @~french
+     * @brief Renvoie : Nombre d'éléments de la collection représentée.
+     * @~
+     */
     size_t size() const {return n_;}
+    /** @~english
+     * @brief Lower domain bound.
+     * @~french
+     * @brief Borne inférieure du domaine.
+     * @~
+     */
     double lower() const {return knots_[p_];}
+    /** @~english
+     * @brief Upper domain bound.
+     * @~french
+     * @brief Borne supérieure du domaine.
+     * @~
+     */
     double upper() const {return knots_[n_];}
+    /** @~english
+     * @brief Return stored knot vector.
+     * @~french
+     * @brief Renvoie : Vecteur de nœuds stocké.
+     * @~
+     */
     const std::vector<double>& knots() const {return knots_;}
+    /**
+     * @~english
+     * @brief Locate the active B-spline knot span.
+     * @param x Query coordinate.
+     * @return Span index.
+     * @~french
+     * @brief Localise l'intervalle actif du vecteur de nœuds B-spline.
+     * @param x Abscisse d'évaluation.
+     * @return Indice de l'intervalle.
+     * @~
+     */
     size_t span(double x) const {
         if(!std::isfinite(x)) INTERP_ERROR("BSpline: nonfinite query");
         if(x>=upper()) return size_t(std::lower_bound(knots_.begin(),knots_.end(),upper())-knots_.begin()-1);
@@ -2717,6 +5109,21 @@ public:
         return size_t(std::upper_bound(knots_.begin(),knots_.end(),x)-knots_.begin()-1);
     }
     // Local Cox-de Boor recurrence and its first two derivatives.
+    /**
+     * @~english
+     * @brief Compute local B-spline weights for a value or derivative.
+     * @param x Query coordinate.
+     * @param order Derivative order, zero through two.
+     * @param mode Extrapolation policy.
+     * @return First coefficient index and local weights.
+     * @~french
+     * @brief Calcule les poids B-spline locaux pour une valeur ou une dérivée.
+     * @param x Abscisse d'évaluation.
+     * @param order Ordre de dérivation, de zéro à deux.
+     * @param mode Politique d'extrapolation.
+     * @return Indice du premier coefficient et poids locaux.
+     * @~
+     */
     Weights weights(double x,unsigned order=0,ExtrapolationMode mode=ExtrapolationMode::None) const {
         if(order>2 || !std::isfinite(x)) INTERP_ERROR("BSpline: invalid query or derivative");
         const double edge=clamp(x,lower(),upper());
@@ -2752,19 +5159,59 @@ public:
 };
 } // namespace core
 
+/** @~english
+ * @brief Tensor-product B-spline coefficient representation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Représentation par coefficients B-spline en produit tensoriel.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template<typename T,size_t N>
 class TensorBSplineInterpolator {
     static_assert(N>0,"Positive spline dimension required");
 public:
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=std::array<double,N>;
+    /** @~english
+     * @brief Knot vectors by axis.
+     * @~french
+     * @brief Vecteurs de nœuds par axe.
+     * @~
+     */
     using Knots=std::array<std::vector<double>,N>;
+    /** @~english
+     * @brief Polynomial degrees by axis.
+     * @~french
+     * @brief Degrés polynomiaux par axe.
+     * @~
+     */
     using Degrees=std::array<size_t,N>;
+    /** @~english
+     * @brief Derivative orders by axis.
+     * @~french
+     * @brief Ordres de dérivation par axe.
+     * @~
+     */
     using Orders=std::array<unsigned,N>;
 private:
     std::vector<core::BSplineBasis> bases_;
     std::array<size_t,N> strides_{};
     std::vector<T> coeff_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Local basis weights.
+     * @~french
+     * @brief Poids locaux de base.
+     * @~
+     */
     using Weights=std::array<core::BSplineBasis::Weights,N>;
     T contract(const Weights& w,size_t d,size_t offset) const {
         if(d==N) return coeff_[offset];
@@ -2779,6 +5226,21 @@ private:
         return {{derivative(p,I)...}};
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a TensorBSplineInterpolator instance.
+     * @param knots Knot coordinates defining the polynomial representation.
+     * @param degrees B-spline polynomial degree along each axis.
+     * @param coefficients Polynomial or spline coefficients in representation order.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de TensorBSplineInterpolator.
+     * @param knots Nœuds définissant la représentation polynomiale.
+     * @param degrees Degré polynomial de la B-spline selon chaque axe.
+     * @param coefficients Coefficients polynomiaux ou de spline dans l'ordre de la représentation.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     TensorBSplineInterpolator(Knots knots,Degrees degrees,std::vector<T> coefficients,
         ExtrapolationMode mode=ExtrapolationMode::None)
         :coeff_(std::move(coefficients)),mode_(mode) {
@@ -2793,23 +5255,97 @@ public:
         if(count!=coeff_.size()) INTERP_ERROR("BSpline: coefficient shape mismatch");
     }
     const core::BSplineBasis& basis(size_t d) const {return bases_.at(d);}
+    /**
+     * @~english
+     * @brief Evaluate the requested mixed partial derivative.
+     * @param p Query coordinate(s).
+     * @param orders Derivative order along each axis.
+     * @return Derivative specified by the orders.
+     * @~french
+     * @brief Évalue la dérivée partielle mixte demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param orders Ordre de dérivation selon chaque axe.
+     * @return Dérivée spécifiée par les ordres.
+     * @~
+     */
     T partial(const Point& p,const Orders& orders) const {
         Weights w{};
         for(size_t d=0;d<N;++d) w[d]=bases_[d].weights(p[d],orders[d],mode_);
         return contract(w,0,0);
     }
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {return partial(p,Orders{});}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& p,size_t d) const {
         if(d>=N) INTERP_ERROR("BSpline: invalid axis");
         Orders o{};o[d]=1;return partial(p,o);
     }
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @param e Zero-based derivative axis.
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @param e Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(const Point& p,size_t d,size_t e) const {
         if(d>=N || e>=N) INTERP_ERROR("BSpline: invalid axis");
         Orders o{};++o[d];++o[e];return partial(p,o);
     }
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param p Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param p Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(p,std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -2817,6 +5353,14 @@ public:
     }
 };
 
+/** @~english
+ * @brief Univariate B-spline coefficient representation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @~french
+ * @brief Représentation unidimensionnelle par coefficients B-spline.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @~
+ */
 template<typename T>
 class BSplineInterpolator {
     core::BSplineBasis basis_;
@@ -2829,17 +5373,88 @@ class BSplineInterpolator {
         return out;
     }
 public:
+    /**
+     * @~english
+     * @brief Construct a BSplineInterpolator instance.
+     * @param knots Knot coordinates defining the polynomial representation.
+     * @param degree B-spline polynomial degree.
+     * @param coefficients Polynomial or spline coefficients in representation order.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de BSplineInterpolator.
+     * @param knots Nœuds définissant la représentation polynomiale.
+     * @param degree Degré polynomial de la B-spline.
+     * @param coefficients Coefficients polynomiaux ou de spline dans l'ordre de la représentation.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     BSplineInterpolator(std::vector<double> knots,size_t degree,std::vector<T> coefficients,
         ExtrapolationMode mode=ExtrapolationMode::None)
         :basis_(std::move(knots),degree),coeff_(std::move(coefficients)),mode_(mode) {
         if(coeff_.size()!=basis_.size()) INTERP_ERROR("BSpline: coefficient count mismatch");
     }
+    /** @~english
+     * @brief Underlying polynomial basis.
+     * @~french
+     * @brief Base polynomiale sous-jacente.
+     * @~
+     */
     const core::BSplineBasis& basis() const {return basis_;}
+    /** @~english
+     * @brief Return stored coefficients in representation order.
+     * @~french
+     * @brief Renvoie : Coefficients stockés dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& coefficients() const {return coeff_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param x Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double x) const {return evaluate(x,0);}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(double x) const {return evaluate(x,1);}
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(double x) const {return evaluate(x,2);}
     // Independent de Boor evaluation on the closed base interval.
+    /**
+     * @~english
+     * @brief Evaluate the B-spline using the de Boor algorithm.
+     * @param x Query coordinate(s).
+     * @return Spline value.
+     * @~french
+     * @brief Évalue la B-spline par l'algorithme de de Boor.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Valeur de la spline.
+     * @~
+     */
     T eval_de_boor(double x) const {
         if(!std::isfinite(x) || x<basis_.lower() || x>basis_.upper()) return eval(x);
         const size_t p=basis_.degree(),s=basis_.span(x);
@@ -2854,6 +5469,17 @@ public:
             }
         return d[p];
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<double>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(double p:points) out.push_back(eval(p));
@@ -2865,6 +5491,25 @@ public:
 // Tensor-product collocation on a Cartesian sample grid, using
 // successive axis-wise QR solves rather than a full Kronecker matrix.
 template<size_t N>
+/**
+ * @~english
+ * @brief Fit scalar tensor B-spline coefficients by successive axis-wise least-squares solves.
+ * @param knots Knot vector or segment boundaries.
+ * @param degrees Degree along each axis.
+ * @param axes Sample coordinate vectors, one per axis.
+ * @param values Sample values in grid or cloud order.
+ * @param mode Extrapolation policy.
+ * @return Constructed interpolator.
+ * @~french
+ * @brief Ajuste les coefficients scalaires B-spline tensoriels par résolutions successives de moindres carrés selon les axes.
+ * @param knots Vecteur de nœuds ou bornes des segments.
+ * @param degrees Degré selon chaque axe.
+ * @param axes Vecteurs de coordonnées échantillonnées, un par axe.
+ * @param values Valeurs dans l'ordre de la grille ou du nuage.
+ * @param mode Politique d'extrapolation.
+ * @return Interpolateur construit.
+ * @~
+ */
 TensorBSplineInterpolator<double,N> fit_tensor_bspline(
     typename TensorBSplineInterpolator<double,N>::Knots knots,
     typename TensorBSplineInterpolator<double,N>::Degrees degrees,
@@ -2908,6 +5553,25 @@ TensorBSplineInterpolator<double,N> fit_tensor_bspline(
 }
 
 // Scalar collocation / least squares with explicit knot vector.
+/**
+ * @~english
+ * @brief Fit scalar B-spline coefficients by least squares with rank checking.
+ * @param knots Knot vector or segment boundaries.
+ * @param degree Polynomial degree.
+ * @param x Sample coordinates.
+ * @param y Sample values.
+ * @param mode Extrapolation policy.
+ * @return Constructed interpolator.
+ * @~french
+ * @brief Ajuste les coefficients scalaires B-spline par moindres carrés avec contrôle du rang.
+ * @param knots Vecteur de nœuds ou bornes des segments.
+ * @param degree Degré polynomial.
+ * @param x Coordonnées des échantillons.
+ * @param y Valeurs échantillonnées.
+ * @param mode Politique d'extrapolation.
+ * @return Interpolateur construit.
+ * @~
+ */
 inline BSplineInterpolator<double> fit_bspline(std::vector<double> knots,size_t degree,
     const std::vector<double>& x,const std::vector<double>& y,
     ExtrapolationMode mode=ExtrapolationMode::None) {
@@ -2936,17 +5600,63 @@ namespace core {
  * Distance is Euclidean in scaled coordinates. Exact duplicate points
  * are rejected; the caller must consolidate repeated observations.
  */
+/** @~english
+ * @brief Immutable scattered coordinates with scaled distance and deterministic neighbor selection.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Coordonnées dispersées immuables avec distance mise à l'échelle et sélection déterministe des voisins.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template<size_t N>
 class ScatteredPointCloud {
     static_assert(N>0,"Positive point dimension required");
 public:
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=std::array<double,N>;
-    struct Neighbor {size_t index;double distance;};
+    /** @~english
+     * @brief Neighbor index and metric distance.
+     * @~french
+     * @brief Indice du voisin et distance métrique.
+     * @~
+     */
+    struct Neighbor {
+        /** @~english
+         * @brief Original sample index.
+         * @~french
+         * @brief Indice original de l'échantillon.
+         * @~
+         */
+        size_t index;
+        /** @~english
+         * @brief Scaled distance to the query.
+         * @~french
+         * @brief Distance mise à l'échelle jusqu'à la requête.
+         * @~
+         */
+        double distance;
+    };
 private:
     std::vector<Point> points_;
     Point scales_;
 public:
     static Point unit_scales() {Point s{};s.fill(1.);return s;}
+    /**
+     * @~english
+     * @brief Construct a ScatteredPointCloud instance.
+     * @param points Scattered sample coordinates.
+     * @param scales Positive coordinate scales for the distance metric.
+     * @~french
+     * @brief Construit une instance de ScatteredPointCloud.
+     * @param points Coordonnées des échantillons dispersés.
+     * @param scales Échelles positives des coordonnées pour la métrique.
+     * @~
+     */
     explicit ScatteredPointCloud(std::vector<Point> points,Point scales=unit_scales())
         :points_(std::move(points)),scales_(scales) {
         if(points_.empty()) INTERP_ERROR("Scattered: empty point cloud");
@@ -2960,9 +5670,40 @@ public:
     static void validate(const Point& p) {
         for(double q:p) if(!std::isfinite(q)) INTERP_ERROR("Scattered: nonfinite coordinate");
     }
+    /** @~english
+     * @brief Original sample coordinates.
+     * @~french
+     * @brief Coordonnées originales des échantillons.
+     * @~
+     */
     const std::vector<Point>& points() const {return points_;}
+    /** @~english
+     * @brief Metric coordinate scales.
+     * @~french
+     * @brief Échelles des coordonnées de la métrique.
+     * @~
+     */
     const Point& scales() const {return scales_;}
+    /** @~english
+     * @brief Return number of entries in the represented collection.
+     * @~french
+     * @brief Renvoie : Nombre d'éléments de la collection représentée.
+     * @~
+     */
     size_t size() const {return points_.size();}
+    /**
+     * @~english
+     * @brief Compute scaled Euclidean distance with finite-result checks.
+     * @param a First point.
+     * @param b Second point.
+     * @return Scaled distance.
+     * @~french
+     * @brief Calcule la distance euclidienne mise à l'échelle avec contrôle du résultat fini.
+     * @param a Premier point.
+     * @param b Second point.
+     * @return Distance mise à l'échelle.
+     * @~
+     */
     double distance(const Point& a,const Point& b) const {
         validate(a);validate(b);
         double r=0;
@@ -2975,6 +5716,20 @@ public:
             INTERP_ERROR("Scattered: metric overflow or underflow");
         return r;
     }
+    /** @~english
+     * @brief Select neighbors by a linear scan, sorted by distance then original index.
+     * @param p Query point.
+     * @param count Maximum count; zero selects all eligible points.
+     * @param radius Positive inclusive radius in scaled metric coordinates.
+     * @return Selected neighbors, possibly empty.
+     * @~french
+     * @brief Sélectionne les voisins par parcours linéaire, triés par distance puis indice original.
+     * @param p Point de requête.
+     * @param count Nombre maximal ; zéro sélectionne tous les voisins admissibles.
+     * @param radius Rayon inclusif positif dans la métrique mise à l'échelle.
+     * @return Voisins sélectionnés, éventuellement aucun.
+     * @~
+     */
     std::vector<Neighbor> neighbors(const Point& p,size_t count=0,
         double radius=std::numeric_limits<double>::infinity()) const {
         validate(p);
@@ -3000,14 +5755,60 @@ public:
  * one neighbor inside the optional radius. No convex-hull restriction.
  * count=0 uses all neighbors; exact sample hits return the sample value.
  */
+/** @~english
+ * @brief Inverse-distance weighted interpolation of scattered samples.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Interpolation de données dispersées par pondération inverse des distances.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template<typename T,size_t N>
 class IDWInterpolator {
 public:
+    /** @~english
+     * @brief Scattered point cloud type.
+     * @~french
+     * @brief Type de nuage de points dispersés.
+     * @~
+     */
     using Cloud=core::ScatteredPointCloud<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Cloud::Point;
+    /** @~english
+     * @brief Algorithm configuration.
+     * @~french
+     * @brief Configuration de l'algorithme.
+     * @~
+     */
     struct Options {
+        /** @~english
+         * @brief Positive inverse-distance exponent.
+         * @~french
+         * @brief Exposant positif de pondération inverse des distances.
+         * @~
+         */
         double power=2.;
+        /** @~english
+         * @brief Maximum neighbor count; zero selects all eligible points.
+         * @~french
+         * @brief Nombre maximal de voisins ; zéro sélectionne tous les points admissibles.
+         * @~
+         */
         size_t neighbors=0;
+        /** @~english
+         * @brief Inclusive radius in scaled metric coordinates.
+         * @~french
+         * @brief Rayon inclusif dans la métrique mise à l'échelle.
+         * @~
+         */
         double radius=std::numeric_limits<double>::infinity();
     };
 private:
@@ -3026,8 +5827,31 @@ public:
         Options options=Options{},Point scales=Cloud::unit_scales())
         :IDWInterpolator(std::make_shared<Cloud>(std::move(points),scales),
             std::move(values),options) {}
+    /** @~english
+     * @brief Underlying immutable point cloud.
+     * @~french
+     * @brief Nuage de points immuable sous-jacent.
+     * @~
+     */
     const Cloud& cloud() const {return *cloud_;}
+    /** @~english
+     * @brief Return stored sample or nodal data in representation order.
+     * @~french
+     * @brief Renvoie : Données échantillonnées ou nodales dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<T>& ydata() const {return values_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {
         auto ns=cloud_->neighbors(p,options_.neighbors,options_.radius);
         if(ns.empty()) INTERP_ERROR("IDW: no neighbor within radius");
@@ -3042,22 +5866,119 @@ public:
         }
         return out*(1/sum);
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
     }
+    /** @~english
+     * @brief Evaluate a contiguous array of queries in input order.
+     * @param points Input array of at least n queries.
+     * @param n Number of queries.
+     * @param out Writable array of at least n values.
+     * @~french
+     * @brief Évalue un tableau contigu de requêtes dans l'ordre d'entrée.
+     * @param points Tableau d'au moins n requêtes.
+     * @param n Nombre de requêtes.
+     * @param out Tableau accessible en écriture d'au moins n valeurs.
+     * @~
+     */
     void eval_batch(const Point* points,size_t n,T* out) const {
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
-template<typename T,size_t N> using ShepardInterpolator=IDWInterpolator<T,N>;
+/** @~english
+ * @brief Alias for inverse-distance weighted interpolation.
+ * @tparam T Value type.
+ * @~french
+ * @brief Alias de l'interpolation par pondération inverse des distances.
+ * @tparam T Type des valeurs.
+ * @~
+ */
+template<typename T,size_t N>
+using ShepardInterpolator=IDWInterpolator<T,N>;
 
 
-enum class RBFKernel { Gaussian, Multiquadric, InverseMultiquadric,
-    ThinPlateSpline, Polyharmonic, WendlandC2 };
+/** @~english
+ * @brief Radial kernel families for scattered interpolation.
+ * @~french
+ * @brief Familles de noyaux radiaux pour données dispersées.
+ * @~
+ */
+enum class RBFKernel {
+    /** @~english
+     * @brief Gaussian radial kernel.
+     * @~french
+     * @brief Noyau radial gaussien.
+     * @~
+     */
+    Gaussian,
+    /** @~english
+     * @brief Multiquadric radial kernel.
+     * @~french
+     * @brief Noyau radial multiquadrique.
+     * @~
+     */
+    Multiquadric,
+    /** @~english
+     * @brief Inverse multiquadric radial kernel.
+     * @~french
+     * @brief Noyau radial multiquadrique inverse.
+     * @~
+     */
+    InverseMultiquadric,
+    /** @~english
+     * @brief Thin-plate spline kernel.
+     * @~french
+     * @brief Noyau spline plaque mince.
+     * @~
+     */
+    ThinPlateSpline,
+    /** @~english
+     * @brief Polyharmonic kernel with configurable order.
+     * @~french
+     * @brief Noyau polyharmonique d'ordre configurable.
+     * @~
+     */
+    Polyharmonic,
+    /** @~english
+     * @brief Compactly supported C2 Wendland kernel.
+     * @~french
+     * @brief Noyau de Wendland C2 à support compact.
+     * @~
+     */
+    WendlandC2
+};
 
 namespace core {
+/**
+ * @~english
+ * @brief Evaluate a radial kernel.
+ * @param kernel Kernel family.
+ * @param r Scaled radial distance.
+ * @param epsilon Shape parameter.
+ * @param order Polyharmonic order.
+ * @return Kernel value.
+ * @~french
+ * @brief Évalue un noyau radial.
+ * @param kernel Famille de noyau.
+ * @param r Distance radiale mise à l'échelle.
+ * @param epsilon Paramètre de forme.
+ * @param order Ordre polyharmonique.
+ * @return Valeur du noyau.
+ * @~
+ */
 inline double rbf_value(RBFKernel kernel,double r,double epsilon,unsigned order) {
     if(!(r>=0) || !std::isfinite(r) || !(epsilon>0) || !std::isfinite(epsilon))
         INTERP_ERROR("RBF: invalid distance or shape");
@@ -3080,6 +6001,19 @@ inline double rbf_value(RBFKernel kernel,double r,double epsilon,unsigned order)
     if(!std::isfinite(v)) INTERP_ERROR("RBF: kernel overflow");
     return v;
 }
+/**
+ * @~english
+ * @brief Determine the minimum augmentation degree used by the kernel implementation.
+ * @param k Kernel family.
+ * @param order Polyharmonic order.
+ * @return Minimum degree; zero alone does not distinguish optional augmentation.
+ * @~french
+ * @brief Détermine le degré minimal d'augmentation utilisé par l'implémentation du noyau.
+ * @param k Famille de noyau.
+ * @param order Ordre polyharmonique.
+ * @return Degré minimal ; zéro seul ne distingue pas une augmentation facultative.
+ * @~
+ */
 inline unsigned rbf_min_polynomial_degree(RBFKernel k,unsigned order) {
     switch(k) {
     case RBFKernel::Multiquadric:return 0;
@@ -3090,17 +6024,81 @@ inline unsigned rbf_min_polynomial_degree(RBFKernel k,unsigned order) {
 }
 } // namespace core
 
+/** @~english
+ * @brief Radial basis function interpolation with optional polynomial augmentation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Interpolation par fonctions de base radiales avec augmentation polynomiale optionnelle.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template<typename T,size_t N>
 class RBFInterpolator {
 public:
+    /** @~english
+     * @brief Scattered point cloud type.
+     * @~french
+     * @brief Type de nuage de points dispersés.
+     * @~
+     */
     using Cloud=core::ScatteredPointCloud<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Cloud::Point;
+    /** @~english
+     * @brief Monomial exponents by axis.
+     * @~french
+     * @brief Exposants des monômes par axe.
+     * @~
+     */
     using Powers=std::array<unsigned,N>;
+    /** @~english
+     * @brief Algorithm configuration.
+     * @~french
+     * @brief Configuration de l'algorithme.
+     * @~
+     */
     struct Options {
+        /** @~english
+         * @brief Radial kernel family.
+         * @~french
+         * @brief Famille de noyaux radiaux.
+         * @~
+         */
         RBFKernel kernel=RBFKernel::Gaussian;
+        /** @~english
+         * @brief Positive kernel shape parameter.
+         * @~french
+         * @brief Paramètre de forme positif du noyau.
+         * @~
+         */
         double epsilon=1.;
+        /** @~english
+         * @brief Polyharmonic order, from one to five.
+         * @~french
+         * @brief Ordre polyharmonique, de un à cinq.
+         * @~
+         */
         unsigned polyharmonic_order=3;
+        /** @~english
+         * @brief Polynomial augmentation degree; -1 selects the automatic minimum or none for positive definite kernels.
+         * @~french
+         * @brief Degré d'augmentation polynomiale ; -1 sélectionne le minimum automatique ou aucune augmentation pour les noyaux définis positifs.
+         * @~
+         */
         int polynomial_degree=-1; // automatic minimum, or no polynomial for PD kernels
+        /** @~english
+         * @brief Nonnegative diagonal regularization of the kernel system.
+         * @~french
+         * @brief Régularisation diagonale non négative du système de noyaux.
+         * @~
+         */
         double regularization=0.;
     };
 private:
@@ -3155,11 +6153,52 @@ public:
         if(weights_.size()!=cloud_->size() || polynomial_.size()!=powers_.size())
             INTERP_ERROR("RBF: coefficient shape mismatch");
     }
+    /** @~english
+     * @brief Underlying immutable point cloud.
+     * @~french
+     * @brief Nuage de points immuable sous-jacent.
+     * @~
+     */
     const Cloud& cloud() const {return *cloud_;}
+    /** @~english
+     * @brief Stored algorithm configuration.
+     * @~french
+     * @brief Configuration stockée de l'algorithme.
+     * @~
+     */
     const Options& options() const {return options_;}
+    /** @~english
+     * @brief Monomial exponents in coefficient order.
+     * @~french
+     * @brief Exposants des monômes dans l'ordre des coefficients.
+     * @~
+     */
     const std::vector<Powers>& polynomial_powers() const {return powers_;}
+    /** @~english
+     * @brief Radial coefficients.
+     * @~french
+     * @brief Coefficients radiaux.
+     * @~
+     */
     const std::vector<T>& weights() const {return weights_;}
+    /** @~english
+     * @brief Polynomial augmentation coefficients.
+     * @~french
+     * @brief Coefficients d'augmentation polynomiale.
+     * @~
+     */
     const std::vector<T>& polynomial_coefficients() const {return polynomial_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {
         Cloud::validate(p);
         T out=weights_[0]*kernel(p,cloud_->points()[0]);
@@ -3169,6 +6208,17 @@ public:
             out=out+polynomial_[i]*monomial(p,powers_[i]);
         return out;
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -3177,6 +6227,21 @@ public:
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
     // Generic RHS: factor the scalar system once, apply its QR solve
     // to scalar unit vectors to obtain a linear combination of samples.
+    /**
+     * @~english
+     * @brief Fit coefficients to the supplied samples using the Eigen-backed linear algebra implementation.
+     * @param cloud Shared immutable point cloud.
+     * @param values Sample values in grid or cloud order.
+     * @param options Algorithm configuration.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Ajuste les coefficients aux échantillons fournis avec l'implémentation algébrique Eigen.
+     * @param cloud Nuage de points immuable partagé.
+     * @param values Valeurs dans l'ordre de la grille ou du nuage.
+     * @param options Configuration de l'algorithme.
+     * @return Interpolateur construit.
+     * @~
+     */
     static RBFInterpolator fit(std::shared_ptr<const Cloud> cloud,
         const std::vector<T>& values,Options options=Options{}) {
         if(!cloud || values.size()!=cloud->size()) INTERP_ERROR("RBF: invalid sample shape");
@@ -3206,11 +6271,39 @@ public:
         }
         return out;
     }
+    /**
+     * @~english
+     * @brief Fit coefficients to the supplied samples using the Eigen-backed linear algebra implementation.
+     * @param points Scattered sample coordinates.
+     * @param values Sample values in grid or cloud order.
+     * @param options Algorithm configuration.
+     * @param scales Positive metric coordinate scales.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Ajuste les coefficients aux échantillons fournis avec l'implémentation algébrique Eigen.
+     * @param points Coordonnées des échantillons dispersés.
+     * @param values Valeurs dans l'ordre de la grille ou du nuage.
+     * @param options Configuration de l'algorithme.
+     * @param scales Échelles positives des coordonnées de la métrique.
+     * @return Interpolateur construit.
+     * @~
+     */
     static RBFInterpolator fit(std::vector<Point> points,const std::vector<T>& values,
         Options options=Options{},Point scales=Cloud::unit_scales()) {
         return fit(std::make_shared<Cloud>(std::move(points),scales),values,options);
     }
 private:
+    /**
+     * @~english
+     * @brief Construct a RBFInterpolator instance.
+     * @param cloud Shared immutable scattered point cloud.
+     * @param options Algorithm configuration.
+     * @~french
+     * @brief Construit une instance de RBFInterpolator.
+     * @param cloud Nuage de points dispersés immuable partagé.
+     * @param options Configuration de l'algorithme.
+     * @~
+     */
     RBFInterpolator(std::shared_ptr<const Cloud> cloud,Options options)
         :cloud_(std::move(cloud)),options_(options) {initialize();}
 #endif
@@ -3221,14 +6314,68 @@ namespace core {
 /** Nested dyadic hierarchy on [0,1]. Level zero contains both endpoints;
  * level l>0 contains odd multiples of 2^-l.
  */
+/** @~english
+ * @brief Hierarchical dyadic grid with weighted total-level truncation.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Grille dyadique hiérarchique tronquée selon un niveau total pondéré.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template<size_t N>
 class SparseGrid {
     static_assert(N>0,"Positive sparse grid dimension required");
 public:
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=std::array<double,N>;
+    /** @~english
+     * @brief Hierarchical levels by axis.
+     * @~french
+     * @brief Niveaux hiérarchiques par axe.
+     * @~
+     */
     using Levels=std::array<unsigned,N>;
+    /** @~english
+     * @brief Hierarchical indices by axis.
+     * @~french
+     * @brief Indices hiérarchiques par axe.
+     * @~
+     */
     using Indices=std::array<size_t,N>;
-    struct Node {Levels levels;Indices indices;Point point;};
+    /** @~english
+     * @brief Hierarchical sparse-grid node.
+     * @~french
+     * @brief Nœud hiérarchique de grille creuse.
+     * @~
+     */
+    struct Node {
+        /** @~english
+         * @brief Hierarchical levels by axis.
+         * @~french
+         * @brief Niveaux hiérarchiques par axe.
+         * @~
+         */
+        Levels levels;
+        /** @~english
+         * @brief Hierarchical indices by axis.
+         * @~french
+         * @brief Indices hiérarchiques par axe.
+         * @~
+         */
+        Indices indices;
+        /** @~english
+         * @brief Physical node coordinates.
+         * @~french
+         * @brief Coordonnées physiques du nœud.
+         * @~
+         */
+        Point point;
+    };
 private:
     Point lower_,upper_,width_;
     Levels costs_;
@@ -3257,6 +6404,23 @@ private:
     }
 public:
     static Levels unit_costs() {Levels c{};c.fill(1);return c;}
+    /**
+     * @~english
+     * @brief Construct a SparseGrid instance.
+     * @param lower Lower domain bounds.
+     * @param upper Upper domain bounds.
+     * @param budget Weighted total-level budget.
+     * @param costs Positive per-axis level costs.
+     * @param max_nodes Maximum permitted number of grid nodes.
+     * @~french
+     * @brief Construit une instance de SparseGrid.
+     * @param lower Bornes inférieures du domaine.
+     * @param upper Bornes supérieures du domaine.
+     * @param budget Budget de niveau total pondéré.
+     * @param costs Coûts de niveau positifs par axe.
+     * @param max_nodes Nombre maximal de nœuds autorisé.
+     * @~
+     */
     SparseGrid(Point lower,Point upper,unsigned budget,Levels costs=unit_costs(),
         size_t max_nodes=1000000)
         :lower_(lower),upper_(upper),costs_(costs),budget_(budget),limit_(max_nodes) {
@@ -3280,12 +6444,55 @@ public:
         if(std::adjacent_find(p.begin(),p.end())!=p.end())
             INTERP_ERROR("SparseGrid: duplicate physical nodes");
     }
+    /** @~english
+     * @brief Hierarchical nodes in representation order.
+     * @~french
+     * @brief Nœuds hiérarchiques dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<Node>& nodes() const {return nodes_;}
+    /** @~english
+     * @brief Return number of entries in the represented collection.
+     * @~french
+     * @brief Renvoie : Nombre d'éléments de la collection représentée.
+     * @~
+     */
     size_t size() const {return nodes_.size();}
+    /** @~english
+     * @brief Lower domain bound.
+     * @~french
+     * @brief Borne inférieure du domaine.
+     * @~
+     */
     const Point& lower() const {return lower_;}
+    /** @~english
+     * @brief Upper domain bound.
+     * @~french
+     * @brief Borne supérieure du domaine.
+     * @~
+     */
     const Point& upper() const {return upper_;}
     unsigned budget() const {return budget_;}
+    /** @~english
+     * @brief Level costs by axis.
+     * @~french
+     * @brief Coûts de niveau par axe.
+     * @~
+     */
     const Levels& costs() const {return costs_;}
+    /**
+     * @~english
+     * @brief Map physical coordinates to the unit hypercube coordinate system.
+     * @param p Physical query.
+     * @param mode Extrapolation policy.
+     * @return Normalized coordinates, possibly outside the unit cube.
+     * @~french
+     * @brief Transforme les coordonnées physiques vers le repère de l'hypercube unité.
+     * @param p Requête physique.
+     * @param mode Politique d'extrapolation.
+     * @return Coordonnées normalisées, éventuellement hors du cube unité.
+     * @~
+     */
     Point normalize(const Point& p,ExtrapolationMode mode) const {
         Point t{};
         for(size_t d=0;d<N;++d) {
@@ -3298,6 +6505,19 @@ public:
         }
         return t;
     }
+    /**
+     * @~english
+     * @brief Evaluate the tensor product of hierarchical one-dimensional basis functions.
+     * @param n Hierarchical node descriptor.
+     * @param t Normalized coordinates.
+     * @return Tensor basis value.
+     * @~french
+     * @brief Évalue le produit tensoriel des fonctions de base hiérarchiques unidimensionnelles.
+     * @param n Descripteur du nœud hiérarchique.
+     * @param t Coordonnées normalisées.
+     * @return Valeur de la base tensorielle.
+     * @~
+     */
     static double basis(const Node& n,const Point& t) {
         double v=1;
         for(size_t d=0;d<N;++d) {
@@ -3324,16 +6544,51 @@ public:
 /** Hierarchical tensor hat interpolation on a downward-closed Smolyak
  * index set sum(cost[d]*level[d]) <= budget. Samples follow grid.nodes().
  */
+/** @~english
+ * @brief Hierarchical sparse-grid interpolation using surpluses.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Interpolation hiérarchique sur grille creuse utilisant les surplus.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template<typename T,size_t N>
 class SparseGridInterpolator {
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::SparseGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
 private:
     std::shared_ptr<const Grid> grid_;
     std::vector<T> surplus_;
     ExtrapolationMode mode_;
 public:
+    /**
+     * @~english
+     * @brief Construct a SparseGridInterpolator instance.
+     * @param grid Shared immutable rectilinear grid.
+     * @param values Sample values in the ordering defined by the grid or mesh.
+     * @param mode Extrapolation policy.
+     * @~french
+     * @brief Construit une instance de SparseGridInterpolator.
+     * @param grid Grille rectiligne immuable partagée.
+     * @param values Valeurs dans l'ordre défini par la grille ou le maillage.
+     * @param mode Politique d'extrapolation.
+     * @~
+     */
     SparseGridInterpolator(std::shared_ptr<const Grid> grid,const std::vector<T>& values,
         ExtrapolationMode mode=ExtrapolationMode::None)
         :grid_(std::move(grid)),mode_(mode) {
@@ -3352,6 +6607,21 @@ public:
         }
     }
     template<typename F>
+    /**
+     * @~english
+     * @brief Sample the callable on hierarchical grid nodes and construct the surplus representation.
+     * @param grid Shared hierarchical grid.
+     * @param f Callable evaluated at sample coordinates.
+     * @param mode Extrapolation policy.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Échantillonne la fonction aux nœuds de la grille hiérarchique et construit la représentation par surplus.
+     * @param grid Grille hiérarchique partagée.
+     * @param f Fonction évaluée aux coordonnées échantillonnées.
+     * @param mode Politique d'extrapolation.
+     * @return Interpolateur construit.
+     * @~
+     */
     static SparseGridInterpolator from_function(std::shared_ptr<const Grid> grid,F f,
         ExtrapolationMode mode=ExtrapolationMode::None) {
         if(!grid) INTERP_ERROR("SparseGrid: null grid");
@@ -3359,8 +6629,31 @@ public:
         for(const auto& n:grid->nodes()) values.push_back(f(n.point));
         return SparseGridInterpolator(std::move(grid),values,mode);
     }
+    /** @~english
+     * @brief Return underlying immutable grid.
+     * @~french
+     * @brief Renvoie : Grille immuable sous-jacente.
+     * @~
+     */
     const Grid& grid() const {return *grid_;}
+    /** @~english
+     * @brief Return hierarchical coefficients in node order.
+     * @~french
+     * @brief Renvoie : Coefficients hiérarchiques dans l'ordre des nœuds.
+     * @~
+     */
     const std::vector<T>& surpluses() const {return surplus_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {
         auto t=grid_->normalize(p,mode_);
         T out=surplus_[0]*Grid::basis(grid_->nodes()[0],t);
@@ -3370,6 +6663,17 @@ public:
         }
         return out;
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -3378,38 +6682,201 @@ public:
 };
 
 
-enum class SparseGridStatus { ToleranceReached, EvaluationBudget, LevelLimit };
+/** @~english
+ * @brief Termination reason for adaptive sparse-grid construction.
+ * @~french
+ * @brief Motif d'arrêt de la construction adaptative.
+ * @~
+ */
+enum class SparseGridStatus {
+    /** @~english
+     * @brief Frontier indicator meets tolerance.
+     * @~french
+     * @brief Indicateur du front inférieur ou égal à la tolérance.
+     * @~
+     */
+    ToleranceReached,
+    /** @~english
+     * @brief Evaluation budget prevents further refinement.
+     * @~french
+     * @brief Budget d'évaluations empêchant un raffinement supplémentaire.
+     * @~
+     */
+    EvaluationBudget,
+    /** @~english
+     * @brief Maximum level prevents further refinement.
+     * @~french
+     * @brief Niveau maximal empêchant un raffinement supplémentaire.
+     * @~
+     */
+    LevelLimit
+};
 
 /** Dimension-adaptive hierarchical interpolation. Active frontier blocks
  * are sampled once and included in the approximation immediately.
  */
+/** @~english
+ * @brief Dimension-adaptive hierarchical sparse-grid interpolation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @~french
+ * @brief Interpolation hiérarchique sur grille creuse adaptative en dimension.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @~
+ */
 template<typename T,size_t N>
 class AdaptiveSparseGridInterpolator {
 public:
+    /** @~english
+     * @brief Underlying grid type.
+     * @~french
+     * @brief Type de grille sous-jacente.
+     * @~
+     */
     using Grid=core::SparseGrid<N>;
+    /** @~english
+     * @brief Physical coordinate vector.
+     * @~french
+     * @brief Vecteur de coordonnées physiques.
+     * @~
+     */
     using Point=typename Grid::Point;
+    /** @~english
+     * @brief Hierarchical levels by axis.
+     * @~french
+     * @brief Niveaux hiérarchiques par axe.
+     * @~
+     */
     using Levels=typename Grid::Levels;
+    /** @~english
+     * @brief Hierarchical grid node type.
+     * @~french
+     * @brief Type de nœud de grille hiérarchique.
+     * @~
+     */
     using Node=typename Grid::Node;
+    /** @~english
+     * @brief Algorithm configuration.
+     * @~french
+     * @brief Configuration de l'algorithme.
+     * @~
+     */
     struct Options {
+        /** @~english
+         * @brief Target frontier indicator, not a rigorous global error bound.
+         * @~french
+         * @brief Indicateur cible du front, et non borne rigoureuse de l'erreur globale.
+         * @~
+         */
         double tolerance=1e-6;
+        /** @~english
+         * @brief Maximum total refinement level.
+         * @~french
+         * @brief Niveau total maximal de raffinement.
+         * @~
+         */
         unsigned max_level=12;
+        /** @~english
+         * @brief Maximum number of function evaluations.
+         * @~french
+         * @brief Nombre maximal d'évaluations de la fonction.
+         * @~
+         */
         size_t max_evaluations=10000;
+        /** @~english
+         * @brief Initial isotropic total level.
+         * @~french
+         * @brief Niveau total isotrope initial.
+         * @~
+         */
         unsigned initial_level=1;
+        /** @~english
+         * @brief Extrapolation policy.
+         * @~french
+         * @brief Politique d'extrapolation.
+         * @~
+         */
         ExtrapolationMode mode=ExtrapolationMode::None;
     };
+    /** @~english
+     * @brief Adaptive refinement termination report.
+     * @~french
+     * @brief Rapport d'arrêt du raffinement adaptatif.
+     * @~
+     */
     struct Diagnostics {
+        /** @~english
+         * @brief Termination reason.
+         * @~french
+         * @brief Motif d'arrêt.
+         * @~
+         */
         SparseGridStatus status=SparseGridStatus::LevelLimit;
+        /** @~english
+         * @brief Number of sampled function values.
+         * @~french
+         * @brief Nombre de valeurs échantillonnées.
+         * @~
+         */
         size_t evaluations=0;
+        /** @~english
+         * @brief Sum of maximum surplus norms of active blocks.
+         * @~french
+         * @brief Somme des normes maximales des surplus des blocs actifs.
+         * @~
+         */
         double frontier_indicator=0;
     };
 private:
-    struct Block {Levels levels;double indicator;bool expanded;};
+    /** @~english
+     * @brief Adaptive refinement block.
+     * @~french
+     * @brief Bloc de raffinement adaptatif.
+     * @~
+     */
+    struct Block {
+        /** @~english
+         * @brief Hierarchical levels by axis.
+         * @~french
+         * @brief Niveaux hiérarchiques par axe.
+         * @~
+         */
+        Levels levels;
+        /** @~english
+         * @brief Block surplus indicator.
+         * @~french
+         * @brief Indicateur de surplus du bloc.
+         * @~
+         */
+        double indicator;
+        /** @~english
+         * @brief Whether the block has been expanded.
+         * @~french
+         * @brief Indique si le bloc a été développé.
+         * @~
+         */
+        bool expanded;
+    };
     Point lower_,upper_;
     Options options_;
     Diagnostics diagnostics_;
     std::vector<Node> nodes_;
     std::vector<T> surplus_;
     std::vector<Block> blocks_;
+    /**
+     * @~english
+     * @brief Construct a AdaptiveSparseGridInterpolator instance.
+     * @param lower Lower domain bounds.
+     * @param upper Upper domain bounds.
+     * @param options Algorithm configuration.
+     * @~french
+     * @brief Construit une instance de AdaptiveSparseGridInterpolator.
+     * @param lower Bornes inférieures du domaine.
+     * @param upper Bornes supérieures du domaine.
+     * @param options Configuration de l'algorithme.
+     * @~
+     */
     AdaptiveSparseGridInterpolator(Point lower,Point upper,Options options)
         :lower_(lower),upper_(upper),options_(options) {
         if(!(options.tolerance>=0) || !std::isfinite(options.tolerance) ||
@@ -3488,6 +6955,25 @@ private:
     }
 public:
     template<typename F,typename Norm>
+    /**
+     * @~english
+     * @brief Sample the callable on hierarchical grid nodes and construct the surplus representation.
+     * @param lower Lower domain bounds.
+     * @param upper Upper domain bounds.
+     * @param f Callable evaluated at sample coordinates.
+     * @param norm Callable returning a nonnegative scalar surplus norm.
+     * @param options Algorithm configuration.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Échantillonne la fonction aux nœuds de la grille hiérarchique et construit la représentation par surplus.
+     * @param lower Bornes inférieures du domaine.
+     * @param upper Bornes supérieures du domaine.
+     * @param f Fonction évaluée aux coordonnées échantillonnées.
+     * @param norm Fonction retournant une norme scalaire non négative du surplus.
+     * @param options Configuration de l'algorithme.
+     * @return Interpolateur construit.
+     * @~
+     */
     static AdaptiveSparseGridInterpolator from_function(Point lower,Point upper,F f,Norm norm,
         Options options=Options{}) {
         AdaptiveSparseGridInterpolator out(lower,upper,options);
@@ -3536,13 +7022,59 @@ public:
         return out;
     }
     template<typename F>
+    /**
+     * @~english
+     * @brief Sample the callable on hierarchical grid nodes and construct the surplus representation.
+     * @param lower Lower domain bounds.
+     * @param upper Upper domain bounds.
+     * @param f Callable evaluated at sample coordinates.
+     * @param options Algorithm configuration.
+     * @return Constructed interpolator.
+     * @~french
+     * @brief Échantillonne la fonction aux nœuds de la grille hiérarchique et construit la représentation par surplus.
+     * @param lower Bornes inférieures du domaine.
+     * @param upper Bornes supérieures du domaine.
+     * @param f Fonction évaluée aux coordonnées échantillonnées.
+     * @param options Configuration de l'algorithme.
+     * @return Interpolateur construit.
+     * @~
+     */
     static AdaptiveSparseGridInterpolator from_function(Point lower,Point upper,F f,
         Options options=Options{}) {
         return from_function(lower,upper,f,[](const T& v){using std::abs;return double(abs(v));},options);
     }
+    /** @~english
+     * @brief Return adaptive construction termination report.
+     * @~french
+     * @brief Renvoie : Rapport d'arrêt de la construction adaptative.
+     * @~
+     */
     const Diagnostics& diagnostics() const {return diagnostics_;}
+    /** @~english
+     * @brief Hierarchical nodes in representation order.
+     * @~french
+     * @brief Nœuds hiérarchiques dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<Node>& nodes() const {return nodes_;}
+    /** @~english
+     * @brief Return hierarchical coefficients in node order.
+     * @~french
+     * @brief Renvoie : Coefficients hiérarchiques dans l'ordre des nœuds.
+     * @~
+     */
     const std::vector<T>& surpluses() const {return surplus_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {
         Point t{};
         for(size_t d=0;d<N;++d) {
@@ -3560,6 +7092,17 @@ public:
         }
         return out;
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));

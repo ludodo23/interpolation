@@ -30,3 +30,7 @@ ctest --test-dir <build-directory> -C Release --no-tests=error --output-on-failu
 ```
 
 Record compiler, platform, configuration and commit. For convergence studies use independent evaluation points and report maximum and RMS error, sample count and observed order. For performance studies separate construction and evaluation, repeat measurements and report hardware. These numerical studies are future additions; JUnit does not contain error curves.
+
+## Coverage
+
+Measured line and branch coverage is not yet available. Passing test counts are not coverage measurements.
