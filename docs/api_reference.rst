@@ -62,11 +62,18 @@ derivative. Endpoint tests cover the knot itself, the nearest representable
 points inside and outside, and polynomial continuation farther outside, on
 both a two-knot grid and a multi-segment grid.
 
+.. _extrapolation-mode:
+
+.. doxygenenum:: interpolation::ExtrapolationMode
+   :project: interpolation
+
 .. doxygenclass:: interpolation::Interpolator
    :project: interpolation
    :members:
 
 :ref:`Theory (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
+
+.. _classinterpolation_1_1LinearInterpolator:
 
 .. doxygenclass:: interpolation::LinearInterpolator
    :project: interpolation
@@ -74,17 +81,23 @@ both a two-knot grid and a multi-segment grid.
 
 :ref:`Theory (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
 
+.. _classinterpolation_1_1CubicHermiteInterpolator:
+
 .. doxygenclass:: interpolation::CubicHermiteInterpolator
    :project: interpolation
    :members:
 
 :ref:`Theory (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
 
+.. _classinterpolation_1_1QuinticHermiteInterpolator:
+
 .. doxygenclass:: interpolation::QuinticHermiteInterpolator
    :project: interpolation
    :members:
 
 :ref:`Theory (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
+
+.. _classinterpolation_1_1CatmullRomInterpolator:
 
 .. doxygenclass:: interpolation::CatmullRomInterpolator
    :project: interpolation
