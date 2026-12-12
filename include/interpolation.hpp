@@ -188,6 +188,13 @@ enum class ExtrapolationMode {
  *
  * Boundary values are clamped to the first/last interval.
  */
+/**
+ * @~english
+ * @brief Abstract interval search over shared finite strictly increasing knots. Queries outside the domain select a boundary interval.
+ * @~french
+ * @brief Recherche abstraite d'intervalles sur des nœuds partagés, finis et strictement croissants. Les requêtes hors domaine sélectionnent un intervalle extrême.
+ * @~
+ */
 class IntervalSearch {
 public:
     /**
@@ -232,6 +239,19 @@ public:
     IntervalSearch() = delete;
     virtual ~IntervalSearch() = default;
 
+    /**
+     * @~english
+     * @brief Find a boundary or interior interval for a finite query.
+     * @param X Physical query coordinate.
+     * @return Zero-based interval index between 0 and knot count minus two.
+     * @note Nonfinite queries are rejected.
+     * @~french
+     * @brief Trouve un intervalle intérieur ou extrême pour une requête finie.
+     * @param X Abscisse physique.
+     * @return Indice entre zéro et le nombre de nœuds moins deux.
+     * @note Les requêtes non finies sont rejetées.
+     * @~
+     */
     int find(double X) const {
         if (!std::isfinite(X)) {
             INTERP_ERROR("IntervalSearch: query must be finite");
@@ -247,10 +267,28 @@ public:
         return find_impl(X);
     }
 
+    /**
+     * @~english
+     * @brief Access the shared knot coordinates.
+     * @return Borrowed reference to the knot vector.
+     * @~french
+     * @brief Accède aux coordonnées des nœuds partagés.
+     * @return Référence empruntée au vecteur de nœuds.
+     * @~
+     */
     const std::vector<double>& x() const {
         return *x_;
     }
 
+    /**
+     * @~english
+     * @brief Share ownership of the immutable knot vector.
+     * @return Shared pointer retaining the knot vector.
+     * @~french
+     * @brief Partage la propriété du vecteur de nœuds immuable.
+     * @return Pointeur partagé conservant le vecteur de nœuds.
+     * @~
+     */
     std::shared_ptr<const std::vector<double>> xpointer() const {
         return x_;
     }
@@ -264,6 +302,17 @@ protected:
         return static_cast<int>(x_->size()) - 2;
     }
 
+    /**
+     * @~english
+     * @brief Locate an interior query using the concrete strategy.
+     * @param X Finite coordinate strictly inside the knot range.
+     * @return Interval index.
+     * @~french
+     * @brief Localise une requête intérieure selon la stratégie concrète.
+     * @param X Abscisse finie strictement intérieure au domaine.
+     * @return Indice de l'intervalle.
+     * @~
+     */
     virtual int find_impl(double X) const = 0;
 
     std::shared_ptr<const std::vector<double>> x_;
@@ -271,6 +320,13 @@ protected:
 
 /**
  * @brief Binary search.
+ */
+/**
+ * @~english
+ * @brief Binary interval search in logarithmic time, selecting the right interval at interior knots.
+ * @~french
+ * @brief Recherche dichotomique en temps logarithmique, sélectionnant l'intervalle droit aux nœuds intérieurs.
+ * @~
  */
 class BinarySearchInterval : public IntervalSearch {
 public:
@@ -304,6 +360,13 @@ protected:
  * @brief Cached interval search efficient for monotonic queries.
  *
  * Keeps the last interval index and walks forward/backward from it.
+ */
+/**
+ * @~english
+ * @brief Search from an atomic cached index; worst-case linear time, efficient for nearby queries. Concurrent reads require immutable knots and no concurrent assignment.
+ * @~french
+ * @brief Recherche depuis un indice atomique mémorisé ; temps linéaire au pire, efficace pour les requêtes proches. Les lectures concurrentes exigent des nœuds immuables et aucune affectation concurrente.
+ * @~
  */
 class LinearCachedIntervalSearch : public IntervalSearch {
 public:
@@ -384,6 +447,13 @@ private:
  * @brief Uniform grid interval search.
  *
  * Assumes constant spacing.
+ */
+/**
+ * @~english
+ * @brief Constant-time arithmetic interval search on uniformly spaced knots; spacing is checked at construction.
+ * @~french
+ * @brief Recherche arithmétique en temps constant sur des nœuds uniformément espacés ; le pas est vérifié à la construction.
+ * @~
  */
 class UniformGridIntervalSearch : public IntervalSearch {
 public:
@@ -578,6 +648,17 @@ public:
      * @brief Find the interpolation interval.
      *
      * In ExtrapolationMode::Throw, reject queries outside the knot range.
+     */
+    /**
+     * @~english
+     * @brief Select the interval and enforce strict extrapolation when requested.
+     * @param X Query coordinate.
+     * @return Interval index.
+     * @~french
+     * @brief Sélectionne l'intervalle et applique le contrôle strict hors domaine si demandé.
+     * @param X Abscisse d'évaluation.
+     * @return Indice de l'intervalle.
+     * @~
      */
     virtual int search(double X) const {
         if (extrapolate_mode_ == ExtrapolationMode::Throw
@@ -2592,6 +2673,17 @@ public:
         if(axis>=N) INTERP_ERROR("MultilinearInterpolator: invalid derivative axis");
         return partial(grid_->locate(point,mode_),axis);
     }
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param point Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param point Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& point) const {
         return gradient_impl(grid_->locate(point,mode_),std::make_index_sequence<N>{});
     }
@@ -2892,6 +2984,17 @@ public:
         if(a>=N || b>=N) INTERP_ERROR("TensorLagrange: invalid derivative axis");
         Orders orders{};++orders[a];++orders[b];return partial(point,orders);
     }
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param point Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param point Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& point) const {
         return gradient_impl(point,std::make_index_sequence<N>{});
     }
@@ -3295,6 +3398,17 @@ public:
         if(d>=N || e>=N) INTERP_ERROR("TensorHermite: invalid derivative axis");
         Orders o{};++o[d];++o[e];return partial(p,o);
     }
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param p Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param p Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(p,std::make_index_sequence<N>{});
     }
@@ -3561,6 +3675,17 @@ public:
     T derivative(const Point& p,size_t d) const {
         auto l=locate(p);return combine(l.cell,maps_[l.cell].derivative(d));
     }
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param p Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param p Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(locate(p).cell,std::make_index_sequence<N>{});
     }
@@ -3714,6 +3839,17 @@ public:
      * @~
      */
     T derivative(const Point& p,size_t d) const {return partial(locate(p),d);}
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param p Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param p Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(locate(p),std::make_index_sequence<N>{});
     }
@@ -3948,6 +4084,17 @@ public:
      * @~
      */
     T derivative(const Point& p,size_t d) const {return partial(locate(p),d);}
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param p Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param p Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(locate(p),std::make_index_sequence<N>{});
     }
@@ -4604,6 +4751,17 @@ public:
         if(d>=N || e>=N) INTERP_ERROR("BSpline: invalid axis");
         Orders o{};++o[d];++o[e];return partial(p,o);
     }
+    /**
+     * @~english
+     * @brief Evaluate all first partial derivatives in physical coordinates.
+     * @param p Query point.
+     * @return Derivatives in axis order.
+     * @~french
+     * @brief Évalue toutes les dérivées partielles premières en coordonnées physiques.
+     * @param p Point d'évaluation.
+     * @return Dérivées dans l'ordre des axes.
+     * @~
+     */
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(p,std::make_index_sequence<N>{});
     }
