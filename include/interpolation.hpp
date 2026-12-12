@@ -2506,6 +2506,17 @@ public:
      */
     size_t size() const { return size_; }
 
+    /**
+     * @~english
+     * @brief Convert a checked multi-index to a flat last-axis-fastest offset.
+     * @param index Grid node multi-index.
+     * @return Flat offset.
+     * @~french
+     * @brief Convertit un multi-indice contrôlé en indice linéaire, dernier axe variant le plus vite.
+     * @param index Multi-indice du nœud.
+     * @return Indice linéaire.
+     * @~
+     */
     size_t flat_index(const Index& index) const {
         size_t offset=0;
         for(size_t d=0;d<N;++d) {
@@ -2515,6 +2526,19 @@ public:
         return offset;
     }
 
+    /**
+     * @~english
+     * @brief Locate the rectilinear cell and compute local fractions.
+     * @param point Physical query point.
+     * @param mode Extrapolation policy.
+     * @return Cell descriptor.
+     * @~french
+     * @brief Localise la cellule rectiligne et calcule les fractions locales.
+     * @param point Point physique.
+     * @param mode Politique d'extrapolation.
+     * @return Descripteur de cellule.
+     * @~
+     */
     Cell locate(const Point& point, ExtrapolationMode mode) const {
         Cell c{};
         for(size_t d=0;d<N;++d) {
@@ -3536,6 +3560,17 @@ public:
         for(size_t i=0;i<N;++i) for(size_t j=0;j<N;++j)
             inverse_[i][j]=a[i][N+j];
     }
+    /**
+     * @~english
+     * @brief Map a physical point to affine barycentric coordinates.
+     * @param p Physical point.
+     * @return Barycentric coordinates, not restricted to the simplex interior.
+     * @~french
+     * @brief Transforme un point physique en coordonnées barycentriques affines.
+     * @param p Point physique.
+     * @return Coordonnées barycentriques, non limitées à l'intérieur du simplexe.
+     * @~
+     */
     Coordinates coordinates(const Point& p) const {
         Point q{};
         for(size_t d=0;d<N;++d) {
@@ -3550,6 +3585,17 @@ public:
         for(double v:l) if(!std::isfinite(v)) INTERP_ERROR("Simplex: coordinate overflow");
         return l;
     }
+    /**
+     * @~english
+     * @brief Return the constant barycentric derivative along a physical axis.
+     * @param d Zero-based axis.
+     * @return Barycentric derivative vector.
+     * @~french
+     * @brief Renvoie la dérivée barycentrique constante selon un axe physique.
+     * @param d Indice de l'axe à partir de zéro.
+     * @return Vecteur des dérivées barycentriques.
+     * @~
+     */
     Coordinates derivative(size_t d) const {
         if(d>=N) INTERP_ERROR("Simplex: invalid derivative axis");
         Coordinates w{};
@@ -3940,6 +3986,21 @@ public:
      */
     size_t size() const {return indices_.size();}
     // Directional derivative in barycentric coordinates, or value if dl=null.
+    /**
+     * @~english
+     * @brief Evaluate a simplex nodal basis polynomial or its directional derivative.
+     * @param i Basis index.
+     * @param l Barycentric coordinates.
+     * @param dl Optional barycentric direction; null requests the value.
+     * @return Basis value or directional derivative.
+     * @~french
+     * @brief Évalue un polynôme de base nodale du simplexe ou sa dérivée directionnelle.
+     * @param i Indice de la base.
+     * @param l Coordonnées barycentriques.
+     * @param dl Direction barycentrique facultative ; nul demande la valeur.
+     * @return Valeur de base ou dérivée directionnelle.
+     * @~
+     */
     double weight(size_t i,const Coordinates& l,const Coordinates* dl=nullptr) const {
         if(i>=size()) INTERP_ERROR("SimplexLagrange: invalid basis index");
         double v=1,d=0;
@@ -4577,6 +4638,17 @@ public:
      * @~
      */
     const std::vector<double>& knots() const {return knots_;}
+    /**
+     * @~english
+     * @brief Locate the active B-spline knot span.
+     * @param x Query coordinate.
+     * @return Span index.
+     * @~french
+     * @brief Localise l'intervalle actif du vecteur de nœuds B-spline.
+     * @param x Abscisse d'évaluation.
+     * @return Indice de l'intervalle.
+     * @~
+     */
     size_t span(double x) const {
         if(!std::isfinite(x)) INTERP_ERROR("BSpline: nonfinite query");
         if(x>=upper()) return size_t(std::lower_bound(knots_.begin(),knots_.end(),upper())-knots_.begin()-1);
@@ -4584,6 +4656,21 @@ public:
         return size_t(std::upper_bound(knots_.begin(),knots_.end(),x)-knots_.begin()-1);
     }
     // Local Cox-de Boor recurrence and its first two derivatives.
+    /**
+     * @~english
+     * @brief Compute local B-spline weights for a value or derivative.
+     * @param x Query coordinate.
+     * @param order Derivative order, zero through two.
+     * @param mode Extrapolation policy.
+     * @return First coefficient index and local weights.
+     * @~french
+     * @brief Calcule les poids B-spline locaux pour une valeur ou une dérivée.
+     * @param x Abscisse d'évaluation.
+     * @param order Ordre de dérivation, de zéro à deux.
+     * @param mode Politique d'extrapolation.
+     * @return Indice du premier coefficient et poids locaux.
+     * @~
+     */
     Weights weights(double x,unsigned order=0,ExtrapolationMode mode=ExtrapolationMode::None) const {
         if(order>2 || !std::isfinite(x)) INTERP_ERROR("BSpline: invalid query or derivative");
         const double edge=clamp(x,lower(),upper());
@@ -5076,6 +5163,19 @@ public:
      * @~
      */
     size_t size() const {return points_.size();}
+    /**
+     * @~english
+     * @brief Compute scaled Euclidean distance with finite-result checks.
+     * @param a First point.
+     * @param b Second point.
+     * @return Scaled distance.
+     * @~french
+     * @brief Calcule la distance euclidienne mise à l'échelle avec contrôle du résultat fini.
+     * @param a Premier point.
+     * @param b Second point.
+     * @return Distance mise à l'échelle.
+     * @~
+     */
     double distance(const Point& a,const Point& b) const {
         validate(a);validate(b);
         double r=0;
@@ -5690,6 +5790,19 @@ public:
     const Point& upper() const {return upper_;}
     unsigned budget() const {return budget_;}
     const Levels& costs() const {return costs_;}
+    /**
+     * @~english
+     * @brief Map physical coordinates to the unit hypercube coordinate system.
+     * @param p Physical query.
+     * @param mode Extrapolation policy.
+     * @return Normalized coordinates, possibly outside the unit cube.
+     * @~french
+     * @brief Transforme les coordonnées physiques vers le repère de l'hypercube unité.
+     * @param p Requête physique.
+     * @param mode Politique d'extrapolation.
+     * @return Coordonnées normalisées, éventuellement hors du cube unité.
+     * @~
+     */
     Point normalize(const Point& p,ExtrapolationMode mode) const {
         Point t{};
         for(size_t d=0;d<N;++d) {
@@ -5702,6 +5815,19 @@ public:
         }
         return t;
     }
+    /**
+     * @~english
+     * @brief Evaluate the tensor product of hierarchical one-dimensional basis functions.
+     * @param n Hierarchical node descriptor.
+     * @param t Normalized coordinates.
+     * @return Tensor basis value.
+     * @~french
+     * @brief Évalue le produit tensoriel des fonctions de base hiérarchiques unidimensionnelles.
+     * @param n Descripteur du nœud hiérarchique.
+     * @param t Coordonnées normalisées.
+     * @return Valeur de la base tensorielle.
+     * @~
+     */
     static double basis(const Node& n,const Point& t) {
         double v=1;
         for(size_t d=0;d<N;++d) {
