@@ -448,7 +448,15 @@ public:
     }
 
     /**
-     * @brief Evaluate at a single X.
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
      */
     virtual T eval(double X) const = 0;
 
@@ -556,6 +564,17 @@ public:
             Interpolator<T>::from_bool(extrapolate)
         ) {}
 
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double X) const override {
         const int i = this->search(X);
 
@@ -701,8 +720,41 @@ public:
         std::shared_ptr<IntervalSearch> search, bool extrapolate
     ) : QuadraticInterpolator(std::move(y),std::move(search),Base::from_bool(extrapolate)) {}
 
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param x Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double x) const override { return evaluate(x,0); }
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(double x) const { return evaluate(x,1); }
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(double x) const { return evaluate(x,2); }
 };
 
@@ -836,7 +888,15 @@ public:
     }
 
     /**
-     * @brief Evaluate y(X).
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
      */
     T eval(double X) const override {
         int i;
@@ -868,9 +928,15 @@ public:
     }
 
     /**
-     * @brief Evaluate dy/dx.
-     *
-     * At a domain endpoint, return the derivative from the interior segment.
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param X Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
      */
     T derivative(double X) const {
         if (this->has_constant_extension_at(X)) {
@@ -905,9 +971,15 @@ public:
     }
 
     /**
-     * @brief Evaluate d²y/dx².
-     *
-     * At a domain endpoint, return the second derivative from the interior segment.
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param X Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
      */
     T second_derivative(double X) const {
         if (this->has_constant_extension_at(X)) {
@@ -1101,7 +1173,15 @@ public:
     }
 
     /**
-     * @brief Evaluate y(X).
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
      */
     T eval(double X) const override {
         int i;
@@ -1161,9 +1241,15 @@ public:
     }
 
     /**
-     * @brief Evaluate dy/dx.
-     *
-     * At a domain endpoint, return the derivative from the interior segment.
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param X Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
      */
     T derivative(double X) const {
         if (this->has_constant_extension_at(X)) {
@@ -1225,9 +1311,15 @@ public:
     }
 
     /**
-     * @brief Evaluate d²y/dx².
-     *
-     * At a domain endpoint, return the second derivative from the interior segment.
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param X Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
      */
     T second_derivative(double X) const {
         if (this->has_constant_extension_at(X)) {
@@ -1351,6 +1443,17 @@ public:
             std::move(s),
             Interpolator<T>::from_bool(extrapolate)) {}
 
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double X) const override {
         const int i = this->search(X);
 
@@ -1636,9 +1739,53 @@ public:
         return PiecewiseChebyshevInterpolator(std::move(knots),std::move(coefficients),std::move(prototype),mode);
     }
 
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param x Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double x) const { return from_eigen_vector(evaluate(x,0)); }
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(double x) const { return from_eigen_vector(evaluate(x,1)); }
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(double x) const { return from_eigen_vector(evaluate(x,2)); }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param x Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<double>& x) const {
         std::vector<T> out; out.reserve(x.size());
         for(double q:x) out.push_back(eval(q));
@@ -1794,10 +1941,34 @@ public:
               std::make_shared<std::vector<T>>(std::move(values)),mode) {}
     const Grid& grid() const { return *grid_; }
     const std::vector<T>& ydata() const { return *values_; }
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param point Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param point Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& point) const {
         const auto c=grid_->locate(point,mode_);
         return contract(c,0,c.offset,N);
     }
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param point Query coordinate(s).
+     * @param axis Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param point Coordonnée(s) d'évaluation.
+     * @param axis Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& point,size_t axis) const {
         if(axis>=N) INTERP_ERROR("MultilinearInterpolator: invalid derivative axis");
         return partial(grid_->locate(point,mode_),axis);
@@ -1805,6 +1976,17 @@ public:
     std::array<T,N> gradient(const Point& point) const {
         return gradient_impl(grid_->locate(point,mode_),std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;
         out.reserve(points.size());
@@ -1961,6 +2143,19 @@ public:
     const Grid& grid() const {return *grid_;}
     const std::vector<T>& ydata() const {return *values_;}
 
+    /**
+     * @~english
+     * @brief Evaluate the requested mixed partial derivative.
+     * @param point Query coordinate(s).
+     * @param orders Derivative order along each axis.
+     * @return Derivative specified by the orders.
+     * @~french
+     * @brief Évalue la dérivée partielle mixte demandée.
+     * @param point Coordonnée(s) d'évaluation.
+     * @param orders Ordre de dérivation selon chaque axe.
+     * @return Dérivée spécifiée par les ordres.
+     * @~
+     */
     T partial(const Point& point,const Orders& orders) const {
         // Clamp only for locating the boundary cell. The basis handles extension.
         const auto cell=grid_->locate(point,mode_==ExtrapolationMode::Throw?
@@ -1970,11 +2165,50 @@ public:
         prepare(point,cell,orders,start,weights,std::make_index_sequence<N>{});
         return contract<0>(weights,grid_->flat_index(start));
     }
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param point Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param point Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& point) const {return partial(point,Orders{});}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param point Query coordinate(s).
+     * @param axis Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param point Coordonnée(s) d'évaluation.
+     * @param axis Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& point,size_t axis) const {
         if(axis>=N) INTERP_ERROR("TensorLagrange: invalid derivative axis");
         Orders orders{};orders[axis]=1;return partial(point,orders);
     }
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param point Query coordinate(s).
+     * @param a Zero-based derivative axis.
+     * @param b Zero-based derivative axis.
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param point Coordonnée(s) d'évaluation.
+     * @param a Indice de l'axe de dérivation, à partir de zéro.
+     * @param b Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(const Point& point,size_t a,size_t b) const {
         if(a>=N || b>=N) INTERP_ERROR("TensorLagrange: invalid derivative axis");
         Orders orders{};++orders[a];++orders[b];return partial(point,orders);
@@ -1982,6 +2216,17 @@ public:
     std::array<T,N> gradient(const Point& point) const {
         return gradient_impl(point,std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -2147,6 +2392,19 @@ public:
         return TensorHermiteInterpolator(g,data,mode);
     }
 
+    /**
+     * @~english
+     * @brief Evaluate the requested mixed partial derivative.
+     * @param p Query coordinate(s).
+     * @param orders Derivative order along each axis.
+     * @return Derivative specified by the orders.
+     * @~french
+     * @brief Évalue la dérivée partielle mixte demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param orders Ordre de dérivation selon chaque axe.
+     * @return Dérivée spécifiée par les ordres.
+     * @~
+     */
     T partial(const Point& p,const Orders& orders) const {
         const auto c=grid_->locate(p,mode_==ExtrapolationMode::Throw?
                                     mode_:ExtrapolationMode::None);
@@ -2179,11 +2437,50 @@ public:
         }
         return contract(w,0,c.offset,0);
     }
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {return partial(p,Orders{});}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& p,size_t d) const {
         if(d>=N) INTERP_ERROR("TensorHermite: invalid derivative axis");
         Orders o{};o[d]=1;return partial(p,o);
     }
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @param e Zero-based derivative axis.
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @param e Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(const Point& p,size_t d,size_t e) const {
         if(d>=N || e>=N) INTERP_ERROR("TensorHermite: invalid derivative axis");
         Orders o{};++o[d];++o[e];return partial(p,o);
@@ -2191,6 +2488,17 @@ public:
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(p,std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -2343,13 +2651,48 @@ public:
             maps_.emplace_back(v);
         }
     }
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {auto l=locate(p);return combine(l.cell,l.weights);}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& p,size_t d) const {
         auto l=locate(p);return combine(l.cell,maps_[l.cell].derivative(d));
     }
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(locate(p).cell,std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -2428,16 +2771,51 @@ public:
         ExtrapolationMode mode=ExtrapolationMode::None)
         :RectilinearSimplexInterpolator(std::make_shared<Grid>(std::move(axes)),
             std::make_shared<std::vector<T>>(std::move(values)),mode) {}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {
         auto s=locate(p);
         T out=(*values_)[s.offsets[0]]*s.weights[0];
         for(size_t j=1;j<=N;++j) out=out+(*values_)[s.offsets[j]]*s.weights[j];
         return out;
     }
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& p,size_t d) const {return partial(locate(p),d);}
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(locate(p),std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -2566,11 +2944,46 @@ public:
         }
     }
     const Basis& basis() const {return basis_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {return combine(locate(p));}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& p,size_t d) const {return partial(locate(p),d);}
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(locate(p),std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -2644,10 +3057,54 @@ protected:
         return v;
     }
 public:
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param q Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param q Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double q) const {return evaluate(q,0);}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param q Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param q Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(double q) const {return evaluate(q,1);}
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param q Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param q Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(double q) const {return evaluate(q,2);}
     const std::vector<double>& xdata() const {return x_;}
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param q Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param q Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<double>& q) const {
         std::vector<T> out;out.reserve(q.size());for(double v:q) out.push_back(eval(v));return out;
     }
@@ -2883,16 +3340,68 @@ public:
         if(count!=coeff_.size()) INTERP_ERROR("BSpline: coefficient shape mismatch");
     }
     const core::BSplineBasis& basis(size_t d) const {return bases_.at(d);}
+    /**
+     * @~english
+     * @brief Evaluate the requested mixed partial derivative.
+     * @param p Query coordinate(s).
+     * @param orders Derivative order along each axis.
+     * @return Derivative specified by the orders.
+     * @~french
+     * @brief Évalue la dérivée partielle mixte demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param orders Ordre de dérivation selon chaque axe.
+     * @return Dérivée spécifiée par les ordres.
+     * @~
+     */
     T partial(const Point& p,const Orders& orders) const {
         Weights w{};
         for(size_t d=0;d<N;++d) w[d]=bases_[d].weights(p[d],orders[d],mode_);
         return contract(w,0,0);
     }
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {return partial(p,Orders{});}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(const Point& p,size_t d) const {
         if(d>=N) INTERP_ERROR("BSpline: invalid axis");
         Orders o{};o[d]=1;return partial(p,o);
     }
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param p Query coordinate(s).
+     * @param d Zero-based derivative axis.
+     * @param e Zero-based derivative axis.
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param p Coordonnée(s) d'évaluation.
+     * @param d Indice de l'axe de dérivation, à partir de zéro.
+     * @param e Indice de l'axe de dérivation, à partir de zéro.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(const Point& p,size_t d,size_t e) const {
         if(d>=N || e>=N) INTERP_ERROR("BSpline: invalid axis");
         Orders o{};++o[d];++o[e];return partial(p,o);
@@ -2900,6 +3409,17 @@ public:
     std::array<T,N> gradient(const Point& p) const {
         return gradient_impl(p,std::make_index_sequence<N>{});
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -2932,10 +3452,54 @@ public:
     }
     const core::BSplineBasis& basis() const {return basis_;}
     const std::vector<T>& coefficients() const {return coeff_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param x Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double x) const {return evaluate(x,0);}
+    /**
+     * @~english
+     * @brief Evaluate the first derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return First derivative (partial derivative for a multidimensional query).
+     * @~french
+     * @brief Évalue la dérivée première en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée première (partielle en plusieurs dimensions).
+     * @~
+     */
     T derivative(double x) const {return evaluate(x,1);}
+    /**
+     * @~english
+     * @brief Evaluate the second derivative in physical coordinates.
+     * @param x Query coordinate(s).
+     * @return Second derivative, possibly mixed.
+     * @~french
+     * @brief Évalue la dérivée seconde en coordonnées physiques.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Dérivée seconde, éventuellement mixte.
+     * @~
+     */
     T second_derivative(double x) const {return evaluate(x,2);}
     // Independent de Boor evaluation on the closed base interval.
+    /**
+     * @~english
+     * @brief Evaluate the B-spline using the de Boor algorithm.
+     * @param x Query coordinate(s).
+     * @return Spline value.
+     * @~french
+     * @brief Évalue la B-spline par l'algorithme de de Boor.
+     * @param x Coordonnée(s) d'évaluation.
+     * @return Valeur de la spline.
+     * @~
+     */
     T eval_de_boor(double x) const {
         if(!std::isfinite(x) || x<basis_.lower() || x>basis_.upper()) return eval(x);
         const size_t p=basis_.degree(),s=basis_.span(x);
@@ -2950,6 +3514,17 @@ public:
             }
         return d[p];
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<double>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(double p:points) out.push_back(eval(p));
@@ -3130,6 +3705,17 @@ public:
             std::move(values),options) {}
     const Cloud& cloud() const {return *cloud_;}
     const std::vector<T>& ydata() const {return values_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {
         auto ns=cloud_->neighbors(p,options_.neighbors,options_.radius);
         if(ns.empty()) INTERP_ERROR("IDW: no neighbor within radius");
@@ -3144,6 +3730,17 @@ public:
         }
         return out*(1/sum);
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -3268,6 +3865,17 @@ public:
     const std::vector<Powers>& polynomial_powers() const {return powers_;}
     const std::vector<T>& weights() const {return weights_;}
     const std::vector<T>& polynomial_coefficients() const {return polynomial_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {
         Cloud::validate(p);
         T out=weights_[0]*kernel(p,cloud_->points()[0]);
@@ -3277,6 +3885,17 @@ public:
             out=out+polynomial_[i]*monomial(p,powers_[i]);
         return out;
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -3475,6 +4094,17 @@ public:
     }
     const Grid& grid() const {return *grid_;}
     const std::vector<T>& surpluses() const {return surplus_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {
         auto t=grid_->normalize(p,mode_);
         T out=surplus_[0]*Grid::basis(grid_->nodes()[0],t);
@@ -3484,6 +4114,17 @@ public:
         }
         return out;
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -3663,6 +4304,17 @@ public:
     const Diagnostics& diagnostics() const {return diagnostics_;}
     const std::vector<Node>& nodes() const {return nodes_;}
     const std::vector<T>& surpluses() const {return surplus_;}
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param p Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param p Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(const Point& p) const {
         Point t{};
         for(size_t d=0;d<N;++d) {
@@ -3680,6 +4332,17 @@ public:
         }
         return out;
     }
+    /**
+     * @~english
+     * @brief Evaluate queries in input order.
+     * @param points Query coordinate(s).
+     * @return One interpolated value per query.
+     * @~french
+     * @brief Évalue les requêtes dans leur ordre d'entrée.
+     * @param points Coordonnée(s) d'évaluation.
+     * @return Une valeur interpolée par requête.
+     * @~
+     */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
