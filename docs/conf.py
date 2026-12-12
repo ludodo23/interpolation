@@ -1,12 +1,13 @@
 ## docs/conf.py — Sphinx configuration for interpolation
 
-import subprocess, os
+import subprocess, os, re
+from pathlib import Path
 
 # -- Project info -------------------------------------------------------------
 project   = "interpolation"
 copyright = "2026, Ludovic Andrieux"
 author    = "Ludovic Andrieux"
-release   = "0.2.0"
+release   = "0.4.0"
 
 # -- Extensions ---------------------------------------------------------------
 extensions = [
@@ -64,8 +65,22 @@ def resolve_doxygen_member(app, env, node, contnode):
         return None
     if not target.startswith("namespaceinterpolation_1aceffacf26abcad483690706f4aace917a"):
         return None
+    if app.builder.format == "latex":
+        return contnode
     uri = app.builder.get_relative_uri(node["refdoc"], "api_reference")
     return nodes.reference("", "", contnode, refuri=uri + "#extrapolation-mode")
 
 def setup(app):
     app.connect("missing-reference", resolve_doxygen_member)
+
+# Printable manual from the same localized source tree.
+latex_engine = "lualatex"
+latex_logo = "../assets/logo.png"
+latex_documents = [("index", "interpolation-" + language + ".tex",
+                    "Interpolation — Documentation complète" if language == "fr" else "Interpolation — Complete Documentation",
+                    author, "manual")]
+latex_elements = {"papersize": "a4paper", "pointsize": "11pt",
+                  "preamble": r"\usepackage{microtype}"}
+
+# Use the standard TeX indexer instead of the failing xindy locale module.
+latex_use_xindy = False

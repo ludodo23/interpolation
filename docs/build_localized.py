@@ -1,4 +1,5 @@
 """Stage equivalent source paths and build two independent Sphinx sites."""
+import argparse
 import os
 import re
 import pathlib
@@ -12,6 +13,9 @@ output = docs / "_build" / "html"
 if output.exists():
     shutil.rmtree(output)
 output.mkdir(parents=True, exist_ok=True)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--pdf", action="store_true", help="Also compile both PDF manuals (requires latexmk and LuaLaTeX)")
+args = parser.parse_args()
 failures = []
 for lang in ("en", "fr"):
     with tempfile.TemporaryDirectory(dir=root) as tmp:
@@ -42,6 +46,31 @@ for lang in ("en", "fr"):
                 text = text.replace("   :no-link:\n", "")
             (stage / dest).write_text(text, encoding="utf-8")
         env = dict(os.environ, DOC_LANGUAGE=lang)
+        if args.pdf:
+            # LaTeX cannot include SVG directly; convert staged copies only.
+            for svg in (stage / "figures").rglob("*.svg"):
+                subprocess.run(["rsvg-convert", "-f", "pdf", "-o", str(svg.with_suffix(".pdf")), str(svg)], check=True)
+            originals = {source: source.read_text(encoding="utf-8") for source in stage.glob("*.md")}
+            for source, content in originals.items():
+                source.write_text(content.replace(".svg", ".pdf"), encoding="utf-8")
+            latex = docs / "_build" / "latex" / lang
+            if latex.exists():
+                shutil.rmtree(latex)
+            subprocess.run(["sphinx-build", "-n", "-W", "--keep-going", "-b", "latex", str(stage), str(latex)], env=env, check=True)
+            name = "interpolation-" + lang
+            subprocess.run(["latexmk", "-lualatex", "-interaction=nonstopmode", "-halt-on-error", name + ".tex"], cwd=latex, check=True)
+            pdf = latex / (name + ".pdf")
+            if not pdf.is_file() or pdf.stat().st_size < 1000:
+                raise RuntimeError("Missing or invalid PDF: " + str(pdf))
+            for source, content in originals.items():
+                source.write_text(content, encoding="utf-8")
+            # Link only when the corresponding manual was successfully built.
+            with (stage / "index.rst").open("a", encoding="utf-8") as index:
+                label = "Télécharger le PDF" if lang == "fr" else "Download PDF"
+                index.write("\n\n:download:`" + label + " <" + name + ".pdf>`\n")
+            shutil.copy2(pdf, stage / (name + ".pdf"))
+            (output / lang).mkdir(parents=True, exist_ok=True)
+            shutil.copy2(pdf, output / lang / (name + ".pdf"))
         result = subprocess.run(["sphinx-build", "-n", "-W", "--keep-going", "-b", "html", str(stage), str(output / lang)], env=env, check=False)
         if result.returncode:
             failures.append(lang)

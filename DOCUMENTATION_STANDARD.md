@@ -84,3 +84,22 @@ Interpolation est le pilote. Les lacunes existantes restent explicites ; le stan
 English is the reference text; French must faithfully translate every section, example, equation, table and illustration. Do not manually number headings. Use Sphinx numbering only if requested. Use `$...$` for inline mathematics and standalone `$$` delimiter lines for display mathematics. Inspect the rendered equations in both languages; successful Sphinx compilation alone is insufficient.
 
 L’anglais est le texte de référence ; le français doit traduire fidèlement chaque section, exemple, équation, tableau et illustration. Ne pas numéroter manuellement les titres. Utiliser la numérotation Sphinx uniquement sur demande. Utiliser `$...$` pour les mathématiques en ligne et des délimiteurs `$$` sur des lignes séparées pour les équations centrées. Vérifier visuellement les équations dans les deux langues ; une compilation Sphinx réussie ne suffit pas.
+
+## Printable manuals / Manuels imprimables
+
+Generate one complete A4 PDF per language from the same Sphinx sources as HTML, using LaTeX. Include the project logo, version, author, license information and all five sections. Publish both PDFs on Pages and retain CI artifacts. Validate both LaTeX builds before deployment; chapter numbering is generated, never written in headings. Release attachment is a separate release workflow responsibility.
+
+Générer un PDF A4 complet par langue depuis les mêmes sources Sphinx que le HTML, avec LaTeX. Inclure le logo, la version, l’auteur, les informations de licence et les cinq rubriques. Publier les deux PDF sur Pages et conserver les artefacts CI. Valider les deux compilations LaTeX avant publication ; la numérotation des chapitres est automatique.
+
+### Local build / Génération locale
+
+From the repository root, install Doxygen, Python dependencies (`pip install -r docs/requirements.txt`), LuaLaTeX, latexmk, French LaTeX language support and rsvg-convert (all on PATH). On Windows, WSL with the Ubuntu packages listed in the docs workflow is a supported approach to try.
+
+```bash
+doxygen Doxyfile
+(cat Doxyfile; printf '\\nOUTPUT_LANGUAGE = French\\nOUTPUT_DIRECTORY = doxygen-fr\\n') | doxygen -
+python docs/generate_validation.py --reports ci-reports --sha "$(git rev-parse HEAD)" --run-url ""
+python docs/build_localized.py --pdf
+```
+
+Output / Résultat: `docs/_build/html/en/interpolation-en.pdf` and `docs/_build/html/fr/interpolation-fr.pdf`.
