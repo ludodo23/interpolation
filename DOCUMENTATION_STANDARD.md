@@ -5,6 +5,24 @@
 Applies to interpolation, ode, frames, orbit, times, optimisation and astro.
 S'applique aux sept bibliothèques. English and French are equally authoritative.
 
+## Site architecture / Architecture du site
+
+Both languages have exactly five primary navigation sections, in this order:
+
+| English | Français |
+|---|---|
+| 1. User Guide | 1. Guide utilisateur |
+| 2. Course | 2. Cours |
+| 3. API Reference | 3. Référence API |
+| 4. Tests and Coverage | 4. Tests et couverture |
+| 5. Benchmarks | 5. Performances |
+
+Each course chapter integrates mathematical fundamentals and practical exercises; no separate Fundamentals or Practicals navigation sections. Chaque chapitre associe théorie et pratique sans séparation explicite.
+
+Publish independent Sphinx builds at /en/ and /fr/, with localized navigation and a permanent language switch preserving the equivalent page and anchor when available. Publier deux sites localisés avec un sélecteur permanent conservant la page équivalente et, si possible, son ancre.
+
+Tests and Coverage contains scientific validation, test catalogue, CI outcomes and measured line/branch coverage. Benchmarks contains controlled performance measurements, environment and methodology. Missing measurements must be explicitly unavailable, never inferred from test durations. Les résultats et mesures manquants sont signalés comme indisponibles.
+
 ## Required deliverables / Livrables obligatoires
 
 - Bilingual user guide and mathematical course: derivations, assumptions, algorithms, numerical conditioning, complexity and limitations.
