@@ -498,6 +498,12 @@ public:
  * @brief Piecewise linear interpolator.
  */
 template <typename T>
+/** @~english
+ * @brief Piecewise affine interpolation.
+ * @~french
+ * @brief Interpolation affine par morceaux.
+ * @~
+ */
 class LinearInterpolator : public Interpolator<T> {
     using Interpolator<T>::x_;
     using Interpolator<T>::y_;
@@ -625,6 +631,12 @@ std::array<double, K> lagrange_weights(
  * Interior knots select the right interval; derivatives may jump there.
  */
 template <typename T>
+/** @~english
+ * @brief Local quadratic Lagrange interpolation.
+ * @~french
+ * @brief Interpolation quadratique locale de Lagrange.
+ * @~
+ */
 class QuadraticInterpolator : public Interpolator<T> {
     using Base = Interpolator<T>;
 
@@ -718,6 +730,12 @@ public:
  *     T + T
  */
 template <typename T>
+/** @~english
+ * @brief Piecewise cubic interpolation matching values and first derivatives.
+ * @~french
+ * @brief Interpolation cubique par morceaux raccordant valeurs et dérivées premières.
+ * @~
+ */
 class CubicHermiteInterpolator : public Interpolator<T> {
 protected:
     using Interpolator<T>::x_;
@@ -953,6 +971,12 @@ public:
  *     T + T
  */
 template <typename T>
+/** @~english
+ * @brief Piecewise quintic interpolation matching values and two derivatives.
+ * @~french
+ * @brief Interpolation quintique par morceaux raccordant valeurs et deux dérivées.
+ * @~
+ */
 class QuinticHermiteInterpolator : public Interpolator<T> {
 protected:
     using Interpolator<T>::x_;
@@ -1273,6 +1297,12 @@ public:
  * Slopes are estimated from neighbouring values.
  */
 template <typename T>
+/** @~english
+ * @brief Piecewise cubic interpolation with slopes estimated from samples.
+ * @~french
+ * @brief Interpolation cubique par morceaux avec pentes estimées à partir des échantillons.
+ * @~
+ */
 class CatmullRomInterpolator : public Interpolator<T> {
     using Interpolator<T>::y_;
     using Interpolator<T>::x_;
@@ -1390,6 +1420,12 @@ public:
 // Each coefficient row is the unhalved coefficient of T_k on [-1,1].
 // Interior knots select the right segment. Construction owns all data.
 template<class T>
+/** @~english
+ * @brief Piecewise Chebyshev polynomial representation; requires Eigen.
+ * @~french
+ * @brief Représentation polynomiale de Chebyshev par morceaux ; nécessite Eigen.
+ * @~
+ */
 class PiecewiseChebyshevInterpolator {
     using Matrix=Eigen::MatrixXd;
     using Vec=Eigen::VectorXd;
@@ -1705,6 +1741,12 @@ public:
  * At interior knots, derivatives use the cell on the right.
  */
 template <typename T, size_t N>
+/** @~english
+ * @brief Multilinear interpolation on a rectilinear grid.
+ * @~french
+ * @brief Interpolation multilinéaire sur grille rectiligne.
+ * @~
+ */
 class MultilinearInterpolator {
     static_assert(N>0 && N<std::numeric_limits<size_t>::digits,
                   "Multilinear stencil size must fit size_t");
@@ -1803,6 +1845,12 @@ struct TensorStencilSize<P,Rest...> {
  * None clamps coordinates; Polynomial continues the boundary stencil.
  */
 template<typename T,size_t... Degrees>
+/** @~english
+ * @brief Tensor product of local Lagrange polynomials with per-axis degrees.
+ * @~french
+ * @brief Produit tensoriel de polynômes locaux de Lagrange de degrés propres à chaque axe.
+ * @~
+ */
 class AnisotropicTensorLagrangeInterpolator {
     static constexpr size_t N=sizeof...(Degrees);
     static_assert(N>0,"Tensor dimension must be positive");
@@ -2005,6 +2053,12 @@ std::array<double,2*(R+1)> hermite_weights(double t,double h,unsigned order) {
  * multi-index in base R+1, last axis fastest (zero index is value).
  */
 template<typename T,size_t N,unsigned R=1>
+/** @~english
+ * @brief Tensor product Hermite interpolation.
+ * @~french
+ * @brief Interpolation de Hermite par produit tensoriel.
+ * @~
+ */
 class TensorHermiteInterpolator {
     static_assert(N>0 && (R==1 || R==2),"Invalid Hermite dimension or order");
     static constexpr size_t K=R+1;
@@ -2228,6 +2282,12 @@ public:
  * None is unsupported: coordinate clamping has no canonical mesh meaning.
  */
 template<typename T,size_t N>
+/** @~english
+ * @brief Affine interpolation on an explicit simplex mesh.
+ * @~french
+ * @brief Interpolation affine sur un maillage explicite de simplexes.
+ * @~
+ */
 class SimplexInterpolator {
 public:
     using Map=core::BarycentricMap<N>;
@@ -2302,6 +2362,12 @@ public:
  * the resulting axis permutation. Equal coordinates break ties by axis.
  */
 template<typename T,size_t N>
+/** @~english
+ * @brief Piecewise affine interpolation on a rectilinear simplex decomposition.
+ * @~french
+ * @brief Interpolation affine par morceaux sur une décomposition simpliciale rectiligne.
+ * @~
+ */
 class RectilinearSimplexInterpolator {
 public:
     using Grid=core::RectilinearGrid<N>;
@@ -2427,6 +2493,12 @@ public:
  * Shared face nodes must have consistent global values (caller contract).
  */
 template<typename T,size_t N,unsigned P>
+/** @~english
+ * @brief Higher-order nodal Lagrange interpolation on simplexes.
+ * @~french
+ * @brief Interpolation nodale de Lagrange d'ordre supérieur sur simplexes.
+ * @~
+ */
 class SimplexLagrangeInterpolator {
 public:
     using Map=core::BarycentricMap<N>;
@@ -2583,6 +2655,12 @@ public:
 } // namespace core
 
 template<typename T>
+/** @~english
+ * @brief Piecewise quadratic spline with continuous first derivative.
+ * @~french
+ * @brief Spline quadratique par morceaux à dérivée première continue.
+ * @~
+ */
 class QuadraticSplineInterpolator:public core::SplineSegments<T> {
     using Base=core::SplineSegments<T>;
 public:
@@ -2601,6 +2679,12 @@ public:
 };
 
 template<typename T>
+/** @~english
+ * @brief Piecewise cubic spline with continuous second derivative.
+ * @~french
+ * @brief Spline cubique par morceaux à dérivée seconde continue.
+ * @~
+ */
 class CubicSplineInterpolator:public core::SplineSegments<T> {
     using Base=core::SplineSegments<T>;
     void build(const std::vector<T>& y,SplineBoundary bc,const T& left,const T& right) {
@@ -2753,6 +2837,12 @@ public:
 } // namespace core
 
 template<typename T,size_t N>
+/** @~english
+ * @brief Tensor-product B-spline coefficient representation.
+ * @~french
+ * @brief Représentation par coefficients B-spline en produit tensoriel.
+ * @~
+ */
 class TensorBSplineInterpolator {
     static_assert(N>0,"Positive spline dimension required");
 public:
@@ -2818,6 +2908,12 @@ public:
 };
 
 template<typename T>
+/** @~english
+ * @brief Univariate B-spline coefficient representation.
+ * @~french
+ * @brief Représentation unidimensionnelle par coefficients B-spline.
+ * @~
+ */
 class BSplineInterpolator {
     core::BSplineBasis basis_;
     std::vector<T> coeff_;
@@ -3001,6 +3097,12 @@ public:
  * count=0 uses all neighbors; exact sample hits return the sample value.
  */
 template<typename T,size_t N>
+/** @~english
+ * @brief Inverse-distance weighted interpolation of scattered samples.
+ * @~french
+ * @brief Interpolation de données dispersées par pondération inverse des distances.
+ * @~
+ */
 class IDWInterpolator {
 public:
     using Cloud=core::ScatteredPointCloud<N>;
@@ -3091,6 +3193,12 @@ inline unsigned rbf_min_polynomial_degree(RBFKernel k,unsigned order) {
 } // namespace core
 
 template<typename T,size_t N>
+/** @~english
+ * @brief Radial basis function interpolation with optional polynomial augmentation.
+ * @~french
+ * @brief Interpolation par fonctions de base radiales avec augmentation polynomiale optionnelle.
+ * @~
+ */
 class RBFInterpolator {
 public:
     using Cloud=core::ScatteredPointCloud<N>;
@@ -3325,6 +3433,12 @@ public:
  * index set sum(cost[d]*level[d]) <= budget. Samples follow grid.nodes().
  */
 template<typename T,size_t N>
+/** @~english
+ * @brief Hierarchical sparse-grid interpolation using surpluses.
+ * @~french
+ * @brief Interpolation hiérarchique sur grille creuse utilisant les surplus.
+ * @~
+ */
 class SparseGridInterpolator {
 public:
     using Grid=core::SparseGrid<N>;
@@ -3384,6 +3498,12 @@ enum class SparseGridStatus { ToleranceReached, EvaluationBudget, LevelLimit };
  * are sampled once and included in the approximation immediately.
  */
 template<typename T,size_t N>
+/** @~english
+ * @brief Dimension-adaptive hierarchical sparse-grid interpolation.
+ * @~french
+ * @brief Interpolation hiérarchique sur grille creuse adaptative en dimension.
+ * @~
+ */
 class AdaptiveSparseGridInterpolator {
 public:
     using Grid=core::SparseGrid<N>;
