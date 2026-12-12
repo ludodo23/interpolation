@@ -39,63 +39,45 @@ Stratégies de recherche d'intervalles
    :no-link:
    :members:
 
-Interpolators
--------------
+Interpolateurs
+--------------
 
-Hermite derivatives, continuity and extrapolation
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Dérivées de Hermite, continuité et extrapolation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Inside the knot range, ``derivative()`` and ``second_derivative()`` evaluate
-the corresponding derivatives of the selected polynomial segment. At an
-interior knot, cubic Hermite matches the value and first derivative on both
-sides (C1), but its second derivative may jump. At such a knot,
-``second_derivative()`` uses the segment to the right. Quintic Hermite also
-matches the second derivative on both sides (C2).
+Dans le domaine des nœuds, les méthodes de dérivation évaluent le polynôme du segment sélectionné. Hermite cubique assure un raccord C1 et Hermite quintique un raccord C2. Au nœud intérieur, la dérivée seconde cubique utilise le segment de droite.
 
-For cubic and quintic Hermite interpolators, the default mode
-``ExtrapolationMode::None`` extends ``eval()`` with the nearest endpoint
-value. For finite samples, ``derivative()`` and ``second_derivative()``
-return zero strictly outside the knot range. Exactly at either endpoint,
-they return the derivatives of the adjacent interior segment. These values
-are one-sided: a nonzero endpoint slope means the constant extension is not
-differentiable there. In ``ExtrapolationMode::Polynomial``, evaluation and
-both derivatives instead follow the first or last segment beyond the domain.
+Le mode None prolonge la valeur par une constante ; les dérivées sont nulles strictement hors domaine. Aux extrémités, les dérivées sont celles du segment intérieur. Le mode Polynomial prolonge le polynôme du segment extrême.
 
-The regression tests compare values and both derivatives against analytic
-cubic and quintic polynomials at multiple points in every segment of a
-non-uniform grid. Piecewise polynomial fixtures check the left and right
-limits at interior joins, including a deliberate jump in the cubic second
-derivative. Endpoint tests cover the knot itself, the nearest representable
-points inside and outside, and polynomial continuation farther outside, on
-both a two-knot grid and a multi-segment grid.
+Les tests comparent les valeurs et dérivées à des polynômes analytiques sur des grilles non uniformes et vérifient les limites aux raccords.
 
 .. doxygenclass:: interpolation::Interpolator
    :project: interpolation_fr
    :no-link:
    :members:
 
-:ref:`Theory (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
+:ref:`Théorie (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
 
 .. doxygenclass:: interpolation::LinearInterpolator
    :project: interpolation_fr
    :no-link:
    :members:
 
-:ref:`Theory (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
+:ref:`Théorie (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
 
 .. doxygenclass:: interpolation::CubicHermiteInterpolator
    :project: interpolation_fr
    :no-link:
    :members:
 
-:ref:`Theory (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
+:ref:`Théorie (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
 
 .. doxygenclass:: interpolation::QuinticHermiteInterpolator
    :project: interpolation_fr
    :no-link:
    :members:
 
-:ref:`Theory (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
+:ref:`Théorie (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
 
 .. doxygenclass:: interpolation::CatmullRomInterpolator
    :project: interpolation_fr
@@ -106,7 +88,7 @@ both a two-knot grid and a multi-segment grid.
 Familles d'interpolation
 ------------------------
 
-The following index links each family to its mathematical course. Generated class members are included below. Eigen-dependent APIs require Eigen in consumer builds.
+Cet index relie chaque famille à son cours mathématique. Les membres des classes sont extraits automatiquement. Les API optionnelles nécessitent Eigen lors de la compilation.
 
 .. _api-fr-family-linear:
 
@@ -115,9 +97,9 @@ Linear
 
 ``interpolation::LinearInterpolator``
 
-:ref:`Theory (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
+:ref:`Théorie (EN) <course-en-linear>` · :ref:`Théorie (FR) <course-fr-linear>`
 
-Key methods: :cpp:func:`interpolation::LinearInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::LinearInterpolator::eval`
 
 
 
@@ -128,9 +110,9 @@ Quadratic Lagrange
 
 ``interpolation::QuadraticInterpolator``
 
-:ref:`Theory (EN) <course-en-quadratic>` · :ref:`Théorie (FR) <course-fr-quadratic>`
+:ref:`Théorie (EN) <course-en-quadratic>` · :ref:`Théorie (FR) <course-fr-quadratic>`
 
-Key methods: :cpp:func:`interpolation::QuadraticInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::QuadraticInterpolator::eval`
 
 .. doxygenclass:: interpolation::QuadraticInterpolator
    :project: interpolation_fr
@@ -145,9 +127,9 @@ Cubic Hermite
 
 ``interpolation::CubicHermiteInterpolator``
 
-:ref:`Theory (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
+:ref:`Théorie (EN) <course-en-cubic-hermite>` · :ref:`Théorie (FR) <course-fr-cubic-hermite>`
 
-Key methods: :cpp:func:`interpolation::CubicHermiteInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::CubicHermiteInterpolator::eval`
 
 
 
@@ -158,9 +140,9 @@ Catmull–Rom
 
 ``interpolation::CatmullRomInterpolator``
 
-:ref:`Theory (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
+:ref:`Théorie (EN) <course-en-catmull-rom>` · :ref:`Théorie (FR) <course-fr-catmull-rom>`
 
-Key methods: :cpp:func:`interpolation::CatmullRomInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::CatmullRomInterpolator::eval`
 
 
 
@@ -171,9 +153,9 @@ Quintic Hermite
 
 ``interpolation::QuinticHermiteInterpolator``
 
-:ref:`Theory (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
+:ref:`Théorie (EN) <course-en-quintic-hermite>` · :ref:`Théorie (FR) <course-fr-quintic-hermite>`
 
-Key methods: :cpp:func:`interpolation::QuinticHermiteInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::QuinticHermiteInterpolator::eval`
 
 
 
@@ -184,9 +166,9 @@ Piecewise Chebyshev
 
 ``interpolation::PiecewiseChebyshevInterpolator``
 
-:ref:`Theory (EN) <course-en-chebyshev>` · :ref:`Théorie (FR) <course-fr-chebyshev>`
+:ref:`Théorie (EN) <course-en-chebyshev>` · :ref:`Théorie (FR) <course-fr-chebyshev>`
 
-Key methods: :cpp:func:`interpolation::PiecewiseChebyshevInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::PiecewiseChebyshevInterpolator::eval`
 
 .. doxygenclass:: interpolation::PiecewiseChebyshevInterpolator
    :project: interpolation_fr
@@ -201,9 +183,9 @@ Multilinear
 
 ``interpolation::MultilinearInterpolator``
 
-:ref:`Theory (EN) <course-en-multilinear>` · :ref:`Théorie (FR) <course-fr-multilinear>`
+:ref:`Théorie (EN) <course-en-multilinear>` · :ref:`Théorie (FR) <course-fr-multilinear>`
 
-Key methods: :cpp:func:`interpolation::MultilinearInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::MultilinearInterpolator::eval`
 
 .. doxygenclass:: interpolation::MultilinearInterpolator
    :project: interpolation_fr
@@ -218,9 +200,9 @@ Tensor Lagrange
 
 ``interpolation::AnisotropicTensorLagrangeInterpolator``
 
-:ref:`Theory (EN) <course-en-tensor-lagrange>` · :ref:`Théorie (FR) <course-fr-tensor-lagrange>`
+:ref:`Théorie (EN) <course-en-tensor-lagrange>` · :ref:`Théorie (FR) <course-fr-tensor-lagrange>`
 
-Key methods: :cpp:func:`interpolation::AnisotropicTensorLagrangeInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::AnisotropicTensorLagrangeInterpolator::eval`
 
 .. doxygenclass:: interpolation::AnisotropicTensorLagrangeInterpolator
    :project: interpolation_fr
@@ -235,9 +217,9 @@ Tensor Hermite
 
 ``interpolation::TensorHermiteInterpolator``
 
-:ref:`Theory (EN) <course-en-tensor-hermite>` · :ref:`Théorie (FR) <course-fr-tensor-hermite>`
+:ref:`Théorie (EN) <course-en-tensor-hermite>` · :ref:`Théorie (FR) <course-fr-tensor-hermite>`
 
-Key methods: :cpp:func:`interpolation::TensorHermiteInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::TensorHermiteInterpolator::eval`
 
 .. doxygenclass:: interpolation::TensorHermiteInterpolator
    :project: interpolation_fr
@@ -252,9 +234,9 @@ Key methods: :cpp:func:`interpolation::TensorHermiteInterpolator::eval`
 
 ``interpolation::SimplexInterpolator``, ``interpolation::RectilinearSimplexInterpolator``, ``interpolation::SimplexLagrangeInterpolator``
 
-:ref:`Theory (EN) <course-en-simplex>` · :ref:`Théorie (FR) <course-fr-simplex>`
+:ref:`Théorie (EN) <course-en-simplex>` · :ref:`Théorie (FR) <course-fr-simplex>`
 
-Key methods: :cpp:func:`interpolation::SimplexInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::SimplexInterpolator::eval`
 
 .. doxygenclass:: interpolation::SimplexInterpolator
    :project: interpolation_fr
@@ -279,9 +261,9 @@ Quadratic and cubic interpolating splines
 
 ``interpolation::QuadraticSplineInterpolator``, ``interpolation::CubicSplineInterpolator``
 
-:ref:`Theory (EN) <course-en-splines>` · :ref:`Théorie (FR) <course-fr-splines>`
+:ref:`Théorie (EN) <course-en-splines>` · :ref:`Théorie (FR) <course-fr-splines>`
 
-Key methods: :cpp:func:`interpolation::CubicSplineInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::CubicSplineInterpolator::eval`
 
 .. doxygenclass:: interpolation::QuadraticSplineInterpolator
    :project: interpolation_fr
@@ -301,9 +283,9 @@ B-splines
 
 ``interpolation::BSplineInterpolator``, ``interpolation::TensorBSplineInterpolator``
 
-:ref:`Theory (EN) <course-en-bsplines>` · :ref:`Théorie (FR) <course-fr-bsplines>`
+:ref:`Théorie (EN) <course-en-bsplines>` · :ref:`Théorie (FR) <course-fr-bsplines>`
 
-Key methods: :cpp:func:`interpolation::BSplineInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::BSplineInterpolator::eval`
 
 .. doxygenclass:: interpolation::BSplineInterpolator
    :project: interpolation_fr
@@ -323,9 +305,9 @@ Shepard / inverse distance weighting
 
 ``interpolation::IDWInterpolator``
 
-:ref:`Theory (EN) <course-en-idw>` · :ref:`Théorie (FR) <course-fr-idw>`
+:ref:`Théorie (EN) <course-en-idw>` · :ref:`Théorie (FR) <course-fr-idw>`
 
-Key methods: :cpp:func:`interpolation::IDWInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::IDWInterpolator::eval`
 
 .. doxygenclass:: interpolation::IDWInterpolator
    :project: interpolation_fr
@@ -340,9 +322,9 @@ Radial basis functions
 
 ``interpolation::RBFInterpolator``
 
-:ref:`Theory (EN) <course-en-rbf>` · :ref:`Théorie (FR) <course-fr-rbf>`
+:ref:`Théorie (EN) <course-en-rbf>` · :ref:`Théorie (FR) <course-fr-rbf>`
 
-Key methods: :cpp:func:`interpolation::RBFInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::RBFInterpolator::eval`
 
 .. doxygenclass:: interpolation::RBFInterpolator
    :project: interpolation_fr
@@ -357,9 +339,9 @@ Key methods: :cpp:func:`interpolation::RBFInterpolator::eval`
 
 ``interpolation::SparseGridInterpolator``
 
-:ref:`Theory (EN) <course-en-sparse-grid>` · :ref:`Théorie (FR) <course-fr-sparse-grid>`
+:ref:`Théorie (EN) <course-en-sparse-grid>` · :ref:`Théorie (FR) <course-fr-sparse-grid>`
 
-Key methods: :cpp:func:`interpolation::SparseGridInterpolator::eval`
+Méthodes principales : :cpp:func:`interpolation::SparseGridInterpolator::eval`
 
 .. doxygenclass:: interpolation::SparseGridInterpolator
    :project: interpolation_fr
@@ -374,9 +356,9 @@ Dimension-adaptive sparse grids
 
 ``interpolation::AdaptiveSparseGridInterpolator``
 
-:ref:`Theory (EN) <course-en-adaptive-grid>` · :ref:`Théorie (FR) <course-fr-adaptive-grid>`
+:ref:`Théorie (EN) <course-en-adaptive-grid>` · :ref:`Théorie (FR) <course-fr-adaptive-grid>`
 
-Key methods: :cpp:func:`interpolation::AdaptiveSparseGridInterpolator::eval`, :cpp:func:`interpolation::AdaptiveSparseGridInterpolator::diagnostics`
+Méthodes principales : :cpp:func:`interpolation::AdaptiveSparseGridInterpolator::eval`, :cpp:func:`interpolation::AdaptiveSparseGridInterpolator::diagnostics`
 
 .. doxygenclass:: interpolation::AdaptiveSparseGridInterpolator
    :project: interpolation_fr
