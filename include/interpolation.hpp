@@ -606,13 +606,15 @@ public:
 /**
  * @brief Piecewise linear interpolator.
  */
-template <typename T>
 /** @~english
  * @brief Piecewise affine interpolation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
  * @~french
  * @brief Interpolation affine par morceaux.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
  * @~
  */
+template <typename T>
 class LinearInterpolator : public Interpolator<T> {
     using Interpolator<T>::x_;
     using Interpolator<T>::y_;
@@ -802,13 +804,15 @@ std::array<double, K> lagrange_weights(
  * Interval i uses nodes max(0,i-1)..max(0,i-1)+2.
  * Interior knots select the right interval; derivatives may jump there.
  */
-template <typename T>
 /** @~english
  * @brief Local quadratic Lagrange interpolation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
  * @~french
  * @brief Interpolation quadratique locale de Lagrange.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
  * @~
  */
+template <typename T>
 class QuadraticInterpolator : public Interpolator<T> {
     using Base = Interpolator<T>;
 
@@ -986,13 +990,15 @@ public:
  *     T * double
  *     T + T
  */
-template <typename T>
 /** @~english
  * @brief Piecewise cubic interpolation matching values and first derivatives.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
  * @~french
  * @brief Interpolation cubique par morceaux raccordant valeurs et dérivées premières.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
  * @~
  */
+template <typename T>
 class CubicHermiteInterpolator : public Interpolator<T> {
 protected:
     using Interpolator<T>::x_;
@@ -1307,13 +1313,15 @@ public:
  *     T * double
  *     T + T
  */
-template <typename T>
 /** @~english
  * @brief Piecewise quintic interpolation matching values and two derivatives.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
  * @~french
  * @brief Interpolation quintique par morceaux raccordant valeurs et deux dérivées.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
  * @~
  */
+template <typename T>
 class QuinticHermiteInterpolator : public Interpolator<T> {
 protected:
     using Interpolator<T>::x_;
@@ -1721,13 +1729,15 @@ public:
  *
  * Slopes are estimated from neighbouring values.
  */
-template <typename T>
 /** @~english
  * @brief Piecewise cubic interpolation with slopes estimated from samples.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
  * @~french
  * @brief Interpolation cubique par morceaux avec pentes estimées à partir des échantillons.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
  * @~
  */
+template <typename T>
 class CatmullRomInterpolator : public Interpolator<T> {
     using Interpolator<T>::y_;
     using Interpolator<T>::x_;
@@ -1907,13 +1917,15 @@ public:
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
 // Each coefficient row is the unhalved coefficient of T_k on [-1,1].
 // Interior knots select the right segment. Construction owns all data.
-template<class T>
 /** @~english
  * @brief Piecewise Chebyshev polynomial representation; requires Eigen.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
  * @~french
  * @brief Représentation polynomiale de Chebyshev par morceaux ; nécessite Eigen.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
  * @~
  */
+template<class T>
 class PiecewiseChebyshevInterpolator {
     using Matrix=Eigen::MatrixXd;
     using Vec=Eigen::VectorXd;
@@ -2208,13 +2220,15 @@ namespace core {
 /** Immutable Cartesian product of finite, strictly increasing axes.
  * Flattening is last-axis-fastest. Each axis contains at least two nodes.
  */
-template <size_t N>
 /** @~english
  * @brief Owns rectilinear axes and checked last-axis-fastest indexing.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Possède les axes rectilignes et l'indexation contrôlée, dernier axe variant le plus vite.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template <size_t N>
 class RectilinearGrid {
     static_assert(N > 0, "Grid dimension must be positive");
 public:
@@ -2302,13 +2316,17 @@ public:
  * None clamps each coordinate independently; Throw rejects outside points.
  * At interior knots, derivatives use the cell on the right.
  */
-template <typename T, size_t N>
 /** @~english
  * @brief Multilinear interpolation on a rectilinear grid.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Interpolation multilinéaire sur grille rectiligne.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template <typename T, size_t N>
 class MultilinearInterpolator {
     static_assert(N>0 && N<std::numeric_limits<size_t>::digits,
                   "Multilinear stencil size must fit size_t");
@@ -2467,13 +2485,17 @@ struct TensorStencilSize<P,Rest...> {
  * each outside axis (tensor product of the extended one-dimensional bases).
  * None clamps coordinates; Polynomial continues the boundary stencil.
  */
-template<typename T,size_t... Degrees>
 /** @~english
  * @brief Tensor product of local Lagrange polynomials with per-axis degrees.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam Degrees Polynomial degrees along successive axes.
  * @~french
  * @brief Produit tensoriel de polynômes locaux de Lagrange de degrés propres à chaque axe.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam Degrees Degrés polynomiaux selon les axes successifs.
  * @~
  */
+template<typename T,size_t... Degrees>
 class AnisotropicTensorLagrangeInterpolator {
     static constexpr size_t N=sizeof...(Degrees);
     static_assert(N>0,"Tensor dimension must be positive");
@@ -2764,13 +2786,19 @@ std::array<double,2*(R+1)> hermite_weights(double t,double h,unsigned order) {
  * R=1: cubic, R=2: quintic. Data are node-major, then derivative
  * multi-index in base R+1, last axis fastest (zero index is value).
  */
-template<typename T,size_t N,unsigned R=1>
 /** @~english
  * @brief Tensor product Hermite interpolation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @tparam R Highest nodal derivative order (1 for cubic, 2 for quintic).
  * @~french
  * @brief Interpolation de Hermite par produit tensoriel.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @tparam R Ordre maximal de dérivée nodale (1 pour cubique, 2 pour quintique).
  * @~
  */
+template<typename T,size_t N,unsigned R=1>
 class TensorHermiteInterpolator {
     static_assert(N>0 && (R==1 || R==2),"Invalid Hermite dimension or order");
     static constexpr size_t K=R+1;
@@ -3011,13 +3039,15 @@ namespace core {
 /** Affine barycentric map, with scaled partial-pivot Gauss-Jordan inversion.
  * Rejects numerically degenerate simplexes relative to their largest edge.
  */
-template<size_t N>
 /** @~english
  * @brief Affine barycentric coordinate map for a nondegenerate simplex.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Transformation affine en coordonnées barycentriques pour un simplexe non dégénéré.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template<size_t N>
 class BarycentricMap {
     static_assert(N>0,"Simplex dimension must be positive");
 public:
@@ -3097,13 +3127,17 @@ public:
  * of the cell with least negative barycentric mass (Linear/Polynomial).
  * None is unsupported: coordinate clamping has no canonical mesh meaning.
  */
-template<typename T,size_t N>
 /** @~english
  * @brief Affine interpolation on an explicit simplex mesh.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Interpolation affine sur un maillage explicite de simplexes.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template<typename T,size_t N>
 class SimplexInterpolator {
 public:
     using Map=core::BarycentricMap<N>;
@@ -3227,13 +3261,17 @@ public:
  * Sort normalized coordinates descending; the simplex vertices follow
  * the resulting axis permutation. Equal coordinates break ties by axis.
  */
-template<typename T,size_t N>
 /** @~english
  * @brief Piecewise affine interpolation on a rectilinear simplex decomposition.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Interpolation affine par morceaux sur une décomposition simpliciale rectiligne.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template<typename T,size_t N>
 class RectilinearSimplexInterpolator {
 public:
     using Grid=core::RectilinearGrid<N>;
@@ -3378,13 +3416,17 @@ template<typename T> using TetrahedralMeshInterpolator=SimplexInterpolator<T,3>;
 
 namespace core {
 // Equidistant simplex Lagrange basis indexed by compositions of P.
-template<size_t N,unsigned P>
 /** @~english
  * @brief Nodal polynomial basis on a simplex using barycentric multi-indices.
+ * @tparam N Number of spatial dimensions.
+ * @tparam P Polynomial degree.
  * @~french
  * @brief Base polynomiale nodale sur un simplexe utilisant des multi-indices barycentriques.
+ * @tparam N Nombre de dimensions spatiales.
+ * @tparam P Degré polynomial.
  * @~
  */
+template<size_t N,unsigned P>
 class SimplexLagrangeBasis {
     static_assert(N>0 && P>0,"Positive dimension and degree required");
 public:
@@ -3425,13 +3467,19 @@ public:
  * connectivity indexes global values in basis multi-index order.
  * Shared face nodes must have consistent global values (caller contract).
  */
-template<typename T,size_t N,unsigned P>
 /** @~english
  * @brief Higher-order nodal Lagrange interpolation on simplexes.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
+ * @tparam P Polynomial degree.
  * @~french
  * @brief Interpolation nodale de Lagrange d'ordre supérieur sur simplexes.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
+ * @tparam P Degré polynomial.
  * @~
  */
+template<typename T,size_t N,unsigned P>
 class SimplexLagrangeInterpolator {
 public:
     using Map=core::BarycentricMap<N>;
@@ -3627,13 +3675,15 @@ std::vector<T> spline_tridiagonal(std::vector<double> a,std::vector<double> b,
 }
 
 // Piecewise polynomials in normalized local coordinate.
-template<typename T>
 /** @~english
  * @brief Stores normalized local polynomial segments and evaluates physical derivatives.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
  * @~french
  * @brief Stocke les segments polynomiaux locaux normalisés et évalue les dérivées physiques.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
  * @~
  */
+template<typename T>
 class SplineSegments {
 protected:
     std::vector<double> x_;
@@ -3737,13 +3787,15 @@ public:
 };
 } // namespace core
 
-template<typename T>
 /** @~english
  * @brief Piecewise quadratic spline with continuous first derivative.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
  * @~french
  * @brief Spline quadratique par morceaux à dérivée première continue.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
  * @~
  */
+template<typename T>
 class QuadraticSplineInterpolator:public core::SplineSegments<T> {
     using Base=core::SplineSegments<T>;
 public:
@@ -3776,13 +3828,15 @@ public:
     }
 };
 
-template<typename T>
 /** @~english
  * @brief Piecewise cubic spline with continuous second derivative.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
  * @~french
  * @brief Spline cubique par morceaux à dérivée seconde continue.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
  * @~
  */
+template<typename T>
 class CubicSplineInterpolator:public core::SplineSegments<T> {
     using Base=core::SplineSegments<T>;
     void build(const std::vector<T>& y,SplineBoundary bc,const T& left,const T& right) {
@@ -3983,13 +4037,17 @@ public:
 };
 } // namespace core
 
-template<typename T,size_t N>
 /** @~english
  * @brief Tensor-product B-spline coefficient representation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Représentation par coefficients B-spline en produit tensoriel.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template<typename T,size_t N>
 class TensorBSplineInterpolator {
     static_assert(N>0,"Positive spline dimension required");
 public:
@@ -4132,13 +4190,15 @@ public:
     }
 };
 
-template<typename T>
 /** @~english
  * @brief Univariate B-spline coefficient representation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
  * @~french
  * @brief Représentation unidimensionnelle par coefficients B-spline.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
  * @~
  */
+template<typename T>
 class BSplineInterpolator {
     core::BSplineBasis basis_;
     std::vector<T> coeff_;
@@ -4327,13 +4387,15 @@ namespace core {
  * Distance is Euclidean in scaled coordinates. Exact duplicate points
  * are rejected; the caller must consolidate repeated observations.
  */
-template<size_t N>
 /** @~english
  * @brief Immutable scattered coordinates with scaled distance and deterministic neighbor selection.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Coordonnées dispersées immuables avec distance mise à l'échelle et sélection déterministe des voisins.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template<size_t N>
 class ScatteredPointCloud {
     static_assert(N>0,"Positive point dimension required");
 public:
@@ -4408,13 +4470,17 @@ public:
  * one neighbor inside the optional radius. No convex-hull restriction.
  * count=0 uses all neighbors; exact sample hits return the sample value.
  */
-template<typename T,size_t N>
 /** @~english
  * @brief Inverse-distance weighted interpolation of scattered samples.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Interpolation de données dispersées par pondération inverse des distances.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template<typename T,size_t N>
 class IDWInterpolator {
 public:
     using Cloud=core::ScatteredPointCloud<N>;
@@ -4598,13 +4664,17 @@ inline unsigned rbf_min_polynomial_degree(RBFKernel k,unsigned order) {
 }
 } // namespace core
 
-template<typename T,size_t N>
 /** @~english
  * @brief Radial basis function interpolation with optional polynomial augmentation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Interpolation par fonctions de base radiales avec augmentation polynomiale optionnelle.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template<typename T,size_t N>
 class RBFInterpolator {
 public:
     using Cloud=core::ScatteredPointCloud<N>;
@@ -4804,13 +4874,15 @@ namespace core {
 /** Nested dyadic hierarchy on [0,1]. Level zero contains both endpoints;
  * level l>0 contains odd multiples of 2^-l.
  */
-template<size_t N>
 /** @~english
  * @brief Hierarchical dyadic grid with weighted total-level truncation.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Grille dyadique hiérarchique tronquée selon un niveau total pondéré.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template<size_t N>
 class SparseGrid {
     static_assert(N>0,"Positive sparse grid dimension required");
 public:
@@ -4930,13 +5002,17 @@ public:
 /** Hierarchical tensor hat interpolation on a downward-closed Smolyak
  * index set sum(cost[d]*level[d]) <= budget. Samples follow grid.nodes().
  */
-template<typename T,size_t N>
 /** @~english
  * @brief Hierarchical sparse-grid interpolation using surpluses.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Interpolation hiérarchique sur grille creuse utilisant les surplus.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template<typename T,size_t N>
 class SparseGridInterpolator {
 public:
     using Grid=core::SparseGrid<N>;
@@ -5058,13 +5134,17 @@ enum class SparseGridStatus {
 /** Dimension-adaptive hierarchical interpolation. Active frontier blocks
  * are sampled once and included in the approximation immediately.
  */
-template<typename T,size_t N>
 /** @~english
  * @brief Dimension-adaptive hierarchical sparse-grid interpolation.
+ * @tparam T Sample or coefficient value type supporting the arithmetic required by the algorithm.
+ * @tparam N Number of spatial dimensions.
  * @~french
  * @brief Interpolation hiérarchique sur grille creuse adaptative en dimension.
+ * @tparam T Type des valeurs ou coefficients supportant les opérations requises par l'algorithme.
+ * @tparam N Nombre de dimensions spatiales.
  * @~
  */
+template<typename T,size_t N>
 class AdaptiveSparseGridInterpolator {
 public:
     using Grid=core::SparseGrid<N>;
