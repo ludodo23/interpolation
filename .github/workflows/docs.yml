@@ -25,11 +25,11 @@ jobs:
           ref: ${{ github.sha }}
 
       - name: Install Doxygen
-        run: sudo apt-get update && sudo apt-get install -y doxygen latexmk texlive-luatex texlive-latex-extra texlive-fonts-recommended texlive-lang-french librsvg2-bin fonts-freefont-otf xindy
+        run: sudo apt-get update && sudo apt-get install -y doxygen latexmk texlive-luatex texlive-latex-extra texlive-fonts-recommended texlive-lang-french librsvg2-bin fonts-freefont-otf
 
       - name: Verify LaTeX fonts
         run: |
-          command -v xindy
+          command -v makeindex
           fc-cache -f
           luaotfload-tool --update
           for font in FreeSerif FreeSans FreeMono; do
