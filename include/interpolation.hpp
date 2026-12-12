@@ -2488,11 +2488,47 @@ public:
      * @~
      */
     using Index = std::array<size_t, N>;
+    /** @~english
+     * @brief Rectilinear cell location and geometry.
+     * @~french
+     * @brief Localisation et géométrie d'une cellule rectiligne.
+     * @~
+     */
     struct Cell {
+        /** @~english
+         * @brief Lower corner indices.
+         * @~french
+         * @brief Indices du coin inférieur.
+         * @~
+         */
         Index lower;
+        /** @~english
+         * @brief Normalized cell coordinates.
+         * @~french
+         * @brief Coordonnées normalisées de la cellule.
+         * @~
+         */
         Point fraction;
+        /** @~english
+         * @brief Physical cell widths.
+         * @~french
+         * @brief Largeurs physiques de la cellule.
+         * @~
+         */
         Point width;
+        /** @~english
+         * @brief Axes clamped by the extrapolation policy.
+         * @~french
+         * @brief Axes bornés par la politique d'extrapolation.
+         * @~
+         */
         std::array<bool,N> clamped;
+        /** @~english
+         * @brief Flat offset of the lower corner.
+         * @~french
+         * @brief Indice linéaire du coin inférieur.
+         * @~
+         */
         size_t offset;
     };
 private:
@@ -3857,7 +3893,28 @@ private:
      * @~
      */
     using Coordinates=typename Map::Coordinates;
-    struct Location {size_t cell;Coordinates weights;};
+    /** @~english
+     * @brief Selected simplex and barycentric weights.
+     * @~french
+     * @brief Simplexe sélectionné et poids barycentriques.
+     * @~
+     */
+    struct Location {
+        /** @~english
+         * @brief Selected cell descriptor or index.
+         * @~french
+         * @brief Descripteur ou indice de cellule sélectionnée.
+         * @~
+         */
+        size_t cell;
+        /** @~english
+         * @brief Local interpolation weights.
+         * @~french
+         * @brief Poids locaux d'interpolation.
+         * @~
+         */
+        Coordinates weights;
+    };
     Location locate(const Point& p) const {
         Location best{};double score=std::numeric_limits<double>::infinity();
         for(size_t i=0;i<maps_.size();++i) {
@@ -4017,10 +4074,40 @@ private:
     std::shared_ptr<const Grid> grid_;
     std::shared_ptr<const std::vector<T>> values_;
     ExtrapolationMode mode_;
+    /** @~english
+     * @brief Local Freudenthal simplex stencil.
+     * @~french
+     * @brief Stencil simplicial local de Freudenthal.
+     * @~
+     */
     struct Stencil {
+        /** @~english
+         * @brief Flat offsets of simplex vertices.
+         * @~french
+         * @brief Indices linéaires des sommets du simplexe.
+         * @~
+         */
         std::array<size_t,N+1> offsets;
+        /** @~english
+         * @brief Ordered coordinate axes.
+         * @~french
+         * @brief Axes de coordonnées ordonnés.
+         * @~
+         */
         std::array<size_t,N> axes;
+        /** @~english
+         * @brief Local interpolation weights.
+         * @~french
+         * @brief Poids locaux d'interpolation.
+         * @~
+         */
         std::array<double,N+1> weights;
+        /** @~english
+         * @brief Selected cell descriptor or index.
+         * @~french
+         * @brief Descripteur ou indice de cellule sélectionnée.
+         * @~
+         */
         typename Grid::Cell cell;
     };
     Stencil locate(const Point& p) const {
@@ -4229,6 +4316,12 @@ private:
     }
 public:
     SimplexLagrangeBasis() {Index a{};enumerate(a,0,P);}
+    /** @~english
+     * @brief Basis multi-indices in nodal order.
+     * @~french
+     * @brief Multi-indices de base dans l'ordre nodal.
+     * @~
+     */
     const std::vector<Index>& indices() const {return indices_;}
     /** @~english
      * @brief Return number of entries in the represented collection.
@@ -4337,7 +4430,28 @@ private:
      * @~
      */
     using Coordinates=typename Map::Coordinates;
-    struct Location {size_t cell;Coordinates weights;};
+    /** @~english
+     * @brief Selected simplex and barycentric weights.
+     * @~french
+     * @brief Simplexe sélectionné et poids barycentriques.
+     * @~
+     */
+    struct Location {
+        /** @~english
+         * @brief Selected cell descriptor or index.
+         * @~french
+         * @brief Descripteur ou indice de cellule sélectionnée.
+         * @~
+         */
+        size_t cell;
+        /** @~english
+         * @brief Local interpolation weights.
+         * @~french
+         * @brief Poids locaux d'interpolation.
+         * @~
+         */
+        Coordinates weights;
+    };
     Location locate(const Point& p) const {
         Location best{};double score=std::numeric_limits<double>::infinity();
         for(size_t i=0;i<maps_.size();++i) {
@@ -4406,6 +4520,12 @@ public:
             maps_.emplace_back(v);
         }
     }
+    /** @~english
+     * @brief Underlying polynomial basis.
+     * @~french
+     * @brief Base polynomiale sous-jacente.
+     * @~
+     */
     const Basis& basis() const {return basis_;}
     /**
      * @~english
@@ -4888,7 +5008,28 @@ class BSplineBasis {
     std::vector<double> knots_;
     size_t p_,n_;
 public:
-    struct Weights {size_t first;std::vector<double> values;};
+    /** @~english
+     * @brief Local B-spline coefficient range and weights.
+     * @~french
+     * @brief Plage locale de coefficients B-spline et poids.
+     * @~
+     */
+    struct Weights {
+        /** @~english
+         * @brief First active coefficient index.
+         * @~french
+         * @brief Indice du premier coefficient actif.
+         * @~
+         */
+        size_t first;
+        /** @~english
+         * @brief Local basis weights.
+         * @~french
+         * @brief Poids locaux de base.
+         * @~
+         */
+        std::vector<double> values;
+    };
     /**
      * @~english
      * @brief Construct a BSplineBasis instance.
@@ -4929,7 +5070,19 @@ public:
      * @~
      */
     size_t size() const {return n_;}
+    /** @~english
+     * @brief Lower domain bound.
+     * @~french
+     * @brief Borne inférieure du domaine.
+     * @~
+     */
     double lower() const {return knots_[p_];}
+    /** @~english
+     * @brief Upper domain bound.
+     * @~french
+     * @brief Borne supérieure du domaine.
+     * @~
+     */
     double upper() const {return knots_[n_];}
     /** @~english
      * @brief Return stored knot vector.
@@ -5240,6 +5393,12 @@ public:
         :basis_(std::move(knots),degree),coeff_(std::move(coefficients)),mode_(mode) {
         if(coeff_.size()!=basis_.size()) INTERP_ERROR("BSpline: coefficient count mismatch");
     }
+    /** @~english
+     * @brief Underlying polynomial basis.
+     * @~french
+     * @brief Base polynomiale sous-jacente.
+     * @~
+     */
     const core::BSplineBasis& basis() const {return basis_;}
     /** @~english
      * @brief Return stored coefficients in representation order.
@@ -5460,7 +5619,28 @@ public:
      * @~
      */
     using Point=std::array<double,N>;
-    struct Neighbor {size_t index;double distance;};
+    /** @~english
+     * @brief Neighbor index and metric distance.
+     * @~french
+     * @brief Indice du voisin et distance métrique.
+     * @~
+     */
+    struct Neighbor {
+        /** @~english
+         * @brief Original sample index.
+         * @~french
+         * @brief Indice original de l'échantillon.
+         * @~
+         */
+        size_t index;
+        /** @~english
+         * @brief Scaled distance to the query.
+         * @~french
+         * @brief Distance mise à l'échelle jusqu'à la requête.
+         * @~
+         */
+        double distance;
+    };
 private:
     std::vector<Point> points_;
     Point scales_;
@@ -5490,7 +5670,19 @@ public:
     static void validate(const Point& p) {
         for(double q:p) if(!std::isfinite(q)) INTERP_ERROR("Scattered: nonfinite coordinate");
     }
+    /** @~english
+     * @brief Original sample coordinates.
+     * @~french
+     * @brief Coordonnées originales des échantillons.
+     * @~
+     */
     const std::vector<Point>& points() const {return points_;}
+    /** @~english
+     * @brief Metric coordinate scales.
+     * @~french
+     * @brief Échelles des coordonnées de la métrique.
+     * @~
+     */
     const Point& scales() const {return scales_;}
     /** @~english
      * @brief Return number of entries in the represented collection.
@@ -5524,6 +5716,20 @@ public:
             INTERP_ERROR("Scattered: metric overflow or underflow");
         return r;
     }
+    /** @~english
+     * @brief Select neighbors by a linear scan, sorted by distance then original index.
+     * @param p Query point.
+     * @param count Maximum count; zero selects all eligible points.
+     * @param radius Positive inclusive radius in scaled metric coordinates.
+     * @return Selected neighbors, possibly empty.
+     * @~french
+     * @brief Sélectionne les voisins par parcours linéaire, triés par distance puis indice original.
+     * @param p Point de requête.
+     * @param count Nombre maximal ; zéro sélectionne tous les voisins admissibles.
+     * @param radius Rayon inclusif positif dans la métrique mise à l'échelle.
+     * @return Voisins sélectionnés, éventuellement aucun.
+     * @~
+     */
     std::vector<Neighbor> neighbors(const Point& p,size_t count=0,
         double radius=std::numeric_limits<double>::infinity()) const {
         validate(p);
@@ -5621,6 +5827,12 @@ public:
         Options options=Options{},Point scales=Cloud::unit_scales())
         :IDWInterpolator(std::make_shared<Cloud>(std::move(points),scales),
             std::move(values),options) {}
+    /** @~english
+     * @brief Underlying immutable point cloud.
+     * @~french
+     * @brief Nuage de points immuable sous-jacent.
+     * @~
+     */
     const Cloud& cloud() const {return *cloud_;}
     /** @~english
      * @brief Return stored sample or nodal data in representation order.
@@ -5941,10 +6153,40 @@ public:
         if(weights_.size()!=cloud_->size() || polynomial_.size()!=powers_.size())
             INTERP_ERROR("RBF: coefficient shape mismatch");
     }
+    /** @~english
+     * @brief Underlying immutable point cloud.
+     * @~french
+     * @brief Nuage de points immuable sous-jacent.
+     * @~
+     */
     const Cloud& cloud() const {return *cloud_;}
+    /** @~english
+     * @brief Stored algorithm configuration.
+     * @~french
+     * @brief Configuration stockée de l'algorithme.
+     * @~
+     */
     const Options& options() const {return options_;}
+    /** @~english
+     * @brief Monomial exponents in coefficient order.
+     * @~french
+     * @brief Exposants des monômes dans l'ordre des coefficients.
+     * @~
+     */
     const std::vector<Powers>& polynomial_powers() const {return powers_;}
+    /** @~english
+     * @brief Radial coefficients.
+     * @~french
+     * @brief Coefficients radiaux.
+     * @~
+     */
     const std::vector<T>& weights() const {return weights_;}
+    /** @~english
+     * @brief Polynomial augmentation coefficients.
+     * @~french
+     * @brief Coefficients d'augmentation polynomiale.
+     * @~
+     */
     const std::vector<T>& polynomial_coefficients() const {return polynomial_;}
     /**
      * @~english
@@ -6105,7 +6347,35 @@ public:
      * @~
      */
     using Indices=std::array<size_t,N>;
-    struct Node {Levels levels;Indices indices;Point point;};
+    /** @~english
+     * @brief Hierarchical sparse-grid node.
+     * @~french
+     * @brief Nœud hiérarchique de grille creuse.
+     * @~
+     */
+    struct Node {
+        /** @~english
+         * @brief Hierarchical levels by axis.
+         * @~french
+         * @brief Niveaux hiérarchiques par axe.
+         * @~
+         */
+        Levels levels;
+        /** @~english
+         * @brief Hierarchical indices by axis.
+         * @~french
+         * @brief Indices hiérarchiques par axe.
+         * @~
+         */
+        Indices indices;
+        /** @~english
+         * @brief Physical node coordinates.
+         * @~french
+         * @brief Coordonnées physiques du nœud.
+         * @~
+         */
+        Point point;
+    };
 private:
     Point lower_,upper_,width_;
     Levels costs_;
@@ -6174,6 +6444,12 @@ public:
         if(std::adjacent_find(p.begin(),p.end())!=p.end())
             INTERP_ERROR("SparseGrid: duplicate physical nodes");
     }
+    /** @~english
+     * @brief Hierarchical nodes in representation order.
+     * @~french
+     * @brief Nœuds hiérarchiques dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<Node>& nodes() const {return nodes_;}
     /** @~english
      * @brief Return number of entries in the represented collection.
@@ -6182,9 +6458,27 @@ public:
      * @~
      */
     size_t size() const {return nodes_.size();}
+    /** @~english
+     * @brief Lower domain bound.
+     * @~french
+     * @brief Borne inférieure du domaine.
+     * @~
+     */
     const Point& lower() const {return lower_;}
+    /** @~english
+     * @brief Upper domain bound.
+     * @~french
+     * @brief Borne supérieure du domaine.
+     * @~
+     */
     const Point& upper() const {return upper_;}
     unsigned budget() const {return budget_;}
+    /** @~english
+     * @brief Level costs by axis.
+     * @~french
+     * @brief Coûts de niveau par axe.
+     * @~
+     */
     const Levels& costs() const {return costs_;}
     /**
      * @~english
@@ -6535,7 +6829,35 @@ public:
         double frontier_indicator=0;
     };
 private:
-    struct Block {Levels levels;double indicator;bool expanded;};
+    /** @~english
+     * @brief Adaptive refinement block.
+     * @~french
+     * @brief Bloc de raffinement adaptatif.
+     * @~
+     */
+    struct Block {
+        /** @~english
+         * @brief Hierarchical levels by axis.
+         * @~french
+         * @brief Niveaux hiérarchiques par axe.
+         * @~
+         */
+        Levels levels;
+        /** @~english
+         * @brief Block surplus indicator.
+         * @~french
+         * @brief Indicateur de surplus du bloc.
+         * @~
+         */
+        double indicator;
+        /** @~english
+         * @brief Whether the block has been expanded.
+         * @~french
+         * @brief Indique si le bloc a été développé.
+         * @~
+         */
+        bool expanded;
+    };
     Point lower_,upper_;
     Options options_;
     Diagnostics diagnostics_;
@@ -6728,6 +7050,12 @@ public:
      * @~
      */
     const Diagnostics& diagnostics() const {return diagnostics_;}
+    /** @~english
+     * @brief Hierarchical nodes in representation order.
+     * @~french
+     * @brief Nœuds hiérarchiques dans l'ordre de représentation.
+     * @~
+     */
     const std::vector<Node>& nodes() const {return nodes_;}
     /** @~english
      * @brief Return hierarchical coefficients in node order.
