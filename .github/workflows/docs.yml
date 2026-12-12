@@ -25,7 +25,7 @@ jobs:
           ref: ${{ github.sha }}
 
       - name: Install Doxygen
-        run: sudo apt-get install -y doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen latexmk texlive-luatex texlive-latex-extra texlive-fonts-recommended texlive-lang-french librsvg2-bin
 
       - name: Run Doxygen
         run: |
@@ -57,7 +57,14 @@ jobs:
         run: python docs/generate_validation.py --reports ci-reports --sha "$SOURCE_SHA" --run-url "$RUN_URL"
 
       - name: Build localized Sphinx sites
-        run: python docs/build_localized.py
+        run: python docs/build_localized.py --pdf
+
+      - name: Upload PDF manuals
+        uses: actions/upload-artifact@v4
+        with:
+          name: interpolation-pdf-manuals
+          path: docs/_build/html/*/interpolation-*.pdf
+          if-no-files-found: error
 
       - name: Upload HTML preview
         if: github.event_name == 'pull_request'
