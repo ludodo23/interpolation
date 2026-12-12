@@ -1323,6 +1323,11 @@ public:
      * @~
      */
     T eval(double X) const override {
+        if (extrapolate_mode_ == ExtrapolationMode::Linear && (X < x_->front() || X > x_->back())) {
+            this->search(X);
+            const size_t k = X < x_->front() ? 0 : x_->size()-1;
+            return (*y_)[k] + (*dy_dx_)[k] * (X - (*x_)[k]);
+        }
         int i;
         double h;
         double t;
@@ -1363,6 +1368,10 @@ public:
      * @~
      */
     T derivative(double X) const {
+        if (extrapolate_mode_ == ExtrapolationMode::Linear && (X < x_->front() || X > x_->back())) {
+            this->search(X);
+            return X < x_->front() ? dy_dx_->front() : dy_dx_->back();
+        }
         if (this->has_constant_extension_at(X)) {
             return this->zero_like_sample();
         }
@@ -1406,6 +1415,10 @@ public:
      * @~
      */
     T second_derivative(double X) const {
+        if (extrapolate_mode_ == ExtrapolationMode::Linear && (X < x_->front() || X > x_->back())) {
+            this->search(X);
+            return this->zero_like_sample();
+        }
         if (this->has_constant_extension_at(X)) {
             return this->zero_like_sample();
         }
@@ -1678,6 +1691,11 @@ public:
      * @~
      */
     T eval(double X) const override {
+        if (extrapolate_mode_ == ExtrapolationMode::Linear && (X < x_->front() || X > x_->back())) {
+            this->search(X);
+            const size_t k = X < x_->front() ? 0 : x_->size()-1;
+            return (*y_)[k] + (*dy_dx_)[k] * (X - (*x_)[k]);
+        }
         int i;
         double h;
         double t;
@@ -1746,6 +1764,10 @@ public:
      * @~
      */
     T derivative(double X) const {
+        if (extrapolate_mode_ == ExtrapolationMode::Linear && (X < x_->front() || X > x_->back())) {
+            this->search(X);
+            return X < x_->front() ? dy_dx_->front() : dy_dx_->back();
+        }
         if (this->has_constant_extension_at(X)) {
             return this->zero_like_sample();
         }
@@ -1816,6 +1838,10 @@ public:
      * @~
      */
     T second_derivative(double X) const {
+        if (extrapolate_mode_ == ExtrapolationMode::Linear && (X < x_->front() || X > x_->back())) {
+            this->search(X);
+            return this->zero_like_sample();
+        }
         if (this->has_constant_extension_at(X)) {
             return this->zero_like_sample();
         }
@@ -2023,7 +2049,6 @@ public:
         if (extrapolate_mode_ == ExtrapolationMode::None) {
             t = clamp(t, 0.0, 1.0);
         }
-        if (extrapolate_mode_ == ExtrapolationMode::None) { t = clamp(t, 0.0, 1.0); }
 
         const double t2 = t * t;
         const double t3 = t2 * t;
@@ -2059,11 +2084,11 @@ public:
         const T m1 =
             (y2 - y0) / (x2 - x0);
 
-        return
-            h00 * y0
-            + h10 * (m0 * h)
-            + h01 * y1
-            + h11 * (m1 * h);
+        if (extrapolate_mode_ == ExtrapolationMode::Linear) {
+            if (X < x_->front()) return y0 + m0 * (X - x0);
+            if (X > x_->back()) return y1 + m1 * (X - x1);
+        }
+        return y0 * h00 + m0 * (h10 * h) + y1 * h01 + m1 * (h11 * h);
     }
 };
 
