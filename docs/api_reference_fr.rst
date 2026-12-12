@@ -51,7 +51,10 @@ Le mode None prolonge la valeur par une constante ; les dérivées sont nulles s
 
 Les tests comparent les valeurs et dérivées à des polynômes analytiques sur des grilles non uniformes et vérifient les limites aux raccords.
 
-.. _namespaceinterpolation_1aceffacf26abcad483690706f4aace917a8ce61dd2505effd96f937fa743b6491f:
+.. _extrapolation-mode:
+
+.. doxygenenum:: interpolation::ExtrapolationMode
+   :project: interpolation_fr
 
 .. doxygenclass:: interpolation::Interpolator
    :project: interpolation_fr
