@@ -65,12 +65,8 @@ jobs:
           RUN_URL: ${{ github.event.workflow_run.html_url }}
         run: python docs/generate_validation.py --reports ci-reports --sha "$SOURCE_SHA" --run-url "$RUN_URL"
 
-      - name: Build Sphinx
-        run: |
-          sphinx-build -n -W --keep-going -b html docs docs/_build/html
-          # The README's raw HTML image tags keep their relative URLs.
-          mkdir -p docs/_build/html/assets
-          cp assets/{icon,logo,wordmark}.png docs/_build/html/assets/
+      - name: Build localized Sphinx sites
+        run: python docs/build_localized.py
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
