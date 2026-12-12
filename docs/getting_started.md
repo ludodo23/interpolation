@@ -30,7 +30,7 @@ The library is fully **generic** (`template <typename T>`): it works with `doubl
 
 ---
 
-## 1. Linear Interpolation
+## Linear Interpolation
 
 ```cpp
 #include "interpolation.hpp"
@@ -59,7 +59,7 @@ LinearInterpolator<double> interp(x, y, /*extrapolate=*/true);
 
 ---
 
-## 2. Catmull-Rom Spline
+## Catmull-Rom Spline
 
 Produces a smooth curve with **no need to supply derivatives** — slopes are estimated automatically from neighboring points.
 
@@ -71,7 +71,7 @@ double val = spline.eval(1.5);
 
 ---
 
-## 3. Cubic Hermite Spline
+## Cubic Hermite Spline
 
 Use this when you know the **exact derivative at each node**:
 
@@ -87,7 +87,7 @@ double val = hermite.eval(1.5);
 
 ---
 
-## 4. Interval Search Strategies
+## Interval Search Strategies
 
 The default strategy is `LinearCachedIntervalSearch`, which is efficient for sequential (monotonic) queries. You can override it:
 
@@ -110,7 +110,7 @@ LinearInterpolator<double> interp(y, search);
 
 ---
 
-## 5. Custom Types (e.g. Eigen)
+## Custom Types (e.g. Eigen)
 
 ```cpp
 #include <Eigen/Dense>
