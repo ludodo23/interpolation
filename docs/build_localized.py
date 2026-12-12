@@ -40,4 +40,9 @@ for lang in ("en", "fr"):
             (stage / dest).write_text(text, encoding="utf-8")
         env = dict(os.environ, DOC_LANGUAGE=lang)
         subprocess.run(["sphinx-build", "-n", "-W", "--keep-going", "-b", "html", str(stage), str(output / lang)], env=env, check=True)
+        for page in ("index", "getting_started", "course", "api_reference", "validation", "test_catalogue", "test_results", "benchmarks"):
+            if not (output / lang / (page + ".html")).is_file():
+                raise RuntimeError(f"Missing localized page: {lang}/{page}")
+        if not (output / lang / "_static" / "language-switch.js").is_file():
+            raise RuntimeError(f"Missing language switch: {lang}")
 (output / "index.html").write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=en/"><title>Interpolation</title><a href="en/">English</a> | <a href="fr/">Français</a></html>', encoding="utf-8")
