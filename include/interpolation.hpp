@@ -1120,6 +1120,51 @@ public:
     T second_derivative(double x) const { return evaluate(x,2); }
 };
 
+namespace core {
+/**
+ * @~english
+ * @brief Compute local Hermite basis weights for physical derivatives.
+ * @param t Normalized segment coordinate.
+ * @param h Physical segment width.
+ * @param order Requested derivative order.
+ * @return Node-major basis weights.
+ * @~french
+ * @brief Calcule les poids de Hermite locaux pour les dérivées physiques.
+ * @param t Coordonnée normalisée du segment.
+ * @param h Largeur physique du segment.
+ * @param order Ordre de dérivation demandé.
+ * @return Poids de base ordonnés par nœud.
+ * @~
+ */
+template<unsigned R>
+std::array<double,2*(R+1)> hermite_weights(double t,double h,unsigned order) {
+    static_assert(R==1 || R==2,"Only cubic and quintic Hermite supported");
+    if (!std::isfinite(t) || !std::isfinite(h) || !(h > 0) || order > 2)
+        INTERP_ERROR("Hermite: invalid coordinate, width or derivative order");
+    const double cubic[4][6]={{1,0,-3,2,0,0},{0,1,-2,1,0,0},
+                              {0,0,3,-2,0,0},{0,0,-1,1,0,0}};
+    const double quintic[6][6]={{1,0,0,-10,15,-6},{0,1,0,-6,8,-3},
+        {0,0,.5,-1.5,1.5,-.5},{0,0,0,10,-15,6},
+        {0,0,0,-4,7,-3},{0,0,0,.5,-1,.5}};
+    std::array<double,2*(R+1)> w{};
+    for(size_t j=0;j<w.size();++j) {
+        const double* c=R==1?cubic[j]:quintic[j];
+        double v=0;
+        for(int k=2*R+1;k>=static_cast<int>(order);--k) {
+            double a=c[k];
+            for(unsigned l=0;l<order;++l) a*=k-l;
+            v=v*t+a;
+        }
+        const int exponent=int(j%(R+1))-int(order);
+        for(int k=0;k<exponent;++k) v*=h;
+        for(int k=0;k>exponent;--k) v/=h;
+        if(!std::isfinite(v)) INTERP_ERROR("Hermite: basis overflow");
+        w[j]=v;
+    }
+    return w;
+}
+} // namespace core
+
 // ================================
 // Cubic Hermite
 // ================================
@@ -1334,26 +1379,11 @@ public:
 
         coefficients(X, i, h, t);
 
-        const double t2 = t * t;
-        const double t3 = t2 * t;
-
-        const double h00 =
-            2.0 * t3 - 3.0 * t2 + 1.0;
-
-        const double h10 =
-            t3 - 2.0 * t2 + t;
-
-        const double h01 =
-            -2.0 * t3 + 3.0 * t2;
-
-        const double h11 =
-            t3 - t2;
-
-        return
-            (*y_)[i] * h00
-            + (*dy_dx_)[i] * (h * h10)
-            + (*y_)[i + 1] * h01
-            + (*dy_dx_)[i + 1] * (h * h11);
+        const auto w = core::hermite_weights<1>(t, h, 0);
+        return (*y_)[i] * w[0]
+            + (*dy_dx_)[i] * w[1]
+            + (*y_)[i + 1] * w[2]
+            + (*dy_dx_)[i + 1] * w[3];
     }
 
     /**
@@ -1382,25 +1412,11 @@ public:
 
         coefficients(X, i, h, t);
 
-        const double t2 = t * t;
-
-        const double dh00 =
-            6.0 * t2 - 6.0 * t;
-
-        const double dh10 =
-            3.0 * t2 - 4.0 * t + 1.0;
-
-        const double dh01 =
-            -6.0 * t2 + 6.0 * t;
-
-        const double dh11 =
-            3.0 * t2 - 2.0 * t;
-
-        return
-            (*y_)[i] * (dh00 / h)
-            + (*dy_dx_)[i] * dh10
-            + (*y_)[i + 1] * (dh01 / h)
-            + (*dy_dx_)[i + 1] * dh11;
+        const auto w = core::hermite_weights<1>(t, h, 1);
+        return (*y_)[i] * w[0]
+            + (*dy_dx_)[i] * w[1]
+            + (*y_)[i + 1] * w[2]
+            + (*dy_dx_)[i + 1] * w[3];
     }
 
     /**
@@ -1429,23 +1445,11 @@ public:
 
         coefficients(X, i, h, t);
 
-        const double d2h00 =
-            12.0 * t - 6.0;
-
-        const double d2h10 =
-            6.0 * t - 4.0;
-
-        const double d2h01 =
-            -12.0 * t + 6.0;
-
-        const double d2h11 =
-            6.0 * t - 2.0;
-
-        return
-            (*y_)[i] * (d2h00 / (h * h))
-            + (*dy_dx_)[i] * (d2h10 / h)
-            + (*y_)[i + 1] * (d2h01 / (h * h))
-            + (*dy_dx_)[i + 1] * (d2h11 / h);
+        const auto w = core::hermite_weights<1>(t, h, 2);
+        return (*y_)[i] * w[0]
+            + (*dy_dx_)[i] * w[1]
+            + (*y_)[i + 1] * w[2]
+            + (*dy_dx_)[i + 1] * w[3];
     }
 };
 
@@ -1702,54 +1706,13 @@ public:
 
         coefficients(X, i, h, t);
 
-        const double t2 = t * t;
-        const double t3 = t2 * t;
-        const double t4 = t3 * t;
-        const double t5 = t4 * t;
-
-        // Position basis functions.
-        const double h00 =
-            1.0
-            - 10.0 * t3
-            + 15.0 * t4
-            - 6.0 * t5;
-
-        const double h01 =
-            10.0 * t3
-            - 15.0 * t4
-            + 6.0 * t5;
-
-        // First derivative basis functions.
-        const double h10 =
-            t
-            - 6.0 * t3
-            + 8.0 * t4
-            - 3.0 * t5;
-
-        const double h11 =
-            -4.0 * t3
-            + 7.0 * t4
-            - 3.0 * t5;
-
-        // Second derivative basis functions.
-        const double h20 =
-            0.5 * t2
-            - 1.5 * t3
-            + 1.5 * t4
-            - 0.5 * t5;
-
-        const double h21 =
-            0.5 * t3
-            - t4
-            + 0.5 * t5;
-
-        return
-            (*y_)[i] * h00
-            + (*dy_dx_)[i] * (h * h10)
-            + (*d2y_dx2_)[i] * (h * h * h20)
-            + (*y_)[i + 1] * h01
-            + (*dy_dx_)[i + 1] * (h * h11)
-            + (*d2y_dx2_)[i + 1] * (h * h * h21);
+        const auto w = core::hermite_weights<2>(t, h, 0);
+        return (*y_)[i] * w[0]
+            + (*dy_dx_)[i] * w[1]
+            + (*d2y_dx2_)[i] * w[2]
+            + (*y_)[i + 1] * w[3]
+            + (*dy_dx_)[i + 1] * w[4]
+            + (*d2y_dx2_)[i + 1] * w[5];
     }
 
     /**
@@ -1778,52 +1741,13 @@ public:
 
         coefficients(X, i, h, t);
 
-        const double t2 = t * t;
-        const double t3 = t2 * t;
-        const double t4 = t3 * t;
-
-        // Derivatives of the position basis functions.
-        const double dh00 =
-            -30.0 * t2
-            + 60.0 * t3
-            - 30.0 * t4;
-
-        const double dh01 =
-            30.0 * t2
-            - 60.0 * t3
-            + 30.0 * t4;
-
-        // Derivatives of the first derivative basis functions.
-        const double dh10 =
-            1.0
-            - 18.0 * t2
-            + 32.0 * t3
-            - 15.0 * t4;
-
-        const double dh11 =
-            -12.0 * t2
-            + 28.0 * t3
-            - 15.0 * t4;
-
-        // Derivatives of the second derivative basis functions.
-        const double dh20 =
-            t
-            - 4.5 * t2
-            + 6.0 * t3
-            - 2.5 * t4;
-
-        const double dh21 =
-            1.5 * t2
-            - 4.0 * t3
-            + 2.5 * t4;
-
-        return
-            (*y_)[i] * (dh00 / h)
-            + (*dy_dx_)[i] * dh10
-            + (*d2y_dx2_)[i] * (h * dh20)
-            + (*y_)[i + 1] * (dh01 / h)
-            + (*dy_dx_)[i + 1] * dh11
-            + (*d2y_dx2_)[i + 1] * (h * dh21);
+        const auto w = core::hermite_weights<2>(t, h, 1);
+        return (*y_)[i] * w[0]
+            + (*dy_dx_)[i] * w[1]
+            + (*d2y_dx2_)[i] * w[2]
+            + (*y_)[i + 1] * w[3]
+            + (*dy_dx_)[i + 1] * w[4]
+            + (*d2y_dx2_)[i + 1] * w[5];
     }
 
     /**
@@ -1852,50 +1776,13 @@ public:
 
         coefficients(X, i, h, t);
 
-        const double t2 = t * t;
-        const double t3 = t2 * t;
-
-        // Second derivatives of position basis functions.
-        const double d2h00 =
-            -60.0 * t
-            + 180.0 * t2
-            - 120.0 * t3;
-
-        const double d2h01 =
-            60.0 * t
-            - 180.0 * t2
-            + 120.0 * t3;
-
-        // Second derivatives of first derivative basis functions.
-        const double d2h10 =
-            -36.0 * t
-            + 96.0 * t2
-            - 60.0 * t3;
-
-        const double d2h11 =
-            -24.0 * t
-            + 84.0 * t2
-            - 60.0 * t3;
-
-        // Second derivatives of second derivative basis functions.
-        const double d2h20 =
-            1.0
-            - 9.0 * t
-            + 18.0 * t2
-            - 10.0 * t3;
-
-        const double d2h21 =
-            3.0 * t
-            - 12.0 * t2
-            + 10.0 * t3;
-
-        return
-            (*y_)[i] * (d2h00 / (h * h))
-            + (*dy_dx_)[i] * (d2h10 / h)
-            + (*d2y_dx2_)[i] * d2h20
-            + (*y_)[i + 1] * (d2h01 / (h * h))
-            + (*dy_dx_)[i + 1] * (d2h11 / h)
-            + (*d2y_dx2_)[i + 1] * d2h21;
+        const auto w = core::hermite_weights<2>(t, h, 2);
+        return (*y_)[i] * w[0]
+            + (*dy_dx_)[i] * w[1]
+            + (*d2y_dx2_)[i] * w[2]
+            + (*y_)[i + 1] * w[3]
+            + (*dy_dx_)[i + 1] * w[4]
+            + (*d2y_dx2_)[i + 1] * w[5];
     }
 };
 
@@ -2050,21 +1937,6 @@ public:
             t = clamp(t, 0.0, 1.0);
         }
 
-        const double t2 = t * t;
-        const double t3 = t2 * t;
-
-        const double h00 =
-            2.0 * t3 - 3.0 * t2 + 1.0;
-
-        const double h10 =
-            t3 - 2.0 * t2 + t;
-
-        const double h01 =
-            -2.0 * t3 + 3.0 * t2;
-
-        const double h11 =
-            t3 - t2;
-
         const T ym1 =
             (i == 0)
                 ? (*y_)[0]
@@ -2088,7 +1960,8 @@ public:
             if (X < x_->front()) return y0 + m0 * (X - x0);
             if (X > x_->back()) return y1 + m1 * (X - x1);
         }
-        return y0 * h00 + m0 * (h10 * h) + y1 * h01 + m1 * (h11 * h);
+        const auto w = core::hermite_weights<1>(t, h, 0);
+        return y0 * w[0] + m0 * w[1] + y1 * w[2] + m1 * w[3];
     }
 };
 
@@ -3328,46 +3201,7 @@ constexpr size_t checked_power(size_t base,size_t n) {
 }
 
 // Endpoint Hermite bases, ordered by endpoint then derivative order.
-/**
- * @~english
- * @brief Compute local Hermite basis weights for physical derivatives.
- * @param t Normalized segment coordinate.
- * @param h Physical segment width.
- * @param order Requested derivative order.
- * @return Node-major basis weights.
- * @~french
- * @brief Calcule les poids de Hermite locaux pour les dérivées physiques.
- * @param t Coordonnée normalisée du segment.
- * @param h Largeur physique du segment.
- * @param order Ordre de dérivation demandé.
- * @return Poids de base ordonnés par nœud.
- * @~
- */
-template<unsigned R>
-std::array<double,2*(R+1)> hermite_weights(double t,double h,unsigned order) {
-    static_assert(R==1 || R==2,"Only cubic and quintic Hermite supported");
-    const double cubic[4][6]={{1,0,-3,2,0,0},{0,1,-2,1,0,0},
-                              {0,0,3,-2,0,0},{0,0,-1,1,0,0}};
-    const double quintic[6][6]={{1,0,0,-10,15,-6},{0,1,0,-6,8,-3},
-        {0,0,.5,-1.5,1.5,-.5},{0,0,0,10,-15,6},
-        {0,0,0,-4,7,-3},{0,0,0,.5,-1,.5}};
-    std::array<double,2*(R+1)> w{};
-    for(size_t j=0;j<w.size();++j) {
-        const double* c=R==1?cubic[j]:quintic[j];
-        double v=0;
-        for(int k=2*R+1;k>=static_cast<int>(order);--k) {
-            double a=c[k];
-            for(unsigned l=0;l<order;++l) a*=k-l;
-            v=v*t+a;
-        }
-        const int exponent=int(j%(R+1))-int(order);
-        for(int k=0;k<exponent;++k) v*=h;
-        for(int k=0;k>exponent;--k) v/=h;
-        if(!std::isfinite(v)) INTERP_ERROR("TensorHermite: basis overflow");
-        w[j]=v;
-    }
-    return w;
-}
+
 } // namespace core
 
 /** Tensor Hermite interpolation with explicit mixed nodal derivatives.
