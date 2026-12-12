@@ -99,10 +99,40 @@ constexpr const T& clamp(
  * - Polynomial : polynomial extrapolation (cubic/quintic/Hermite), matching scipy default.
  * - Throw : reject queries outside the closed knot range.
  */
+/** @~english
+ * @brief Policy for queries outside the interpolation domain.
+ * @~french
+ * @brief Politique des requêtes hors du domaine.
+ * @~
+ */
 enum class ExtrapolationMode {
+    /** @~english
+     * @brief Constant extension where supported.
+     * @~french
+     * @brief Prolongement constant lorsqu'il est pris en charge.
+     * @~
+     */
     None,
+    /** @~english
+     * @brief Linear continuation where supported.
+     * @~french
+     * @brief Prolongement linéaire lorsqu'il est pris en charge.
+     * @~
+     */
     Linear,
+    /** @~english
+     * @brief Continuation of the boundary polynomial or basis.
+     * @~french
+     * @brief Prolongement du polynôme ou de la base de bord.
+     * @~
+     */
     Polynomial,
+    /** @~english
+     * @brief Reject out-of-domain queries.
+     * @~french
+     * @brief Rejette les requêtes hors domaine.
+     * @~
+     */
     Throw
 };
 
@@ -2179,6 +2209,12 @@ namespace core {
  * Flattening is last-axis-fastest. Each axis contains at least two nodes.
  */
 template <size_t N>
+/** @~english
+ * @brief Owns rectilinear axes and checked last-axis-fastest indexing.
+ * @~french
+ * @brief Possède les axes rectilignes et l'indexation contrôlée, dernier axe variant le plus vite.
+ * @~
+ */
 class RectilinearGrid {
     static_assert(N > 0, "Grid dimension must be positive");
 public:
@@ -2976,6 +3012,12 @@ namespace core {
  * Rejects numerically degenerate simplexes relative to their largest edge.
  */
 template<size_t N>
+/** @~english
+ * @brief Affine barycentric coordinate map for a nondegenerate simplex.
+ * @~french
+ * @brief Transformation affine en coordonnées barycentriques pour un simplexe non dégénéré.
+ * @~
+ */
 class BarycentricMap {
     static_assert(N>0,"Simplex dimension must be positive");
 public:
@@ -3337,6 +3379,12 @@ template<typename T> using TetrahedralMeshInterpolator=SimplexInterpolator<T,3>;
 namespace core {
 // Equidistant simplex Lagrange basis indexed by compositions of P.
 template<size_t N,unsigned P>
+/** @~english
+ * @brief Nodal polynomial basis on a simplex using barycentric multi-indices.
+ * @~french
+ * @brief Base polynomiale nodale sur un simplexe utilisant des multi-indices barycentriques.
+ * @~
+ */
 class SimplexLagrangeBasis {
     static_assert(N>0 && P>0,"Positive dimension and degree required");
 public:
@@ -3520,7 +3568,42 @@ template<typename T> using QuadraticTetrahedralInterpolator=SimplexLagrangeInter
 template<typename T> using CubicTetrahedralInterpolator=SimplexLagrangeInterpolator<T,3,3>;
 
 
-enum class SplineBoundary { Natural, Clamped, NotAKnot, Periodic };
+/** @~english
+ * @brief Endpoint conditions for cubic interpolating splines.
+ * @~french
+ * @brief Conditions aux extrémités des splines cubiques interpolantes.
+ * @~
+ */
+enum class SplineBoundary {
+    /** @~english
+     * @brief Zero second derivatives at endpoints.
+     * @~french
+     * @brief Dérivées secondes nulles aux extrémités.
+     * @~
+     */
+    Natural,
+    /** @~english
+     * @brief Prescribed endpoint slopes.
+     * @~french
+     * @brief Pentes imposées aux extrémités.
+     * @~
+     */
+    Clamped,
+    /** @~english
+     * @brief Match the third derivative at the first and last interior knots.
+     * @~french
+     * @brief Raccord de la dérivée troisième aux premier et dernier nœuds intérieurs.
+     * @~
+     */
+    NotAKnot,
+    /** @~english
+     * @brief Periodic derivative matching; endpoint values must agree.
+     * @~french
+     * @brief Raccord périodique des dérivées ; les valeurs aux extrémités doivent coïncider.
+     * @~
+     */
+    Periodic
+};
 
 namespace core {
 // Scalar tridiagonal matrix, generic right hand side.
@@ -3545,6 +3628,12 @@ std::vector<T> spline_tridiagonal(std::vector<double> a,std::vector<double> b,
 
 // Piecewise polynomials in normalized local coordinate.
 template<typename T>
+/** @~english
+ * @brief Stores normalized local polynomial segments and evaluates physical derivatives.
+ * @~french
+ * @brief Stocke les segments polynomiaux locaux normalisés et évalue les dérivées physiques.
+ * @~
+ */
 class SplineSegments {
 protected:
     std::vector<double> x_;
@@ -3810,6 +3899,12 @@ public:
 
 
 namespace core {
+/** @~english
+ * @brief Local B-spline basis and derivative weights on a nondecreasing knot vector.
+ * @~french
+ * @brief Base B-spline locale et poids de dérivation sur un vecteur de nœuds croissant au sens large.
+ * @~
+ */
 class BSplineBasis {
     std::vector<double> knots_;
     size_t p_,n_;
@@ -4233,6 +4328,12 @@ namespace core {
  * are rejected; the caller must consolidate repeated observations.
  */
 template<size_t N>
+/** @~english
+ * @brief Immutable scattered coordinates with scaled distance and deterministic neighbor selection.
+ * @~french
+ * @brief Coordonnées dispersées immuables avec distance mise à l'échelle et sélection déterministe des voisins.
+ * @~
+ */
 class ScatteredPointCloud {
     static_assert(N>0,"Positive point dimension required");
 public:
@@ -4413,8 +4514,56 @@ public:
 template<typename T,size_t N> using ShepardInterpolator=IDWInterpolator<T,N>;
 
 
-enum class RBFKernel { Gaussian, Multiquadric, InverseMultiquadric,
-    ThinPlateSpline, Polyharmonic, WendlandC2 };
+/** @~english
+ * @brief Radial kernel families for scattered interpolation.
+ * @~french
+ * @brief Familles de noyaux radiaux pour données dispersées.
+ * @~
+ */
+enum class RBFKernel {
+    /** @~english
+     * @brief Gaussian radial kernel.
+     * @~french
+     * @brief Noyau radial gaussien.
+     * @~
+     */
+    Gaussian,
+    /** @~english
+     * @brief Multiquadric radial kernel.
+     * @~french
+     * @brief Noyau radial multiquadrique.
+     * @~
+     */
+    Multiquadric,
+    /** @~english
+     * @brief Inverse multiquadric radial kernel.
+     * @~french
+     * @brief Noyau radial multiquadrique inverse.
+     * @~
+     */
+    InverseMultiquadric,
+    /** @~english
+     * @brief Thin-plate spline kernel.
+     * @~french
+     * @brief Noyau spline plaque mince.
+     * @~
+     */
+    ThinPlateSpline,
+    /** @~english
+     * @brief Polyharmonic kernel with configurable order.
+     * @~french
+     * @brief Noyau polyharmonique d'ordre configurable.
+     * @~
+     */
+    Polyharmonic,
+    /** @~english
+     * @brief Compactly supported C2 Wendland kernel.
+     * @~french
+     * @brief Noyau de Wendland C2 à support compact.
+     * @~
+     */
+    WendlandC2
+};
 
 namespace core {
 inline double rbf_value(RBFKernel kernel,double r,double epsilon,unsigned order) {
@@ -4656,6 +4805,12 @@ namespace core {
  * level l>0 contains odd multiples of 2^-l.
  */
 template<size_t N>
+/** @~english
+ * @brief Hierarchical dyadic grid with weighted total-level truncation.
+ * @~french
+ * @brief Grille dyadique hiérarchique tronquée selon un niveau total pondéré.
+ * @~
+ */
 class SparseGrid {
     static_assert(N>0,"Positive sparse grid dimension required");
 public:
@@ -4870,7 +5025,35 @@ public:
 };
 
 
-enum class SparseGridStatus { ToleranceReached, EvaluationBudget, LevelLimit };
+/** @~english
+ * @brief Termination reason for adaptive sparse-grid construction.
+ * @~french
+ * @brief Motif d'arrêt de la construction adaptative.
+ * @~
+ */
+enum class SparseGridStatus {
+    /** @~english
+     * @brief Frontier indicator meets tolerance.
+     * @~french
+     * @brief Indicateur du front inférieur ou égal à la tolérance.
+     * @~
+     */
+    ToleranceReached,
+    /** @~english
+     * @brief Evaluation budget prevents further refinement.
+     * @~french
+     * @brief Budget d'évaluations empêchant un raffinement supplémentaire.
+     * @~
+     */
+    EvaluationBudget,
+    /** @~english
+     * @brief Maximum level prevents further refinement.
+     * @~french
+     * @brief Niveau maximal empêchant un raffinement supplémentaire.
+     * @~
+     */
+    LevelLimit
+};
 
 /** Dimension-adaptive hierarchical interpolation. Active frontier blocks
  * are sampled once and included in the approximation immediately.
