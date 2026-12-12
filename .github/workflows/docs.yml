@@ -16,7 +16,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: docs-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
   cancel-in-progress: false
 
 jobs:
@@ -47,9 +47,6 @@ jobs:
       - name: Install Sphinx deps
         run: pip install -r docs/requirements.txt
 
-      - name: Copy README into docs
-        run: cp README.md docs/readme.md
-
       - name: Download CI reports
         if: github.event_name == 'workflow_run'
         uses: actions/download-artifact@v4
@@ -67,6 +64,13 @@ jobs:
 
       - name: Build localized Sphinx sites
         run: python docs/build_localized.py
+
+      - name: Upload HTML preview
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: localized-docs-preview
+          path: docs/_build/html
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
