@@ -76,3 +76,13 @@ jobs:
       # Create the package and test
       - name: Conan Create
         run: conan create . --build=missing -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release
+
+  documentation:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml
