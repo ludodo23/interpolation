@@ -69,6 +69,10 @@ inline double mean_width(double a,double b) {
 }
 
 // Compute (b-a)*inv without amplifying samples before cancellation.
+inline double scaled_difference(double a,double b,double inv) {
+    const double delta=b-a;
+    return std::isfinite(delta)?delta*inv:b*inv-a*inv;
+}
 template<typename T>
 T scaled_difference(const T& a,const T& b,double inv) {
     if(inv>1.0) {
@@ -78,6 +82,18 @@ T scaled_difference(const T& a,const T& b,double inv) {
     return b*inv+a*(-inv);
 }
 
+// Scalar secant: avoid overflow in either coordinate or sample difference.
+inline double divided_difference(double a,double b,double xa,double xb) {
+    const double span=xb-xa;
+    const double delta=b-a;
+    if(std::isfinite(span)) {
+        if(std::isfinite(delta)) return delta/span;
+        return normalized_difference(b,a,span);
+    }
+    const double half_span=xb*0.5-xa*0.5;
+    return std::isfinite(delta)?(delta/half_span)*0.5:
+        (b*0.5-a*0.5)/half_span;
+}
 // Secant with finite increasing coordinates; preserve generic value operations.
 template<typename T>
 T divided_difference(const T& a,const T& b,double xa,double xb) {
