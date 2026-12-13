@@ -487,9 +487,7 @@ public:
             const double dx = (*x_)[i] - (*x_)[i - 1];
 
             if (!std::isfinite(dx) ||
-                std::abs(dx - dx_) >
-                    8.0 * std::numeric_limits<double>::epsilon() *
-                    std::max(dx, dx_)) {
+                std::abs(dx - dx_) / std::max(dx, dx_) > 1e-15) {
                 INTERP_ERROR(
                     "UniformGridIntervalSearch: x must be uniformly spaced"
                 );
