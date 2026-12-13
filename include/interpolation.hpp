@@ -482,9 +482,8 @@ public:
             );
         }
 
-        // Relative tolerance based on guaranteed decimal precision.
-        const double uniformity_tolerance = std::pow(
-            10.0, -std::numeric_limits<double>::digits10);
+        // Relative tolerance based on machine epsilon.
+        const double uniformity_tolerance = std::numeric_limits<double>::epsilon();
 
         // Verify uniformity.
         for (size_t i = 2; i < x_->size(); ++i) {
