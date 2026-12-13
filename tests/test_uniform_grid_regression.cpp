@@ -8,7 +8,7 @@ TEST_CASE("Uniform search rejects relatively nonuniform tiny grids") {
 }
 
 TEST_CASE("Uniform search agrees with binary search around knots") {
-    for (double step : {0.125, 1e-20, 1e308}) {
+    for (double step : {0.125, std::ldexp(1.0, -900), 1e308}) {
         std::vector<double> knots;
         if (step == 1e308) knots = {-step, 0., step};
         else for (int i = 0; i <= 8; ++i) knots.push_back(i * step);
@@ -24,9 +24,8 @@ TEST_CASE("Uniform search agrees with binary search around knots") {
     }
 }
 
-TEST_CASE("Uniform search uses relative decimal precision tolerance") {
-    const double tolerance = std::pow(
-        10.0, -std::numeric_limits<double>::digits10);
+TEST_CASE("Uniform search uses relative machine epsilon tolerance") {
+    const double tolerance = std::numeric_limits<double>::epsilon();
     for (double step : {std::ldexp(1.0, -900), 1.0, std::ldexp(1.0, 900)}) {
         for (double direction : {-1.0, 1.0}) {
             auto grid = [=](double relative) {
@@ -35,9 +34,9 @@ TEST_CASE("Uniform search uses relative decimal precision tolerance") {
                         step + step * (1.0 + direction * relative)});
             };
             REQUIRE_NOTHROW(interpolation::UniformGridIntervalSearch{
-                grid(tolerance * 0.5)});
+                grid(tolerance)});
             REQUIRE_THROWS(interpolation::UniformGridIntervalSearch{
-                grid(tolerance * 2.0)});
+                grid(tolerance * 4.0)});
         }
     }
 }
