@@ -2550,6 +2550,15 @@ public:
         return c;
     }
 };
+// Compute (b-a)*inv without amplifying samples before cancellation.
+template<typename T>
+T scaled_difference(const T& a,const T& b,double inv) {
+    if(inv>1.0) {
+        const T difference=b+a*(-1.0);
+        return difference*inv;
+    }
+    return b*inv+a*(-inv);
+}
 } // namespace core
 
 /** Multilinear interpolation on a rectilinear grid.
@@ -2612,7 +2621,7 @@ private:
         const T a=contract(c,d+1,offset,derivative_axis);
         const T b=contract(c,d+1,offset+stride,derivative_axis);
         if(d==derivative_axis)
-            return a*(-1.0/c.width[d])+b*(1.0/c.width[d]);
+            return core::scaled_difference(a,b,1.0/c.width[d]);
         return lerp(a,b,c.fraction[d]);
     }
     T partial(const Cell& c,size_t axis) const {
@@ -4002,7 +4011,8 @@ private:
         size_t j=0;while(s.axes[j]!=d) ++j;
         const double inv=1/s.cell.width[d];
         if(!std::isfinite(inv)) INTERP_ERROR("Simplex: derivative overflow");
-        return (*values_)[s.offsets[j+1]]*inv+(*values_)[s.offsets[j]]*(-inv);
+        return core::scaled_difference((*values_)[s.offsets[j]],
+                                       (*values_)[s.offsets[j+1]],inv);
     }
     template<size_t... I>
     std::array<T,N> gradient_impl(const Stencil& s,std::index_sequence<I...>) const {
