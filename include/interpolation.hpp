@@ -53,6 +53,52 @@
 /// @brief Interpolation module.
 namespace interpolation {
 
+namespace core {
+// Finite coordinates and positive finite scale are caller preconditions.
+inline double normalized_difference(double b,double a,double scale) {
+    const double delta=b-a;
+    if(std::isfinite(delta)) return delta/scale;
+    return (b*0.5-a*0.5)/(scale*0.5);
+}
+
+// Average positive widths without overflowing their sum.
+inline double mean_width(double a,double b) {
+    const double sum=a+b;
+    return std::isfinite(sum)?sum*0.5:a*0.5+b*0.5;
+}
+
+// Compute (b-a)*inv without amplifying samples before cancellation.
+template<typename T>
+T scaled_difference(const T& a,const T& b,double inv) {
+    if(inv>1.0) {
+        const T difference=b+a*(-1.0);
+        return difference*inv;
+    }
+    return b*inv+a*(-inv);
+}
+
+// Secant with finite increasing coordinates; preserve generic value operations.
+template<typename T>
+T divided_difference(const T& a,const T& b,double xa,double xb) {
+    const double span=xb-xa;
+    if(!std::isfinite(span))
+        return (b*0.5+a*(-0.5))/(xb*0.5-xa*0.5);
+    if(span>=1.0)
+        return b/span+a*(-1.0)/span;
+    return (b+a*(-1.0))/span;
+}
+
+// Nonnegative weights with positive finite sum; normalize before accumulation.
+template<typename T,typename Sample>
+T normalized_weighted_sum(const std::vector<double>& weights,double sum,Sample sample) {
+    T out=sample(0)*(weights[0]/sum);
+    for(size_t j=1;j<weights.size();++j)
+        out=out+sample(j)*(weights[j]/sum);
+    return out;
+}
+} // namespace core
+
+
 /**
  * @brief Version string.
  */
@@ -500,9 +546,7 @@ public:
 
 protected:
     int find_impl(double X) const override {
-        const double delta = X - x0_;
-        const double q = std::isfinite(delta)
-            ? delta / dx_ : X / dx_ - x0_ / dx_;
+        const double q = core::normalized_difference(X,x0_,dx_);
         const int last = get_last();
         if (std::isfinite(q) && q >= 0.0 && q <= double(last) + 1.0) {
             const int i = q >= double(last) ? last : static_cast<int>(q);
@@ -874,7 +918,7 @@ public:
         const double x0 = (*x_)[i];
         const double x1 = (*x_)[i + 1];
 
-        double t = (X - x0) / (x1 - x0);
+        double t = core::normalized_difference(X,x0,x1-x0);
 
         if (extrapolate_mode_ == ExtrapolationMode::None) {
             t = clamp(t, 0.0, 1.0);
@@ -1224,7 +1268,7 @@ protected:
 
         h = x1 - x0;
 
-        t = (X - x0) / h;
+        t = core::normalized_difference(X,x0,h);
         if (extrapolate_mode_ == ExtrapolationMode::None) {
             t = clamp(t, 0.0, 1.0);
         }
@@ -1523,7 +1567,7 @@ protected:
 
         h = x1 - x0;
 
-        t = (X - x0) / h;
+        t = core::normalized_difference(X,x0,h);
         if (extrapolate_mode_ == ExtrapolationMode::None) { t = clamp(t, 0.0, 1.0); };
     }
 
@@ -1938,7 +1982,7 @@ public:
                 : (*x_)[i + 2];
 
         double h = x1 - x0;
-        double t = (X - x0) / h;
+        double t = core::normalized_difference(X,x0,h);
         if (extrapolate_mode_ == ExtrapolationMode::None) {
             t = clamp(t, 0.0, 1.0);
         }
@@ -1957,13 +2001,8 @@ public:
         const T y1 = (*y_)[i + 1];
 
         // Halve both numerator and denominator when the span overflows.
-        const auto tangent = [](const T& a, const T& b, double xa, double xb) -> T {
-            const double span = xb - xa;
-            if (std::isfinite(span)) return (b - a) / span;
-            return (b * 0.5 - a * 0.5) / (xb * 0.5 - xa * 0.5);
-        };
-        const T m0 = tangent(ym1, y1, xm1, x1);
-        const T m1 = tangent(y0, y2, x0, x2);
+        const T m0 = core::divided_difference(ym1,y1,xm1,x1);
+        const T m1 = core::divided_difference(y0,y2,x0,x2);
 
         if (extrapolate_mode_ == ExtrapolationMode::Linear) {
             if (X < x_->front()) return y0 + m0 * (X - x0);
@@ -2545,7 +2584,7 @@ public:
                 static_cast<size_t>(std::upper_bound(a.begin(),a.end(),q)-a.begin()-1);
             c.lower[d]=i;
             c.width[d]=a[i+1]-a[i];
-            c.fraction[d]=(q-a[i])/c.width[d];
+            c.fraction[d]=core::normalized_difference(q,a[i],c.width[d]);
             if(!std::isfinite(c.fraction[d]))
                 INTERP_ERROR("RectilinearGrid: coordinate overflow");
             c.offset+=i*strides_[d];
@@ -2553,15 +2592,6 @@ public:
         return c;
     }
 };
-// Compute (b-a)*inv without amplifying samples before cancellation.
-template<typename T>
-T scaled_difference(const T& a,const T& b,double inv) {
-    if(inv>1.0) {
-        const T difference=b+a*(-1.0);
-        return difference*inv;
-    }
-    return b*inv+a*(-inv);
-}
 } // namespace core
 
 /** Multilinear interpolation on a rectilinear grid.
@@ -4625,7 +4655,7 @@ protected:
         if(outside && mode_==ExtrapolationMode::Throw) INTERP_ERROR("Spline: outside domain");
         const size_t i=std::min(size_t(std::upper_bound(x_.begin(),x_.end(),edge)-x_.begin()-1),x_.size()-2);
         const double h=x_[i+1]-x_[i];
-        const double t=((outside && mode_!=ExtrapolationMode::Polynomial?edge:q)-x_[i])/h;
+        const double t=core::normalized_difference(outside && mode_!=ExtrapolationMode::Polynomial?edge:q,x_[i],h);
         if(!std::isfinite(t)) INTERP_ERROR("Spline: coordinate overflow");
         const auto& c=coeff_[i];
         T slope=(c[1]+(c[2]*2.+c[3]*(3*t))*t)*(1/h);
@@ -4774,7 +4804,7 @@ class CubicSplineInterpolator:public core::SplineSegments<T> {
         std::vector<T> m(n,zero);
         if(bc==SplineBoundary::NotAKnot && n==2) {}
         else if(bc==SplineBoundary::NotAKnot && n==3) {
-            const double half_span=h[0]*0.5+h[1]*0.5;
+            const double half_span=core::mean_width(h[0],h[1]);
             if(!std::isfinite(1/half_span)) INTERP_ERROR("Spline: unresolved curvature scale");
             T v=(s[1]+s[0]*(-1.))*(1/half_span);
             std::fill(m.begin(),m.end(),v);
@@ -5752,10 +5782,8 @@ public:
             sum+=weights[j];
         }
         // Normalize before accumulation to avoid overflowing the numerator.
-        T out=values_[ns.front().index]*(1.0/sum);
-        for(size_t j=1;j<ns.size();++j)
-            out=out+values_[ns[j].index]*(weights[j]/sum);
-        return out;
+        return core::normalized_weighted_sum<T>(weights,sum,
+            [&](size_t j)->const T& {return values_[ns[j].index];});
     }
     /**
      * @~english
@@ -6391,7 +6419,7 @@ public:
             if(mode==ExtrapolationMode::Throw && (p[d]<lower_[d] || p[d]>upper_[d]))
                 INTERP_ERROR("SparseGrid: outside domain");
             const double q=mode==ExtrapolationMode::None?clamp(p[d],lower_[d],upper_[d]):p[d];
-            t[d]=(q-lower_[d])/width_[d];
+            t[d]=core::normalized_difference(q,lower_[d],width_[d]);
             if(!std::isfinite(t[d])) INTERP_ERROR("SparseGrid: coordinate overflow");
         }
         return t;
@@ -6974,7 +7002,7 @@ public:
             if(options_.mode==ExtrapolationMode::Throw && (p[d]<lower_[d] || p[d]>upper_[d]))
                 INTERP_ERROR("AdaptiveSparseGrid: outside domain");
             double q=options_.mode==ExtrapolationMode::None?clamp(p[d],lower_[d],upper_[d]):p[d];
-            t[d]=(q-lower_[d])/(upper_[d]-lower_[d]);
+            t[d]=core::normalized_difference(q,lower_[d],upper_[d]-lower_[d]);
             if(!std::isfinite(t[d])) INTERP_ERROR("AdaptiveSparseGrid: coordinate overflow");
         }
         T out=surplus_[0]*Grid::basis(nodes_[0],t);
