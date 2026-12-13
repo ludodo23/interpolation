@@ -35,3 +35,19 @@ TEST_CASE("Scalar differences preserve representable results") {
     REQUIRE(scaled_difference(1.,next,0.3)==(next-1.)*0.3);
     REQUIRE(divided_difference(0.,m,-m,m)==0.5);
 }
+
+static_assert(interpolation::lerp(2.,2.,4.)==2.,"constexpr constant extrapolation");
+static_assert(interpolation::lerp(1.,3.,0.5)==2.,"constexpr affine interpolation");
+
+TEST_CASE("Scalar affine interpolation preserves extreme constants and endpoints") {
+    const double m=std::numeric_limits<double>::max();
+    for(double t:{-2.,0.,0.5,1.,2.}) {
+        REQUIRE(interpolation::lerp(m,m,t)==m);
+        REQUIRE(interpolation::lerp(-m,-m,t)==-m);
+    }
+    REQUIRE(interpolation::lerp(-m,m,0.5)==0.);
+    REQUIRE(interpolation::lerp(-m,m,0.)==-m);
+    REQUIRE(interpolation::lerp(-m,m,1.)==m);
+    const double tiny=std::numeric_limits<double>::denorm_min();
+    REQUIRE(interpolation::lerp(tiny,tiny,0.5)==tiny);
+}
