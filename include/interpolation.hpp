@@ -161,6 +161,14 @@ constexpr T lerp(const T& a, const T& b, double t) {
     return a * (1.0 - t) + b * t;
 }
 
+// Keep the public constexpr contract; avoid amplifying equal or nearby
+// scalar samples during extrapolation.
+constexpr double lerp(const double& a,const double& b,double t) {
+    return t==0.0 || a==b ? a : t==1.0 ? b :
+        ((a>=0.0 && b>=0.0) || (a<=0.0 && b<=0.0))
+        ? a+(b-a)*t : a*(1.0-t)+b*t;
+}
+
 /**
  * @brief Generic clamp for scalar/vector-like T.
  *
