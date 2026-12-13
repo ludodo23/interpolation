@@ -5723,13 +5723,17 @@ public:
         if(ns.front().distance==0) return values_[ns.front().index];
         // Relative distances avoid overflow near a sample.
         const double nearest=ns.front().distance;
-        double sum=1;
-        T out=values_[ns.front().index];
+        std::vector<double> weights(ns.size(), 1.0);
+        double sum=1.0;
         for(size_t j=1;j<ns.size();++j) {
-            const double w=std::pow(nearest/ns[j].distance,options_.power);
-            sum+=w;out=out+values_[ns[j].index]*w;
+            weights[j]=std::pow(nearest/ns[j].distance,options_.power);
+            sum+=weights[j];
         }
-        return out*(1/sum);
+        // Normalize before accumulation to avoid overflowing the numerator.
+        T out=values_[ns.front().index]*(1.0/sum);
+        for(size_t j=1;j<ns.size();++j)
+            out=out+values_[ns[j].index]*(weights[j]/sum);
+        return out;
     }
     /**
      * @~english
