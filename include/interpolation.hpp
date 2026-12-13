@@ -6569,9 +6569,9 @@ public:
  */
 enum class SparseGridStatus {
     /** @~english
-     * @brief Frontier indicator meets tolerance.
+     * @brief Frontier indicator meets tolerance; no global error guarantee.
      * @~french
-     * @brief Indicateur du front inférieur ou égal à la tolérance.
+     * @brief Indicateur du front inférieur ou égal à la tolérance ; aucune garantie d'erreur globale.
      * @~
      */
     ToleranceReached,
@@ -6593,6 +6593,7 @@ enum class SparseGridStatus {
 
 /** Dimension-adaptive hierarchical interpolation. Active frontier blocks
  * are sampled once and included in the approximation immediately.
+ * Unsampled features may be missed even when the frontier indicator is zero.
  */
 /** @~english
  * @brief Dimension-adaptive hierarchical sparse-grid interpolation.
@@ -6643,9 +6644,9 @@ public:
      */
     struct Options {
         /** @~english
-         * @brief Target frontier indicator, not a rigorous global error bound.
+         * @brief Target frontier indicator, not a rigorous global error bound. Unsampled features may be missed.
          * @~french
-         * @brief Indicateur cible du front, et non borne rigoureuse de l'erreur globale.
+         * @brief Indicateur cible du front, et non borne rigoureuse de l'erreur globale. Des variations non échantillonnées peuvent être ignorées.
          * @~
          */
         double tolerance=1e-6;
@@ -6700,9 +6701,9 @@ public:
          */
         size_t evaluations=0;
         /** @~english
-         * @brief Sum of maximum surplus norms of active blocks.
+         * @brief Sum of maximum surplus norms of active blocks, including level-limited blocks.
          * @~french
-         * @brief Somme des normes maximales des surplus des blocs actifs.
+         * @brief Somme des normes maximales des surplus des blocs actifs, y compris ceux au niveau maximal.
          * @~
          */
         double frontier_indicator=0;
@@ -6867,7 +6868,12 @@ public:
             size_t best=out.blocks_.size();double total=0;
             for(size_t i=0;i<out.blocks_.size();++i) if(!out.blocks_[i].expanded) {
                 total+=out.blocks_[i].indicator;
-                if(best==out.blocks_.size() || out.blocks_[i].indicator>out.blocks_[best].indicator) best=i;
+                unsigned level=0;
+                for(unsigned k:out.blocks_[i].levels) level+=k;
+                // Saturated blocks still contribute to the frontier indicator.
+                if(level<options.max_level &&
+                   (best==out.blocks_.size() || out.blocks_[i].indicator>out.blocks_[best].indicator))
+                    best=i;
             }
             out.diagnostics_.frontier_indicator=total;
             if(total<=options.tolerance) {
@@ -6878,11 +6884,10 @@ public:
             out.blocks_[best].expanded=true;
             std::vector<Levels> children;
             size_t remaining=options.max_evaluations-out.diagnostics_.evaluations;
-            bool blocked=false;
             for(size_t d=0;d<N;++d) {
                 auto child=parent;++child[d];
                 unsigned sum=0;for(unsigned k:child) sum+=k;
-                if(sum>options.max_level) {blocked=true;continue;}
+                if(sum>options.max_level) continue;
                 if(out.find(child)!=out.blocks_.size() || !out.admissible(child)) continue;
                 size_t n=out.count(child,remaining);
                 if(!n) {
@@ -6891,10 +6896,6 @@ public:
                     return out;
                 }
                 remaining-=n;children.push_back(child);
-            }
-            if(blocked) {
-                out.blocks_[best].expanded=false;
-                out.diagnostics_.status=SparseGridStatus::LevelLimit;break;
             }
             for(const auto& child:children) out.add(child,f,norm);
         }
