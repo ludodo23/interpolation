@@ -25,3 +25,13 @@ TEST_CASE("Linear extrapolation normalizes overflowing coordinate differences") 
     interpolation::LinearInterpolator<double> interp(x,y,interpolation::ExtrapolationMode::Polynomial);
     REQUIRE(interp.eval(m)==2.);
 }
+
+TEST_CASE("Scalar differences preserve representable results") {
+    using namespace interpolation::core;
+    const double m=std::numeric_limits<double>::max();
+    const double next=std::nextafter(1.,2.);
+    REQUIRE(divided_difference(-m,m,0.,4.)==m*0.5);
+    REQUIRE(divided_difference(m,-m,0.,4.)==-m*0.5);
+    REQUIRE(scaled_difference(1.,next,0.3)==(next-1.)*0.3);
+    REQUIRE(divided_difference(0.,m,-m,m)==0.5);
+}
