@@ -82,10 +82,13 @@ template<typename T>
 T divided_difference(const T& a,const T& b,double xa,double xb) {
     const double span=xb-xa;
     if(!std::isfinite(span))
-        return (b*0.5+a*(-0.5))/(xb*0.5-xa*0.5);
-    if(span>=1.0)
-        return b/span+a*(-1.0)/span;
-    return (b+a*(-1.0))/span;
+        return (b*0.5-a*0.5)/(xb*0.5-xa*0.5);
+    if(span>=1.0) {
+        const T difference=b*0.5+a*(-0.5);
+        const T scaled=difference/span;
+        return scaled*2.0;
+    }
+    return (b-a)/span;
 }
 
 // Nonnegative weights with positive finite sum; normalize before accumulation.
@@ -5625,8 +5628,7 @@ public:
         validate(a);validate(b);
         double r=0;
         for(size_t d=0;d<N;++d) {
-            double delta=a[d]-b[d];
-            double q=std::isfinite(delta)?delta/scales_[d]:a[d]/scales_[d]-b[d]/scales_[d];
+            double q=core::normalized_difference(a[d],b[d],scales_[d]);
             r=std::hypot(r,q);
         }
         if(!std::isfinite(r) || (r==0 && a!=b))
