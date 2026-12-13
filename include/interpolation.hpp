@@ -58,6 +58,7 @@ namespace core {
 inline double normalized_difference(double b,double a,double scale) {
     const double delta=b-a;
     if(std::isfinite(delta)) return delta/scale;
+    if(scale<1.0) return delta/scale;
     return (b*0.5-a*0.5)/(scale*0.5);
 }
 
@@ -83,11 +84,6 @@ T divided_difference(const T& a,const T& b,double xa,double xb) {
     const double span=xb-xa;
     if(!std::isfinite(span))
         return (b*0.5-a*0.5)/(xb*0.5-xa*0.5);
-    if(span>=1.0) {
-        const T difference=b*0.5+a*(-0.5);
-        const T scaled=difference/span;
-        return scaled*2.0;
-    }
     return (b-a)/span;
 }
 
