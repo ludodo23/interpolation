@@ -266,6 +266,9 @@ public:
             );
         }
 
+        if (x_->size() > static_cast<size_t>(std::numeric_limits<int>::max()))
+            INTERP_ERROR("IntervalSearch: too many knots");
+
         if (!std::isfinite(x_->front())) {
             INTERP_ERROR("IntervalSearch: x must be finite");
         }
