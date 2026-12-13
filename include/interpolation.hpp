@@ -965,7 +965,7 @@ std::array<double, K> lagrange_weights(
     if (!(h > 0.0) || !std::isfinite(h) || !std::isfinite(x) || order > 2)
         INTERP_ERROR("Lagrange: invalid stencil or query");
     std::array<double, K> u{}, w{};
-    const double t = (x - nodes.front()) / h;
+    const double t = core::normalized_difference(x,nodes.front(),h);
     if (!std::isfinite(t)) INTERP_ERROR("Lagrange: query overflow");
     for (size_t j = 0; j < K; ++j) {
         u[j] = (nodes[j] - nodes.front()) / h;
@@ -2113,7 +2113,7 @@ class PiecewiseChebyshevInterpolator {
         return u*b1-b2+c.row(0).transpose();
     }
     static double normalized(double x,double a,double b) {
-        return 2*((x-a)/(b-a))-1;
+        return 2*(core::normalized_difference(x,a,b-a))-1;
     }
     static void validate_knots(const std::vector<double>& x) {
         BinarySearchInterval check(std::make_shared<const std::vector<double>>(x));
@@ -3478,7 +3478,7 @@ public:
                 }
             } else {
                 const double u=outside && mode_==ExtrapolationMode::Polynomial?
-                    (p[d]-a[c.lower[d]])/h:t;
+                    core::normalized_difference(p[d],a[c.lower[d]],h):t;
                 w[d]=core::hermite_weights<R>(u,h,o);
             }
         }
@@ -3714,7 +3714,7 @@ public:
     Coordinates coordinates(const Point& p) const {
         Point q{};
         for(size_t d=0;d<N;++d) {
-            q[d]=(p[d]-origin_[d])/scale_;
+            q[d]=core::normalized_difference(p[d],origin_[d],scale_);
             if(!std::isfinite(q[d])) INTERP_ERROR("Simplex: nonfinite query");
         }
         Coordinates l{};l[0]=1;
@@ -4798,7 +4798,7 @@ class CubicSplineInterpolator:public core::SplineSegments<T> {
         std::vector<T> s;s.reserve(n-1);
         for(size_t i=0;i+1<n;++i) {
             h[i]=this->x_[i+1]-this->x_[i];
-            s.push_back((y[i+1]+y[i]*(-1.))*(1/h[i]));
+            s.push_back(core::scaled_difference(y[i],y[i+1],1/h[i]));
         }
         std::vector<T> m(n,zero);
         if(bc==SplineBoundary::NotAKnot && n==2) {}
@@ -5054,8 +5054,8 @@ public:
                 const size_t i=s-p_+j;
                 const double a=knots_[i+k]-knots_[i];
                 const double b=knots_[i+k+1]-knots_[i+1];
-                const double A=a>0?(q-knots_[i])/a:0;
-                const double B=b>0?(knots_[i+k+1]-q)/b:0;
+                const double A=a>0?core::normalized_difference(q,knots_[i],a):0;
+                const double B=b>0?core::normalized_difference(knots_[i+k+1],q,b):0;
                 const double da=a>0?1/a:0,db=b>0?-1/b:0;
                 dd[j]=A*dd[j]+B*dd[j+1]+2*(da*d[j]+db*d[j+1]);
                 d[j]=A*d[j]+B*d[j+1]+da*v[j]+db*v[j+1];
@@ -6051,7 +6051,7 @@ private:
         double v=1;
         const auto& origin=cloud_->points().front();
         for(size_t d=0;d<N;++d) if(a[d]) {
-            double q=(p[d]-origin[d])/cloud_->scales()[d];
+            double q=core::normalized_difference(p[d],origin[d],cloud_->scales()[d]);
             for(unsigned k=0;k<a[d];++k) v*=q;
         }
         if(!std::isfinite(v)) INTERP_ERROR("RBF: polynomial overflow");
