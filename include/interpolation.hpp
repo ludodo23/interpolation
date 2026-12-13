@@ -1956,11 +1956,14 @@ public:
         const T y0 = (*y_)[i];
         const T y1 = (*y_)[i + 1];
 
-        const T m0 =
-            (y1 - ym1) / (x1 - xm1);
-
-        const T m1 =
-            (y2 - y0) / (x2 - x0);
+        // Halve both numerator and denominator when the span overflows.
+        const auto tangent = [](const T& a, const T& b, double xa, double xb) -> T {
+            const double span = xb - xa;
+            if (std::isfinite(span)) return (b - a) / span;
+            return (b * 0.5 - a * 0.5) / (xb * 0.5 - xa * 0.5);
+        };
+        const T m0 = tangent(ym1, y1, xm1, x1);
+        const T m1 = tangent(y0, y2, x0, x2);
 
         if (extrapolate_mode_ == ExtrapolationMode::Linear) {
             if (X < x_->front()) return y0 + m0 * (X - x0);
@@ -4771,7 +4774,9 @@ class CubicSplineInterpolator:public core::SplineSegments<T> {
         std::vector<T> m(n,zero);
         if(bc==SplineBoundary::NotAKnot && n==2) {}
         else if(bc==SplineBoundary::NotAKnot && n==3) {
-            T v=(s[1]+s[0]*(-1.))*(2/(h[0]+h[1]));
+            const double half_span=h[0]*0.5+h[1]*0.5;
+            if(!std::isfinite(1/half_span)) INTERP_ERROR("Spline: unresolved curvature scale");
+            T v=(s[1]+s[0]*(-1.))*(1/half_span);
             std::fill(m.begin(),m.end(),v);
         } else if(bc==SplineBoundary::Periodic) {
             // Caller supplies identical first/last values.
@@ -4782,15 +4787,18 @@ class CubicSplineInterpolator:public core::SplineSegments<T> {
             for(size_t i=0;i<k;++i) {
                 const size_t j=(i+k-1)%k;
                 a[i]=h[j];b[i]=2*(h[j]+h[i]);c[i]=h[i];
+                if(!std::isfinite(b[i])) INTERP_ERROR("Spline: system width overflow");
                 rhs[i]=(s[i]+s[j]*(-1.))*6.;
             }
             const double corner=h.back(),gamma=-b[0];
             a[0]=0;c[k-1]=0;
-            b[0]-=gamma;b[k-1]-=corner*corner/gamma;
+            b[0]-=gamma;b[k-1]-=corner*(corner/gamma);
+            if(!std::isfinite(b[0]) || !std::isfinite(b[k-1]))
+                INTERP_ERROR("Spline: periodic system overflow");
             u[0]=gamma;u[k-1]=corner;
             auto v=core::spline_tridiagonal(a,b,c,rhs);
             auto z=core::spline_tridiagonal(a,b,c,u);
-            const double denom=1+z[0]+corner*z[k-1]/gamma;
+            const double denom=1+z[0]+(corner/gamma)*z[k-1];
             if(!std::isfinite(denom)||denom==0) INTERP_ERROR("Spline: singular periodic system");
             T f=(v[0]+v[k-1]*(corner/gamma))*(1/denom);
             for(size_t i=0;i<k;++i) m[i]=v[i]+f*(-z[i]);
@@ -4800,6 +4808,7 @@ class CubicSplineInterpolator:public core::SplineSegments<T> {
             std::vector<T> rhs(n,zero);
             for(size_t i=1;i+1<n;++i) {
                 a[i]=h[i-1];b[i]=2*(h[i-1]+h[i]);c[i]=h[i];
+                if(!std::isfinite(b[i])) INTERP_ERROR("Spline: system width overflow");
                 rhs[i]=(s[i]+s[i-1]*(-1.))*6.;
             }
             if(bc==SplineBoundary::Clamped) {
@@ -4811,6 +4820,9 @@ class CubicSplineInterpolator:public core::SplineSegments<T> {
                 b[1]+=a[1]*(1+r);c[1]-=a[1]*r;a[1]=0;
                 b[n-2]+=c[n-2]*(1+t);a[n-2]-=c[n-2]*t;c[n-2]=0;
             }
+            for(size_t i=0;i<n;++i)
+                if(!std::isfinite(a[i]) || !std::isfinite(b[i]) || !std::isfinite(c[i]))
+                    INTERP_ERROR("Spline: system coefficient overflow");
             m=core::spline_tridiagonal(a,b,c,rhs);
             if(bc==SplineBoundary::NotAKnot) {
                 const double r=h[0]/h[1],t=h[n-2]/h[n-3];
