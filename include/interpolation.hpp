@@ -482,12 +482,16 @@ public:
             );
         }
 
+        // Relative tolerance based on guaranteed decimal precision.
+        const double uniformity_tolerance = std::pow(
+            10.0, -std::numeric_limits<double>::digits10);
+
         // Verify uniformity.
         for (size_t i = 2; i < x_->size(); ++i) {
             const double dx = (*x_)[i] - (*x_)[i - 1];
 
             if (!std::isfinite(dx) ||
-                std::abs(dx - dx_) / std::max(dx, dx_) > 1e-15) {
+                std::abs(dx - dx_) / std::max(dx, dx_) > uniformity_tolerance) {
                 INTERP_ERROR(
                     "UniformGridIntervalSearch: x must be uniformly spaced"
                 );
