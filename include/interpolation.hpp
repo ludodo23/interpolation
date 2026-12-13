@@ -471,6 +471,8 @@ public:
     )
         : IntervalSearch(std::move(x)) {
 
+        if (x_->size() > static_cast<size_t>(std::numeric_limits<int>::max()))
+            INTERP_ERROR("UniformGridIntervalSearch: too many knots");
         x0_ = (*x_)[0];
         dx_ = (*x_)[1] - (*x_)[0];
 
@@ -486,8 +488,8 @@ public:
 
             if (!std::isfinite(dx) ||
                 std::abs(dx - dx_) >
-                    std::numeric_limits<double>::epsilon() *
-                    std::max(1.0, std::abs(dx_))) {
+                    8.0 * std::numeric_limits<double>::epsilon() *
+                    std::max(dx, dx_)) {
                 INTERP_ERROR(
                     "UniformGridIntervalSearch: x must be uniformly spaced"
                 );
@@ -497,14 +499,17 @@ public:
 
 protected:
     int find_impl(double X) const override {
-        const int i = static_cast<int>(
-            std::floor((X - x0_) / dx_)
-        );
-
-        return clamp(
-            i,
-            0,
-            static_cast<int>(x_->size()) - 2
+        const double delta = X - x0_;
+        const double q = std::isfinite(delta)
+            ? delta / dx_ : X / dx_ - x0_ / dx_;
+        const int last = get_last();
+        if (std::isfinite(q) && q >= 0.0 && q <= double(last) + 1.0) {
+            const int i = q >= double(last) ? last : static_cast<int>(q);
+            if ((*x_)[i] <= X && X < (*x_)[i + 1]) return i;
+        }
+        // Rounding near knots or accumulated spacing errors: use actual knots.
+        return static_cast<int>(
+            std::upper_bound(x_->begin(), x_->end(), X) - x_->begin() - 1
         );
     }
 
