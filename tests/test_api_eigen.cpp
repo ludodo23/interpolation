@@ -116,4 +116,33 @@ TEST_CASE("Eigen vector values in scattered and sparse families", "[api][eigen]"
     check_vector_scattered<Eigen::Vector2d>();
     check_vector_scattered<Eigen::VectorXd>();
 }
+TEST_CASE("Eigen three-component values and anisotropic tensor derivatives", "[api][eigen]") {
+    using namespace interpolation;
+    using V=Eigen::Vector3d;
+    using P=std::array<double,3>;
+    const V a(1,2,3), dx(2,-3,1), dy(-1,4,2), dz(3,1,-2);
+    const auto f=[&](const P& p)->V {return a+dx*p[0]+dy*p[1]+dz*p[2];};
+    const std::array<std::vector<double>,3> axes{{{0,1,2,3,4},{0,1,2,3,4},{0,1,2,3,4}}};
+    std::vector<V> values;
+    for(double x:axes[0]) for(double y:axes[1]) for(double z:axes[2])
+        values.push_back(f(P{{x,y,z}}));
+    const P p{{0.25,0.5,0.75}};
+    MultilinearInterpolator<V,3> linear(axes,values);
+    AnisotropicTensorLagrangeInterpolator<V,2,3,1> anisotropic(axes,values);
+    TensorLagrangeInterpolator<V,3,3> cubic(axes,values);
+    auto hermite=TensorHermiteInterpolator<V,3,1>::from_values(axes,values);
+    auto quintic=TensorHermiteInterpolator<V,3,2>::from_values(axes,values);
+    const auto check=[&](const auto& g) {
+        REQUIRE((g.eval(p)-f(p)).norm()<1e-10);
+        REQUIRE((g.derivative(p,0)-dx).norm()<1e-10);
+        REQUIRE((g.derivative(p,1)-dy).norm()<1e-10);
+        REQUIRE((g.derivative(p,2)-dz).norm()<1e-10);
+    };
+    check(linear); check(anisotropic); check(cubic); check(hermite); check(quintic);
+    REQUIRE((dx*2.0-2.0*dx).norm()==0.0);
+    const std::vector<P> vertices{{{0,0,0}},{{1,0,0}},{{0,1,0}},{{0,0,1}}};
+    SimplexInterpolator<V,3> tetra(vertices,{{{0,1,2,3}}},
+        {f(vertices[0]),f(vertices[1]),f(vertices[2]),f(vertices[3])});
+    REQUIRE((tetra.eval(P{{0.1,0.2,0.3}})-f(P{{0.1,0.2,0.3}})).norm()<1e-10);
+}
 #endif
