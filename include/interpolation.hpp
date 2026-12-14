@@ -991,6 +991,19 @@ public:
             t
         );
     }
+    /** @brief First derivative; right interval at interior knots. */
+    T derivative(double X) const {
+        const int i = this->search(X);
+        if (this->has_constant_extension_at(X)) return this->zero_like_sample();
+        return core::divided_difference((*y_)[i],(*y_)[i+1],(*x_)[i],(*x_)[i+1]);
+    }
+
+    /** @brief Piecewise second derivative (zero, including at knots). */
+    T second_derivative(double X) const {
+        this->search(X);
+        return this->zero_like_sample();
+    }
+
 };
 
 // ================================
@@ -2032,9 +2045,11 @@ public:
      * @return Valeur interpolée.
      * @~
      */
-    T eval(double X) const override {
-        INTERPOLATION_DETAIL_ZONE("CatmullRomInterpolator::eval");
+private:
+    T evaluate(double X, unsigned order) const {
+        INTERPOLATION_DETAIL_ZONE("CatmullRomInterpolator::evaluate");
         const int i = this->search(X);
+        if (order && this->has_constant_extension_at(X)) return this->zero_like_sample();
 
         const double x0 = (*x_)[i];
         const double x1 = (*x_)[i + 1];
@@ -2075,12 +2090,23 @@ public:
         const T m1 = core::divided_difference(y0,y2,x0,x2);
 
         if (extrapolate_mode_ == ExtrapolationMode::Linear) {
-            if (X < x_->front()) return y0 + m0 * (X - x0);
-            if (X > x_->back()) return y1 + m1 * (X - x1);
+            if (X < x_->front() || X > x_->back()) {
+                if (order == 2) return this->zero_like_sample();
+                if (order == 1) return X < x_->front() ? m0 : m1;
+                if (X < x_->front()) return y0 + m0 * (X - x0);
+                return y1 + m1 * (X - x1);
+            }
         }
-        const auto w = core::hermite_weights<1>(t, h, 0);
+        const auto w = core::hermite_weights<1>(t, h, order);
         return y0 * w[0] + m0 * w[1] + y1 * w[2] + m1 * w[3];
     }
+public:
+    T eval(double X) const override { return evaluate(X,0); }
+    /** @brief Analytic first derivative. */
+    T derivative(double X) const { return evaluate(X,1); }
+    /** @brief Piecewise second derivative; right interval at interior knots. */
+    T second_derivative(double X) const { return evaluate(X,2); }
+
 };
 
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
