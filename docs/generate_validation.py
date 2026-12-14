@@ -64,6 +64,51 @@ lines += ["## Scientific convergence / Convergence scientifique", "",
           "Observed order / Ordre observé: log2(E_h / E_(h/2)).", ""]
 methods = {"Linear": (2, 1.8), "Quadratic": (3, 2.7),
            "CubicHermite": (4, 3.8), "QuinticHermite": (6, 5.5)}
+# SVG uses only the standard library and the existing SVG-to-PDF pipeline.
+def convergence_svg(records, filename):
+    ns = "http://www.w3.org/2000/svg"
+    svg = ET.Element("svg", xmlns=ns, viewBox="0 0 760 440", width="760", height="440")
+    def add(tag, **attrs):
+        return ET.SubElement(svg, tag, {k.replace("_", "-"): str(v) for k, v in attrs.items()})
+    def label(x, y, value, **attrs):
+        add("text", x=x, y=y, font_family="sans-serif", font_size=12, fill="#222222", **attrs).text = value
+    add("rect", x=0, y=0, width=760, height=440, fill="white")
+    samples = (16, 8, 4)
+    logs = [math.log10(v[0]) for v in records.values()]
+    for method, (theory, _) in methods.items():
+        logs.extend(math.log10(records[method, 4][0]) + theory*math.log10(4/n) for n in samples)
+    low, high = math.floor(min(logs)), math.ceil(max(logs))
+    if high == low:
+        high += 1
+    def xy(n, log_error):
+        return (90 + 390*math.log2(16/n)/2, 350-310*(log_error-low)/(high-low))
+    for exponent in range(low, high+1):
+        _, y = xy(16, exponent)
+        add("line", x1=90, y1=y, x2=480, y2=y, stroke="#dddddd")
+        label(80, y+4, f"10^{exponent}", text_anchor="end")
+    for n in samples:
+        x, _ = xy(n, low)
+        add("line", x1=x, y1=40, x2=x, y2=350, stroke="#dddddd")
+        label(x, 370, f"1/{n}", text_anchor="middle")
+    add("rect", x=90, y=40, width=390, height=310, fill="none", stroke="#444444")
+    label(285, 395, "h = 1/n", text_anchor="middle")
+    label(90, 25, "Sampled error / Erreur échantillonnée")
+    for index, (method, (theory, _)) in enumerate(methods.items()):
+        color = ("#0072b2", "#d55e00", "#009e73", "#882255")[index]
+        measured = [xy(n, math.log10(records[method, n][0])) for n in samples]
+        reference = [xy(n, math.log10(records[method, 4][0])+theory*math.log10(4/n)) for n in samples]
+        for points, dash in ((measured, "none"), (reference, "5 4")):
+            add("polyline", points=" ".join(f"{x:.3f},{y:.3f}" for x,y in points),
+                fill="none", stroke=color, stroke_width=2, stroke_dasharray=dash)
+        for x,y in measured:
+            add("circle", cx=x, cy=y, r=3, fill=color)
+        y = 65+index*32
+        add("line", x1=500, y1=y, x2=530, y2=y, stroke=color, stroke_width=2)
+        label(538, y+4, f"{method} (p={theory})")
+    label(500, 220, "Solid / Plein : measured / mesuré")
+    label(500, 240, "Dashed / Tirets : O(h^p)")
+    ET.ElementTree(svg).write(filename, encoding="utf-8", xml_declaration=True)
+
 pattern = re.compile(r"SCIENTIFIC_CONVERGENCE,([A-Za-z]+),(\d+),([^,\s]+),(\d+),([^,\s]+),([^,\s]*)")
 for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
     for eigen in ("False", "True"):
@@ -113,5 +158,8 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
                         raise ValueError(f"Invalid observed convergence: {method}, {n}")
                 display = "—" if observed is None else f"{observed:.4f}"
                 lines.append(f"| {method} | {n} | {error:.8e} | {theory} | {threshold:g} | {display} |")
-        lines += [""]
+        figure = DOCS / "figures" / f"scientific-convergence-{os}-eigen-{eigen}.svg"
+        figure.parent.mkdir(parents=True, exist_ok=True)
+        convergence_svg(records, figure)
+        lines += ["", f"![Measured convergence and theoretical slopes / Convergence mesurée et pentes théoriques](figures/{figure.name})", ""]
 (DOCS / "test_results.md").write_text("\n".join(lines), encoding="utf-8")
