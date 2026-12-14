@@ -220,4 +220,37 @@ TEST_CASE("Eigen values in higher order simplices", "[api][eigen]") {
     check_simplex_vector_degree<3,2>();
     check_simplex_vector_degree<3,3>();
 }
+namespace {
+template<class V>
+void check_mixed_vector_derivatives() {
+    using namespace interpolation;
+    using P=std::array<double,2>;
+    V a,b,c,d;
+    a.resize(2); b.resize(2); c.resize(2); d.resize(2);
+    a<<1.,2.; b<<2.,-3.; c<<-1.,4.; d<<3.,-2.;
+    const auto f=[&](double x,double y)->V {return a+b*x+c*y+d*x*y;};
+    const std::array<std::vector<double>,2> axes{{{0,1,2,3,4},{0,1,2,3,4}}};
+    std::vector<V> values;
+    for(double x:axes[0]) for(double y:axes[1]) values.push_back(f(x,y));
+    TensorLagrangeInterpolator<V,2,2> lagrange(axes,values);
+    auto cubic=TensorHermiteInterpolator<V,2,1>::from_values(axes,values);
+    auto quintic=TensorHermiteInterpolator<V,2,2>::from_values(axes,values);
+    TensorBSplineInterpolator<V,2> bs({{{0,0,1,2,3,4,4},{0,0,1,2,3,4,4}}},{{1,1}},values);
+    const auto check=[&](const auto& g) {
+        for(const P p : {P{{0.25,0.75}},P{{1.5,2.25}},P{{3.5,3.75}}}) {
+            REQUIRE((g.eval(p)-f(p[0],p[1])).norm()<1e-10);
+            REQUIRE((g.second_derivative(p,0,1)-d).norm()<1e-10);
+            REQUIRE((g.second_derivative(p,1,0)-d).norm()<1e-10);
+            REQUIRE(g.second_derivative(p,0,0).norm()<1e-10);
+            REQUIRE(g.second_derivative(p,1,1).norm()<1e-10);
+            REQUIRE((g.partial(p,{{1,1}})-d).norm()<1e-10);
+        }
+    };
+    check(lagrange); check(cubic); check(quintic); check(bs);
+}
+}
+TEST_CASE("Eigen mixed tensor derivatives reproduce bilinear vector fields", "[api][eigen]") {
+    check_mixed_vector_derivatives<Eigen::Vector2d>();
+    check_mixed_vector_derivatives<Eigen::VectorXd>();
+}
 #endif
