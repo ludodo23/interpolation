@@ -39,4 +39,40 @@ TEST_CASE("Eigen fixed and dynamic vector values in 1D", "[api][eigen]") {
     check_vector_1d<Eigen::Vector2d>();
     check_vector_1d<Eigen::VectorXd>();
 }
+namespace {
+template<class V>
+void check_vector_nd() {
+    using namespace interpolation;
+    V a(2), dx(2), dy(2);
+    a << 1.,2.; dx << 2.,-3.; dy << -1.,4.;
+    const auto value = [&](double x,double y)->V { return a+dx*x+dy*y; };
+    const std::array<std::vector<double>,2> axes{{{0,1,2},{0,1,2}}};
+    std::vector<V> values;
+    for(double x:axes[0]) for(double y:axes[1]) values.push_back(value(x,y));
+    const std::array<double,2> p{{0.25,0.75}};
+    const V expected=value(p[0],p[1]);
+    MultilinearInterpolator<V,2> linear(axes,values);
+    TensorLagrangeInterpolator<V,2,2> lagrange(axes,values);
+    auto hermite=TensorHermiteInterpolator<V,2,1>::from_values(axes,values);
+    auto quintic=TensorHermiteInterpolator<V,2,2>::from_values(axes,values);
+    RectilinearSimplexInterpolator<V,2> simplex(axes,values);
+    TensorBSplineInterpolator<V,2> bs({{{0,0,1,2,2},{0,0,1,2,2}}},{{1,1}},values);
+    const auto check=[&](const auto& f) {
+        REQUIRE((f.eval(p)-expected).norm()<1e-10);
+        REQUIRE((f.derivative(p,0)-dx).norm()<1e-10);
+        REQUIRE((f.derivative(p,1)-dy).norm()<1e-10);
+    };
+    check(linear); check(lagrange); check(hermite); check(quintic); check(simplex); check(bs);
+    Eigen::MatrixXd coeff(2,2);
+    coeff.row(0)=value(1,0).transpose();
+    coeff.row(1)=dx.transpose();
+    PiecewiseChebyshevInterpolator<V> cheb({0,2},{coeff},a);
+    REQUIRE((cheb.eval(0.25)-value(0.25,0)).norm()<1e-10);
+    REQUIRE((cheb.derivative(0.25)-dx).norm()<1e-10);
+}
+}
+TEST_CASE("Eigen vector values in tensor and Chebyshev families", "[api][eigen]") {
+    check_vector_nd<Eigen::Vector2d>();
+    check_vector_nd<Eigen::VectorXd>();
+}
 #endif
