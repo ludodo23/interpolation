@@ -6,7 +6,8 @@ namespace {
 template<class V>
 void check_vector_1d() {
     using namespace interpolation;
-    V a(2), b(2), slope(2), zero(2);
+    V a, b, slope, zero;
+    a.resize(2); b.resize(2); slope.resize(2); zero.resize(2);
     a << 1., 2.;
     b << 5., -4.;
     slope << 2., -3.;
@@ -43,10 +44,11 @@ namespace {
 template<class V>
 void check_vector_nd() {
     using namespace interpolation;
-    V a(2), dx(2), dy(2);
+    V a, dx, dy;
+    a.resize(2); dx.resize(2); dy.resize(2);
     a << 1.,2.; dx << 2.,-3.; dy << -1.,4.;
     const auto value = [&](double x,double y)->V { return a+dx*x+dy*y; };
-    const std::array<std::vector<double>,2> axes{{{0,1,2},{0,1,2}}};
+    const std::array<std::vector<double>,2> axes{{{0,1,2,3,4},{0,1,2,3,4}}};
     std::vector<V> values;
     for(double x:axes[0]) for(double y:axes[1]) values.push_back(value(x,y));
     const std::array<double,2> p{{0.25,0.75}};
@@ -56,7 +58,7 @@ void check_vector_nd() {
     auto hermite=TensorHermiteInterpolator<V,2,1>::from_values(axes,values);
     auto quintic=TensorHermiteInterpolator<V,2,2>::from_values(axes,values);
     RectilinearSimplexInterpolator<V,2> simplex(axes,values);
-    TensorBSplineInterpolator<V,2> bs({{{0,0,1,2,2},{0,0,1,2,2}}},{{1,1}},values);
+    TensorBSplineInterpolator<V,2> bs({{{0,0,1,2,3,4,4},{0,0,1,2,3,4,4}}},{{1,1}},values);
     const auto check=[&](const auto& f) {
         REQUIRE((f.eval(p)-expected).norm()<1e-10);
         REQUIRE((f.derivative(p,0)-dx).norm()<1e-10);
@@ -80,7 +82,8 @@ template<class V>
 void check_vector_scattered() {
     using namespace interpolation;
     using P=std::array<double,2>;
-    V a(2),dx(2),dy(2);
+    V a,dx,dy;
+    a.resize(2); dx.resize(2); dy.resize(2);
     a<<1.,2.; dx<<2.,-3.; dy<<-1.,4.;
     const auto f=[&](const P& p)->V {return a+dx*p[0]+dy*p[1];};
     const std::vector<P> vertices{{{0,0}},{{1,0}},{{0,1}}};
