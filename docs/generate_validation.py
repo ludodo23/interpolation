@@ -69,8 +69,13 @@ methods = {"Linear": (2, 1.8), "Quadratic": (3, 2.7),
 samples_by_method = {m: (4, 8, 16) for m in methods}
 methods["TensorLagrange"] = (3, 2.7)
 samples_by_method["TensorLagrange"] = (4, 8, 16, 32)
+spline_methods = ("ClampedSpline", "NotAKnotSpline", "NaturalSpline", "PeriodicSpline")
+for method in spline_methods:
+    methods[method] = (4, 3.5)
+    samples_by_method[method] = (8, 16, 32)
 
-def convergence_svg(records, filename):
+
+def convergence_svg(records, filename, selected):
     ns = "http://www.w3.org/2000/svg"
     svg = ET.Element("svg", xmlns=ns, viewBox="0 0 760 440", width="760", height="440")
     def add(tag, **attrs):
@@ -79,9 +84,11 @@ def convergence_svg(records, filename):
         add("text", x=x, y=y, font_family="sans-serif", font_size=12, fill="#222222", **attrs).text = value
     add("rect", x=0, y=0, width=760, height=440, fill="white")
     samples = (32, 16, 8, 4)
-    logs = [math.log10(v[0]) for v in records.values()]
-    for method, (theory, _) in methods.items():
-        logs.extend(math.log10(records[method, 4][0]) + theory*math.log10(4/n) for n in samples)
+    logs = [math.log10(v[0]) for (m, n), v in records.items() if m in selected]
+    for method in selected:
+        theory, _ = methods[method]
+        first = samples_by_method[method][0]
+        logs.extend(math.log10(records[method, first][0]) + theory*math.log10(first/n) for n in samples_by_method[method])
     low, high = math.floor(min(logs)), math.ceil(max(logs))
     if high == low:
         high += 1
@@ -98,10 +105,12 @@ def convergence_svg(records, filename):
     add("rect", x=90, y=40, width=390, height=310, fill="none", stroke="#444444")
     label(285, 395, "h = 1/n", text_anchor="middle")
     label(90, 25, "Sampled error / Erreur échantillonnée")
-    for index, (method, (theory, _)) in enumerate(methods.items()):
+    for index, method in enumerate(selected):
+        theory, _ = methods[method]
+        first = samples_by_method[method][0]
         color = ("#0072b2", "#d55e00", "#009e73", "#882255", "#555555")[index]
         measured = [xy(n, math.log10(records[method, n][0])) for n in reversed(samples_by_method[method])]
-        reference = [xy(n, math.log10(records[method, 4][0])+theory*math.log10(4/n)) for n in reversed(samples_by_method[method])]
+        reference = [xy(n, math.log10(records[method, first][0])+theory*math.log10(first/n)) for n in reversed(samples_by_method[method])]
         for points, dash in ((measured, "none"), (reference, "5 4")):
             add("polyline", points=" ".join(f"{x:.3f},{y:.3f}" for x,y in points),
                 fill="none", stroke=color, stroke_width=2, stroke_dasharray=dash)
@@ -142,7 +151,7 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
                 if (method not in methods or n not in samples_by_method[method]
                     or (theory, threshold) != methods[method]
                     or not math.isfinite(error) or error <= 0
-                    or (n == 4) != (observed is None)
+                    or (n == samples_by_method[method][0]) != (observed is None)
                     or (observed is not None and not math.isfinite(observed))):
                     raise ValueError(f"Invalid convergence record: {match.group()}")
                 key = (method, n)
@@ -165,8 +174,12 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
                 lines.append(f"| {method} | {n} | {error:.8e} | {theory} | {threshold:g} | {display} |")
         figure = DOCS / "figures" / f"scientific-convergence-{os}-eigen-{eigen}.svg"
         figure.parent.mkdir(parents=True, exist_ok=True)
-        convergence_svg(records, figure)
+        convergence_svg(records, figure, [m for m in methods if m not in spline_methods])
         lines += ["", f"![Measured convergence and theoretical slopes / Convergence mesurée et pentes théoriques](figures/{figure.name})", ""]
+        spline_figure = figure.with_name("splines-" + figure.name)
+        convergence_svg(records, spline_figure, spline_methods)
+        lines += ["", "Spline references / Références splines: exp(x) (clamped, not-a-knot), sin(pi*x) (natural), cos(2*pi*x) (periodic).",
+                  f"![Spline convergence / Convergence des splines](figures/{spline_figure.name})", ""]
         # Conditioning evidence shares the already verified report and revision.
         conditioning = {}
         for node in root.iter("Info"):
