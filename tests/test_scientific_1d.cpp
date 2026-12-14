@@ -193,3 +193,37 @@ TEST_CASE("Quadratic interpolation amplifies perturbations on clustered nodes","
         REQUIRE(measured>1.);
     }
 }
+
+
+TEST_CASE("Linear interpolation is invariant under extreme coordinate scaling","[scientific][robustness]") {
+    using namespace interpolation;
+    // Powers of two make the transformed nodes and probes exactly representable.
+    for(int exponent:{-500,-250,0,250,500}) {
+        const double scale=std::ldexp(1.,exponent);
+        auto x=std::make_shared<std::vector<double>>(std::initializer_list<double>{
+            -scale,0.,scale,2.*scale});
+        auto y=std::make_shared<std::vector<double>>(std::initializer_list<double>{
+            -1.,1.,3.,5.});
+        LinearInterpolator<double> g(x,y);
+        for(double t:{-1.,-.75,-.25,0.,.25,.75,1.,1.5,2.}) {
+            const double q=t*scale;
+            CAPTURE(exponent,t);
+            REQUIRE(std::abs(g.eval(q)-(1.+2.*t))<1e-12);
+            const double normalized=g.derivative(q)*scale;
+            REQUIRE(std::isfinite(normalized));
+            REQUIRE(std::abs(normalized-2.)<1e-12);
+        }
+    }
+}
+
+TEST_CASE("Linear interpolation preserves affine values across extreme finite span","[scientific][robustness]") {
+    using namespace interpolation;
+    const double m=std::numeric_limits<double>::max();
+    auto x=std::make_shared<std::vector<double>>(std::initializer_list<double>{-m,m});
+    auto y=std::make_shared<std::vector<double>>(std::initializer_list<double>{-1.,1.});
+    LinearInterpolator<double> g(x,y);
+    for(double t:{-1.,-.5,0.,.5,1.}) {
+        CAPTURE(t);
+        REQUIRE(std::abs(g.eval(t*m)-t)<1e-12);
+    }
+}
