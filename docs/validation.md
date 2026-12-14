@@ -29,7 +29,37 @@ Run Conan with Eigen enabled and disabled, then CTest in the configured build di
 ctest --test-dir <build-directory> -C Release --no-tests=error --output-on-failure --output-junit test-results.xml
 ```
 
-Record compiler, platform, configuration and commit. For convergence studies use independent evaluation points and report maximum and RMS error, sample count and observed order. For performance studies separate construction and evaluation, repeat measurements and report hardware. These numerical studies are future additions; JUnit does not contain error curves.
+Record compiler, platform, configuration and commit. For convergence studies use independent evaluation points and report maximum and RMS error, sample count and observed order. For performance studies separate construction and evaluation, repeat measurements and report hardware. Convergence curves are generated separately from detailed Catch2 XML, not JUnit.
+
+
+## Scientific protocols
+
+The following checks use independent analytic references, not another call to the interpolator. Absolute tolerances apply to the stated domains and scalar double precision; they are not universal error bounds.
+
+| Family | Reference and property | Absolute tolerance |
+|---|---|---|
+| Local 1D | Affine, quadratic and cubic polynomials on irregular knots in [-1, 2]; values and available derivatives | Values 1e-12; first 1e-11; second 1e-10 |
+| Splines | Cubic with clamped/not-a-knot boundaries, quadratic with prescribed slope; natural curvature and periodic seam | Values 1e-11; first 1e-10; second 1e-9 |
+| B-splines | Bernstein monomials x³ and x²y³ on unit domains; analytic derivatives | Values 1e-12; first 1e-11; second 1e-10 |
+| Tensor Lagrange | (1+x²)(2+y³) on irregular axes; pure and mixed derivatives | Values 1e-10; first 1e-9; second 1e-8 |
+| Simplex | Nonseparable quadratic on a skew triangle; affine field on adjacent triangles and rectilinear simplices | 1e-10 and 1e-11 respectively |
+| IDW | Independent long-double inverse-square weighted mean; range and nodal exactness | 1e-12 off nodes |
+| RBF | Affine reproduction with polynomial augmentation (Eigen) | 1e-10 |
+| Sparse grids | Affine field on [-2,3] × [1,7], fixed and adaptive grids | 1e-10 |
+
+### Convergence protocol
+
+For f(x)=exp(x) on [0,1], use uniform meshes of 4, 8 and 16 intervals. Sample each interval at relative positions 0.23, 0.51 and 0.79. The error E is the maximum absolute difference over these 3n points, not a certified supremum. Hermite receives exact analytic derivative samples.
+
+The observed order is log2(E(n)/E(2n)). Expected orders are 2, 3, 4 and 6 for linear, quadratic, cubic Hermite and quintic Hermite respectively; acceptance thresholds are 1.8, 2.7, 3.8 and 5.5. The thresholds allow finite-mesh effects and rounding. See [measured results](test_results.md) for revision-specific tables and plots.
+
+To reproduce the detailed XML, run the built test executable:
+
+```sh
+test_interpolation "[scientific]" --reporter xml --success --out scientific-results.xml
+```
+
+These protocols are a subset of the full test suite; consult the source for additional cases and exact assertion tolerances.
 
 ## Coverage
 
