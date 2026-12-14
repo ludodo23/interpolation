@@ -17,3 +17,5 @@ ctest --preset conan-release -R profile_interpolation_smoke -V
 ```
 
 For an interactive capture, start a compatible Tracy 0.15.0 profiler and run the profile_interpolation executable from the build directory. Connect to the process while it is running; the short smoke workload may finish before a connection is established. Named zones distinguish construction, three search strategies, scalar evaluation and batch evaluation. The smoke test checks an affine reference without requiring a profiler connection. Profiling overhead and smoke-test durations are not controlled benchmark measurements.
+
+Internal zones are enabled by `INTERPOLATION_ENABLE_TRACY=1` in both development executables. Ordinary consumers need neither Tracy nor its headers. If enabling profiling manually, link TracyClient and use identical profiling definitions in every translation unit of the program to preserve the ODR. Fine-grained zones add overhead; disable Tracy for baseline timings.
