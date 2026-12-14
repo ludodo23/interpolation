@@ -65,3 +65,18 @@ TEST_CASE("B-spline least squares recovers exact cubic samples","[scientific][bs
     }
 }
 #endif
+
+
+TEST_CASE("B-spline rejects malformed knot vectors and nonfinite queries","[scientific][basis][robustness]") {
+    using namespace interpolation;
+    using G=BSplineInterpolator<double>;
+    REQUIRE_THROWS_AS(G({0.,1.},2,{1.}),std::runtime_error);
+    REQUIRE_THROWS_AS(G({0.,0.,1.,.5},1,{1.,2.}),std::runtime_error);
+    REQUIRE_THROWS_AS(G({0.,0.,0.,1.},1,{1.,2.}),std::runtime_error);
+    REQUIRE_THROWS_AS(G({0.,1.,1.,2.},1,{1.,2.}),std::runtime_error);
+    G g({0.,0.,1.,1.},1,{1.,2.});
+    const double nan=std::numeric_limits<double>::quiet_NaN();
+    REQUIRE_THROWS_AS(g.eval(nan),std::runtime_error);
+    REQUIRE_THROWS_AS(g.derivative(nan),std::runtime_error);
+    REQUIRE_THROWS_AS(g.eval_de_boor(nan),std::runtime_error);
+}
