@@ -46,6 +46,12 @@ Ces protocoles constituent un sous-ensemble des tests ; consulter les sources po
 
 Sur [0,1], raffiner uniformément avec n = 8, 16, 32 intervalles. Utiliser exp(x) pour les splines clamped (dérivées imposées 1 et exp(1)) et not-a-knot, sin(pi*x) pour la spline naturelle (dérivées secondes nulles aux extrémités), et cos(2*pi*x) pour la spline périodique (valeurs et dérivées périodiques). Les valeurs nodales aux extrémités sont rendues exactement compatibles pour les deux dernières références. Mesurer l'erreur absolue maximale aux fractions 0.23, 0.51, 0.79 de chaque maille. L'ordre théorique est quatre, avec un seuil observé de 3.5 pour chaque raffinement. Ces références compatibles évitent de confondre l'effet des conditions aux limites avec l'ordre d'approximation. Les tableaux et graphiques sont produits à partir des mesures CI dans [les résultats](test_results.md).
 
+### Convergence de Hermite tensoriel
+
+Sur [0,1] × [0,2], prendre f(x,y) = exp(x+y/2). Les dérivées nodales mixtes exactes d'ordre (a,b) valent 2^(-b) f(x,y). Pour les degrés bicubique et biquintique, fournir respectivement les ordres 0 à 1 et 0 à 2 sur chaque axe, avec le dernier axe variant le plus rapidement dans les données nodales. Raffiner simultanément les deux axes avec n = 4, 8, 16 intervalles par axe. Les ordres théoriques sont 4 et 6, avec des seuils observés de 3.8 et 5.5.
+
+Pour isoler l'effet de la reconstruction, répéter avec from_values, sans fournir de dérivées, pour n = 8, 16, 32. Les stencils locaux de Lagrange à trois et cinq nœuds donnent des ordres attendus de 3 et 5 pour l'interpolation, avec des seuils de 2.7 et 4.5. Dans les deux expériences, mesurer l'erreur absolue maximale sur les neuf points intérieurs par maille obtenus par le produit cartésien des fractions 0.23, 0.51, 0.79. Le paramètre de raffinement h = 1/n est normalisé : les pas physiques sont h et 2h. Les seuils sont des critères de test, non des garanties universelles. Voir les [résultats mesurés](test_results.md).
+
 ### Conditionnement des données
 
 Sur les nœuds 0, 0.001, 0.1, 0.7, 1, perturber les valeurs de exp(x) alternativement de ±1e-6. Les poids convexes de l'interpolation linéaire imposent une amplification maximale de 1 à l'intérieur du domaine. Le test compare également la variation à la combinaison affine exacte, avec une marge absolue de 2e-15.
