@@ -212,3 +212,18 @@ TEST_CASE("Tensor Hermite convergence with reconstructed nodal derivatives","[sc
         }
     }
 }
+
+
+TEST_CASE("Tensor Hermite rejects invalid derivative requests and short reconstruction stencils","[scientific][tensor][robustness]") {
+    using namespace interpolation;
+    using G=TensorHermiteInterpolator<double,2,1>;
+    const G::Axes axes{{{0.,.5,1.},{0.,.5,1.}}};
+    auto g=G::from_values(axes,std::vector<double>(9,1.));
+    const G::Point p{{.25,.25}};
+    REQUIRE_THROWS_AS(g.partial(p,{{3,0}}),std::runtime_error);
+    REQUIRE_THROWS_AS(g.partial(p,{{0,3}}),std::runtime_error);
+    REQUIRE_THROWS_AS(g.derivative(p,2),std::runtime_error);
+    REQUIRE_THROWS_AS(g.second_derivative(p,0,2),std::runtime_error);
+    const G::Axes short_axes{{{0.,1.},{0.,.5,1.}}};
+    REQUIRE_THROWS_AS(G::from_values(short_axes,std::vector<double>(6,1.)),std::runtime_error);
+}
