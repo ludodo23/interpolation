@@ -42,6 +42,20 @@ test_interpolation "[scientific]" --reporter xml --success --out scientific-resu
 
 Ces protocoles constituent un sous-ensemble des tests ; consulter les sources pour les cas supplémentaires et les tolérances exactes des assertions.
 
+### Conditionnement des données
+
+Sur les nœuds 0, 0.001, 0.1, 0.7, 1, perturber les valeurs de exp(x) alternativement de ±1e-6. Les poids convexes de l'interpolation linéaire imposent une amplification maximale de 1 à l'intérieur du domaine. Le test compare également la variation à la combinaison affine exacte, avec une marge absolue de 2e-15.
+
+Pour Lagrange quadratique, utiliser les nœuds 0, h, 1 avec h = 0.1, 0.01, 0.001, 0.0001 et évaluer en q = 0.5. Les poids analytiques sont
+
+$
+\ell_0=(q-h)(q-1)/h,\quad
+\ell_1=q(q-1)/(h(h-1)),\quad
+\ell_2=q(q-h)/(1-h).
+$
+
+Choisir les perturbations nodales de signe égal à celui des poids et d'amplitude 1e-6. Le rapport entre variation absolue de sortie et amplitude d'entrée doit reproduire la fonction de Lebesgue locale, somme des valeurs absolues des poids, à une tolérance relative de 1e-12. Il ne s'agit ni d'un nombre de conditionnement matriciel ni du maximum global sur le domaine. Une amplification élevée est attendue lorsque les nœuds se rapprochent. Les [résultats mesurés](test_results.md) sont générés depuis les rapports CI.
+
 ## Couverture
 
 Les mesures de couverture des lignes et des branches ne sont pas encore disponibles. Le nombre de tests réussis ne constitue pas une mesure de couverture.
