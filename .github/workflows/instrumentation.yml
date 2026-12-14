@@ -1,0 +1,48 @@
+name: Development instrumentation
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  instrumentation:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [tracy, asan, coverage, perf]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          python -m pip install "conan>=2,<3" gcovr
+          conan profile detect --force
+      - name: Configure dependencies
+        run: conan install . --build=missing -s build_type=Debug -s compiler.cppstd=14 -o "&:${{ matrix.tool }}=True"
+      - name: Build and execute tests
+        run: |
+          cmake --preset conan-debug
+          cmake --build --preset conan-debug --parallel 2
+          ctest --preset conan-debug --output-on-failure
+        env:
+          ASAN_OPTIONS: halt_on_error=1
+      - name: Generate coverage
+        if: matrix.tool == 'coverage'
+        run: |
+          mkdir -p reports
+          gcovr --root . --filter include/ --html-details reports/coverage.html --xml reports/coverage.xml --print-summary
+      - name: Record performance smoke run
+        if: matrix.tool == 'perf'
+        run: |
+          mkdir -p reports
+          /usr/bin/time -v ctest --preset conan-debug --output-on-failure 2>&1 | tee reports/perf-smoke.txt
+      - uses: actions/upload-artifact@v4
+        if: matrix.tool == 'coverage' || matrix.tool == 'perf'
+        with:
+          name: instrumentation-${{ matrix.tool }}
+          path: reports/
+          if-no-files-found: error
