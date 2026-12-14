@@ -64,8 +64,14 @@ endif()
 if(ENABLE_TRACY)
     # Conan CMakeDeps provides the pinned profiler package.
     find_package(Tracy CONFIG REQUIRED)
-    target_compile_definitions(test_interpolation PRIVATE TRACY_ENABLE)
+    # Keep profiler dependencies and definitions confined to the workload executable.
+    add_executable(profile_interpolation profile_interpolation.cpp)
+    target_link_libraries(profile_interpolation PRIVATE interpolation Tracy::TracyClient)
+    target_compile_definitions(profile_interpolation PRIVATE TRACY_ENABLE INTERPOLATION_ENABLE_TRACY=1)
     target_link_libraries(test_interpolation PRIVATE Tracy::TracyClient)
+    target_compile_definitions(test_interpolation PRIVATE TRACY_ENABLE INTERPOLATION_ENABLE_TRACY=1)
+    add_test(NAME profile_interpolation_smoke COMMAND profile_interpolation)
+    set_tests_properties(profile_interpolation_smoke PROPERTIES TIMEOUT 60)
 endif()
 
 # -------------------------
