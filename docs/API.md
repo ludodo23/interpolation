@@ -75,6 +75,34 @@ The exposed contracts of core::RectilinearGrid, core::BarycentricMap, core::Simp
 
 ## Free functions and enums / Fonctions libres et énumérations
 
-version(), lerp(a,b,t), clamp(value,lower,upper), rbf_value(kernel,r,epsilon,order), rbf_min_polynomial_degree(kernel,order); Eigen-dependent fit_bspline and fit_tensor_bspline. ExtrapolationMode, SplineBoundary, RBFKernel, SparseGridStatus.
+version(), lerp(a,b,t), clamp(value,lower,upper); Eigen-dependent fit_bspline and fit_tensor_bspline. ExtrapolationMode, SplineBoundary, RBFKernel, SparseGridStatus.
 
 The header remains authoritative for exact C++ signatures, default arguments and nested member declarations. / Le header reste la référence pour les signatures C++ exactes, les arguments par défaut et les déclarations imbriquées.
+
+## Public options and enumerators / Options et énumérateurs publics
+
+| Type | Members and defaults / Membres et valeurs par défaut |
+|---|---|
+| IDWInterpolator::Options | double power=2; size_t neighbors=0; double radius=infinity |
+| RBFInterpolator::Options | RBFKernel kernel=Gaussian; double epsilon=1; unsigned polyharmonic_order=3; int polynomial_degree=-1; double regularization=0 |
+| AdaptiveSparseGridInterpolator::Options | double tolerance=1e-6; unsigned max_level=12; size_t max_evaluations=10000; unsigned initial_level=1; ExtrapolationMode mode=None |
+| AdaptiveSparseGridInterpolator::Diagnostics | SparseGridStatus status=LevelLimit; size_t evaluations=0; double frontier_indicator=0 |
+| ExtrapolationMode | None, Linear, Polynomial, Throw |
+| SplineBoundary | Natural, Clamped, NotAKnot, Periodic |
+| RBFKernel | Gaussian, Multiquadric, InverseMultiquadric, ThinPlateSpline, Polyharmonic, WendlandC2 |
+| SparseGridStatus | ToleranceReached, EvaluationBudget, LevelLimit |
+
+The RBF helper functions rbf_value and rbf_min_polynomial_degree belong to core, not the top-level public namespace. / Les fonctions auxiliaires RBF appartiennent à core et non à l'espace de noms public principal.
+
+## Supporting type interfaces / Interfaces des types auxiliaires
+
+| Exposed type / Type exposé | Public operations / Opérations publiques |
+|---|---|
+| RectilinearGrid | Axes, Point, Index, Cell; constructor(Axes); axes, shape, strides, size, flat_index, locate |
+| BarycentricMap | Point, Vertices, Coordinates; constructor(Vertices); coordinates, derivative |
+| SimplexLagrangeBasis | Index, Coordinates; default constructor; indices, size, weight |
+| BSplineBasis | constructor(knots,degree); degree, size, lower, upper, knots, span, weights |
+| ScatteredPointCloud | Point, Neighbor; constructor(points,scales=unit_scales()); unit_scales, validate, points, scales, size, distance, neighbors |
+| SparseGrid | Point, Levels, Indices, Node; constructor(lower,upper,budget,costs=unit_costs(),max_nodes=1000000); unit_costs, nodes, size, lower, upper, budget, costs, normalize, basis |
+
+IntervalSearch also exposes find(double), x(), xpointer(), and virtual destruction. / IntervalSearch expose aussi find(double), x(), xpointer() et un destructeur virtuel.
