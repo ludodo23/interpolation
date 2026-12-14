@@ -22,6 +22,7 @@
  */
 
 #pragma once
+#include <cstddef>
 #include <atomic>
 #include <array>
 #include <tuple>
@@ -41,13 +42,13 @@
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
 #include <Eigen/Core>
 #include <Eigen/QR>
-#include <type_traits>
 #endif
 
 #ifndef INTERP_ERROR
 #define INTERP_ERROR(msg) throw std::runtime_error(msg)
 #endif
 
+// All translation units must use identical Eigen, Tracy and INTERP_ERROR settings.
 // Profiling is opt-in; use the same setting in every translation unit.
 #if defined(INTERPOLATION_ENABLE_TRACY) && INTERPOLATION_ENABLE_TRACY
 #include <tracy/Tracy.hpp>
@@ -62,6 +63,13 @@
 namespace interpolation {
 
 namespace core {
+// Validate once per batch; empty batches may use null pointers.
+template<typename Point,typename Count,typename T>
+inline void validate_batch(const Point* points,Count n,T* out) {
+    if(n < Count(0) || (n != Count(0) && (!points || !out)))
+        INTERP_ERROR("Interpolator: invalid batch arguments");
+}
+
 template<typename T>
 constexpr T affine_combination(const T& a,const T& b,double t) {
     return a*(1.0-t)+b*t;
@@ -782,6 +790,7 @@ public:
         T* outY
     ) const {
         INTERPOLATION_DETAIL_ZONE("Interpolator::eval_batch");
+        core::validate_batch(X,n,outY);
         for (int i = 0; i < n; ++i) {
             outY[i] = eval(X[i]);
         }
@@ -2433,6 +2442,7 @@ public:
      */
     void eval_batch(const double* x,int n,T* out) const {
         INTERPOLATION_DETAIL_ZONE("PiecewiseChebyshevInterpolator::eval_batch");
+        core::validate_batch(x,n,out);
         for(int i=0;i<n;++i) out[i]=eval(x[i]);
     }
     /** @~english
@@ -2864,6 +2874,7 @@ public:
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
         INTERPOLATION_DETAIL_ZONE("MultilinearInterpolator::eval_batch");
+        core::validate_batch(points,n,out);
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
@@ -3231,6 +3242,7 @@ public:
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
         INTERPOLATION_DETAIL_ZONE("AnisotropicTensorLagrangeInterpolator::eval_batch");
+        core::validate_batch(points,n,out);
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
@@ -3653,6 +3665,7 @@ public:
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
         INTERPOLATION_DETAIL_ZONE("TensorHermiteInterpolator::eval_batch");
+        core::validate_batch(points,n,out);
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
@@ -5917,6 +5930,7 @@ public:
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
         INTERPOLATION_DETAIL_ZONE("IDWInterpolator::eval_batch");
+        core::validate_batch(points,n,out);
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
