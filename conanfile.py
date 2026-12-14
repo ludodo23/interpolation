@@ -48,6 +48,9 @@ class InterpolationConan(ConanFile):
 
     def build_requirements(self):
         self.test_requires("catch2/3.4.0")
+        if self.options.tracy:
+            # Profiling is a test-only dependency, never part of the public interface.
+            self.test_requires("tracy/0.15.0")
 
     def validate(self):
         check_min_cppstd(self, 14)
