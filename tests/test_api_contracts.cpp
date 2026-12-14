@@ -111,3 +111,31 @@ TEST_CASE("Header definitions link across translation units", "[api][odr]") {
     REQUIRE(interpolation_odr_peer() == Approx(3.5));
     REQUIRE(interpolation_odr_peer() == Approx(f.eval(0.25)+f.derivative(0.25)));
 }
+
+namespace {
+struct TwoSidedValue {
+    double a,b;
+    TwoSidedValue(double x,double y):a(x),b(y) {}
+    TwoSidedValue operator+(const TwoSidedValue& v) const {return {a+v.a,b+v.b};}
+    TwoSidedValue operator-(const TwoSidedValue& v) const {return {a-v.a,b-v.b};}
+    TwoSidedValue operator*(double s) const {return {a*s,b*s};}
+    friend TwoSidedValue operator*(double s,const TwoSidedValue& v) {return v*s;}
+    TwoSidedValue operator/(double s) const {return {a/s,b/s};}
+};
+}
+TEST_CASE("Generic values support both scalar multiplication conventions", "[api][generic]") {
+    using V=TwoSidedValue;
+    const V a(1,2), b(3,-1), d(2,-3);
+    const V left=0.75*a+0.25*b, right=a*0.75+b*0.25;
+    REQUIRE(left.a==Approx(right.a));
+    REQUIRE(left.b==Approx(right.b));
+    auto x=std::make_shared<std::vector<double>>(std::initializer_list<double>{0,1});
+    auto y=std::make_shared<std::vector<V>>(std::initializer_list<V>{a,b});
+    auto slopes=std::make_shared<std::vector<V>>(2,d);
+    LinearInterpolator<V> linear(x,y);
+    CubicHermiteInterpolator<V> cubic(x,y,slopes);
+    for(const V v:{linear.eval(0.25),cubic.eval(0.25)}) {
+        REQUIRE(v.a==Approx(left.a));
+        REQUIRE(v.b==Approx(left.b));
+    }
+}
