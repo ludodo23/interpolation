@@ -224,3 +224,41 @@ TEST_CASE("Linear interpolation rejects nonrepresentable interval width","[scien
     // Finite knots alone are insufficient: IntervalSearch requires finite widths.
     REQUIRE_THROWS_AS(LinearInterpolator<double>(x,y), std::runtime_error);
 }
+
+
+TEST_CASE("Cubic spline convergence with compatible boundary conditions","[scientific][spline][convergence]") {
+    using namespace interpolation;
+    const auto f=[](double q){return std::exp(q);};
+    const double pi=std::acos(-1.);
+    const auto periodic=[pi](double q){return std::cos(2.*pi*q);};
+    const auto natural=[pi](double q){return std::sin(pi*q);};
+    const char* methods[]={"ClampedSpline","NotAKnotSpline","NaturalSpline","PeriodicSpline"};
+    double previous[4]={};
+    for(unsigned n:{8u,16u,32u}) {
+        auto x=uniform_grid(n);
+        auto y=sample(x,f), p=sample(x,periodic), z=sample(x,natural);
+        p->back()=p->front();
+        z->front()=z->back()=0.;
+        CubicSplineInterpolator<double> clamped(*x,*y,1.,std::exp(1.));
+        CubicSplineInterpolator<double> nak(*x,*y,SplineBoundary::NotAKnot);
+        CubicSplineInterpolator<double> nat(*x,*z);
+        CubicSplineInterpolator<double> per(*x,*p,SplineBoundary::Periodic);
+        const double errors[]={max_error(clamped,f,n),max_error(nak,f,n),
+                               max_error(nat,natural,n),max_error(per,periodic,n)};
+        for(unsigned j=0;j<4;++j) {
+            CAPTURE(n,j,errors[j],previous[j]);
+            REQUIRE(errors[j]>0.);
+            const double order=n>8 ? std::log2(previous[j]/errors[j]) : 0.;
+            std::ostringstream record;
+            record.imbue(std::locale::classic());
+            record << std::setprecision(std::numeric_limits<double>::max_digits10)
+                   << "SCIENTIFIC_CONVERGENCE," << methods[j] << ',' << n
+                   << ',' << errors[j] << ",4,3.5,";
+            if(n>8) record << order;
+            INFO(record.str());
+            if(n>8) REQUIRE(order>=3.5);
+            else REQUIRE(errors[j]>0.);
+            previous[j]=errors[j];
+        }
+    }
+}
