@@ -61,6 +61,20 @@ test_interpolation "[scientific]" --reporter xml --success --out scientific-resu
 
 These protocols are a subset of the full test suite; consult the source for additional cases and exact assertion tolerances.
 
+### Data conditioning
+
+On knots 0, 0.001, 0.1, 0.7, 1, perturb exp(x) samples alternately by ±1e-6. Convex linear interpolation weights imply a maximum amplification of one inside the domain. The test also compares the change with the exact affine combination, using an absolute rounding allowance of 2e-15.
+
+For quadratic Lagrange use knots 0, h, 1 with h = 0.1, 0.01, 0.001, 0.0001 and evaluate at q = 0.5. The analytic weights are
+
+$
+\ell_0=(q-h)(q-1)/h,\quad
+\ell_1=q(q-1)/(h(h-1)),\quad
+\ell_2=q(q-h)/(1-h).
+$
+
+Choose nodal perturbations with the signs of the weights and amplitude 1e-6. The absolute output change divided by the input amplitude must reproduce the local Lebesgue function, the sum of absolute weights, within relative tolerance 1e-12. This is neither a matrix condition number nor the global maximum over the domain. Large amplification is expected as knots cluster. [Measured results](test_results.md) are generated from CI reports.
+
 ## Coverage
 
 Measured line and branch coverage is not yet available. Passing test counts are not coverage measurements.
