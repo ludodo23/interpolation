@@ -53,3 +53,51 @@ TEST_CASE("Linear and Catmull-Rom analytic derivatives", "[api][derivative]") {
     LinearInterpolator<double> f(x,z);
     REQUIRE(f.derivative(1.) == Approx(2));
 }
+
+TEST_CASE("Catmull-Rom nonlinear segment and extensions", "[api][derivative]") {
+    auto x = std::make_shared<std::vector<double>>(std::initializer_list<double>{0,1,2});
+    auto y = std::make_shared<std::vector<double>>(std::initializer_list<double>{0,1,4});
+    // First segment: p(t)=t-t*t+t*t*t, from endpoint slopes 1 and 2.
+    CatmullRomInterpolator<double> f(x,y,ExtrapolationMode::Polynomial);
+    for(double t : {-0.5,0.,0.25,0.5,0.75}) {
+        REQUIRE(f.eval(t) == Approx(t-t*t+t*t*t).margin(1e-12));
+        REQUIRE(f.derivative(t) == Approx(1-2*t+3*t*t));
+        REQUIRE(f.second_derivative(t) == Approx(-2+6*t).margin(1e-12));
+    }
+    // Second segment: p(t)=1+2*t+2*t*t-t*t*t, t=x-1.
+    for(double t : {0.,0.25,0.5,1.,1.5}) {
+        REQUIRE(f.eval(1+t) == Approx(1+2*t+2*t*t-t*t*t));
+        REQUIRE(f.derivative(1+t) == Approx(2+4*t-3*t*t));
+        REQUIRE(f.second_derivative(1+t) == Approx(4-6*t).margin(1e-12));
+    }
+    CatmullRomInterpolator<double> g(x,y,ExtrapolationMode::Linear);
+    REQUIRE(g.derivative(-0.5) == Approx(1));
+    REQUIRE(g.derivative(2.5) == Approx(3));
+    REQUIRE(g.second_derivative(-0.5) == 0.);
+    REQUIRE(g.second_derivative(2.5) == 0.);
+}
+
+namespace {
+struct Value {
+    double a,b;
+    Value(double x,double y):a(x),b(y) {}
+    Value operator+(const Value& v) const { return {a+v.a,b+v.b}; }
+    Value operator-(const Value& v) const { return {a-v.a,b-v.b}; }
+    Value operator*(double s) const { return {a*s,b*s}; }
+    Value operator/(double s) const { return {a/s,b/s}; }
+};
+}
+TEST_CASE("Derivative API accepts non-default-constructible values", "[api][generic]") {
+    auto x = std::make_shared<std::vector<double>>(std::initializer_list<double>{0,1,3});
+    auto y = std::make_shared<std::vector<Value>>(std::initializer_list<Value>{{1,2},{3,-1},{7,-7}});
+    LinearInterpolator<Value> f(x,y);
+    CatmullRomInterpolator<Value> g(x,y);
+    for(auto v : {f.derivative(0.5),g.derivative(0.5)}) {
+        REQUIRE(v.a == Approx(2));
+        REQUIRE(v.b == Approx(-3));
+    }
+    for(auto v : {f.derivative(-1),g.derivative(-1),f.second_derivative(2),g.second_derivative(2)}) {
+        REQUIRE(v.a == Approx(0).margin(1e-12));
+        REQUIRE(v.b == Approx(0).margin(1e-12));
+    }
+}
