@@ -54,6 +54,16 @@
 namespace interpolation {
 
 namespace core {
+template<typename T>
+constexpr T affine_combination(const T& a,const T& b,double t) {
+    return a*(1.0-t)+b*t;
+}
+constexpr double affine_combination(const double& a,const double& b,double t) {
+    return t==0.0 || a==b ? a : t==1.0 ? b :
+        ((a>=0.0 && b>=0.0) || (a<=0.0 && b<=0.0))
+        ? a+(b-a)*t : a*(1.0-t)+b*t;
+}
+
 // Finite coordinates and positive finite scale are caller preconditions.
 inline double normalized_difference(double b,double a,double scale) {
     const double delta=b-a;
@@ -158,15 +168,7 @@ inline const char* version() {
  */
 template <typename T>
 constexpr T lerp(const T& a, const T& b, double t) {
-    return a * (1.0 - t) + b * t;
-}
-
-// Keep the public constexpr contract; avoid amplifying equal or nearby
-// scalar samples during extrapolation.
-constexpr double lerp(const double& a,const double& b,double t) {
-    return t==0.0 || a==b ? a : t==1.0 ? b :
-        ((a>=0.0 && b>=0.0) || (a<=0.0 && b<=0.0))
-        ? a+(b-a)*t : a*(1.0-t)+b*t;
+    return core::affine_combination(a,b,t);
 }
 
 /**
