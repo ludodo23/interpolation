@@ -24,6 +24,18 @@ conan build . -o "&:with_eigen=True"
 
 With CMake, link the interpolation INTERFACE target; INTERPOLATION_WITH_EIGEN enables Eigen-dependent APIs. For standalone dependency-free use include the header and compile with C++14 or later. Do not mix macro configurations across translation units.
 
+### Public API contracts
+
+The stable API comprises documented public interpolators, aliases, search strategies, enums and utility functions in `interpolation`. Implementation details in `interpolation::core` are not independently stable, even when exposed through public type aliases. The 1.0 compatibility policy preserves documented signatures and semantics within the major version; bug fixes may correct erroneous results. Legacy boolean extrapolation overloads remain supported (true = Polynomial, false = None).
+
+Shared knot and sample vectors must remain immutable through all aliases for the lifetime of the interpolator. Do not reassign a shared interval search while an interpolator retains it. Borrowed references require the underlying storage to remain alive. Concurrent const evaluation requires immutable data, thread-safe value operations and a thread-safe search strategy; assignment and destruction must not overlap evaluation.
+
+Raw batch calls require nonnegative counts and valid input/output ranges of at least that count, without destructive overlap. Empty batches accept null pointers; nonempty batches reject null pointers. Output elements must already exist. An exception can leave a partially written output. For portable generic vector values, provide addition, subtraction and both scalar multiplication conventions (`T * double` and `double * T`), with equivalent results. Provide division by double when required. Individual algorithms may accept a smaller set of operations; existing right-multiplication-only types remain supported wherever sufficient. Some methods additionally require construction or component access. No universal default-construction guarantee is made.
+
+Use identical INTERPOLATION_WITH_EIGEN, INTERPOLATION_ENABLE_TRACY, TRACY_ENABLE and INTERP_ERROR configurations across translation units. A custom INTERP_ERROR must not return. The default throws std::runtime_error for detected contract violations; allocation and user-defined operations may throw other exceptions.
+
+Linear and Catmull-Rom expose analytic first and piecewise second derivatives. Interior knots select the right interval with the built-in search strategies; the final knot selects the last interval. This is a one-sided convention, not a claim of differentiability. Outside the domain, None gives constant extension, Linear uses endpoint slopes, Polynomial continues the boundary polynomial, and Throw rejects the query. Tensor extensions act axis by axis; multilinear Linear and Polynomial coincide. Linear simplex meshes reject None; higher-order simplex meshes accept only Throw and Polynomial. Rectilinear simplex selection uses local fractions, including outside the domain. Sparse-grid Linear and Polynomial both evaluate the hierarchical basis outside the domain. IDW and RBF have no extrapolation-mode parameter.
+
 ### Choosing a method
 
 | Data | Recommended starting point | Reason |

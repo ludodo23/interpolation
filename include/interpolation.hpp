@@ -22,6 +22,7 @@
  */
 
 #pragma once
+#include <cstddef>
 #include <atomic>
 #include <array>
 #include <tuple>
@@ -41,13 +42,13 @@
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
 #include <Eigen/Core>
 #include <Eigen/QR>
-#include <type_traits>
 #endif
 
 #ifndef INTERP_ERROR
 #define INTERP_ERROR(msg) throw std::runtime_error(msg)
 #endif
 
+// All translation units must use identical Eigen, Tracy and INTERP_ERROR settings.
 // Profiling is opt-in; use the same setting in every translation unit.
 #if defined(INTERPOLATION_ENABLE_TRACY) && INTERPOLATION_ENABLE_TRACY
 #include <tracy/Tracy.hpp>
@@ -62,6 +63,13 @@
 namespace interpolation {
 
 namespace core {
+// Validate once per batch; empty batches may use null pointers.
+template<typename Point,typename Count,typename T>
+inline void validate_batch(const Point* points,Count n,T* out) {
+    if(n < Count(0) || (n != Count(0) && (!points || !out)))
+        INTERP_ERROR("Interpolator: invalid batch arguments");
+}
+
 template<typename T>
 constexpr T affine_combination(const T& a,const T& b,double t) {
     return a*(1.0-t)+b*t;
@@ -275,6 +283,8 @@ enum class ExtrapolationMode {
  * @brief Recherche abstraite d'intervalles sur des nœuds partagés, finis et strictement croissants. Les requêtes hors domaine sélectionnent un intervalle extrême.
  * @~
  */
+// Shared knot storage must remain immutable through every alias.
+// Do not reassign a strategy while an interpolator retains it.
 class IntervalSearch {
 public:
     /**
@@ -620,6 +630,9 @@ private:
  *   Eigen::VectorXd
  */
 template <typename T>
+// Shared sample storage must remain immutable through every alias.
+// Concurrent const evaluations require a thread-safe search strategy and value type.
+// Assignment and destruction must not overlap evaluation.
 class Interpolator {
 protected:
     std::shared_ptr<const std::vector<double>> x_;
@@ -782,6 +795,7 @@ public:
         T* outY
     ) const {
         INTERPOLATION_DETAIL_ZONE("Interpolator::eval_batch");
+        core::validate_batch(X,n,outY);
         for (int i = 0; i < n; ++i) {
             outY[i] = eval(X[i]);
         }
@@ -977,6 +991,37 @@ public:
             t
         );
     }
+    /** @~english
+     * @brief First derivative; right interval at interior knots.
+     * @param X Query coordinate.
+     * @return Segment slope, or zero outside the domain with constant extension.
+     * @~french
+     * @brief Dérivée première ; intervalle droit aux nœuds intérieurs.
+     * @param X Coordonnée d'évaluation.
+     * @return Pente du segment, ou zéro hors domaine avec extension constante.
+     * @~
+     */
+    T derivative(double X) const {
+        const int i = this->search(X);
+        if (this->has_constant_extension_at(X)) return this->zero_like_sample();
+        return core::divided_difference((*y_)[i],(*y_)[i+1],(*x_)[i],(*x_)[i+1]);
+    }
+
+    /** @~english
+     * @brief Piecewise second derivative (zero, including at knots).
+     * @param X Query coordinate, subject to the extrapolation policy.
+     * @return Zero with the shape of a sample value.
+     * @~french
+     * @brief Dérivée seconde par morceaux (nulle, y compris aux nœuds).
+     * @param X Coordonnée d'évaluation, soumise à la politique d'extrapolation.
+     * @return Zéro de même forme qu'une valeur échantillonnée.
+     * @~
+     */
+    T second_derivative(double X) const {
+        this->search(X);
+        return this->zero_like_sample();
+    }
+
 };
 
 // ================================
@@ -2007,20 +2052,11 @@ public:
             std::move(s),
             Interpolator<T>::from_bool(extrapolate)) {}
 
-    /**
-     * @~english
-     * @brief Evaluate the interpolant at the query coordinate.
-     * @param X Query coordinate(s).
-     * @return Interpolated value.
-     * @~french
-     * @brief Évalue l'interpolant à la coordonnée demandée.
-     * @param X Coordonnée(s) d'évaluation.
-     * @return Valeur interpolée.
-     * @~
-     */
-    T eval(double X) const override {
-        INTERPOLATION_DETAIL_ZONE("CatmullRomInterpolator::eval");
+private:
+    T evaluate(double X, unsigned order) const {
+        INTERPOLATION_DETAIL_ZONE("CatmullRomInterpolator::evaluate");
         const int i = this->search(X);
+        if (order && this->has_constant_extension_at(X)) return this->zero_like_sample();
 
         const double x0 = (*x_)[i];
         const double x1 = (*x_)[i + 1];
@@ -2061,12 +2097,52 @@ public:
         const T m1 = core::divided_difference(y0,y2,x0,x2);
 
         if (extrapolate_mode_ == ExtrapolationMode::Linear) {
-            if (X < x_->front()) return y0 + m0 * (X - x0);
-            if (X > x_->back()) return y1 + m1 * (X - x1);
+            if (X < x_->front() || X > x_->back()) {
+                if (order == 2) return this->zero_like_sample();
+                if (order == 1) return X < x_->front() ? m0 : m1;
+                if (X < x_->front()) return y0 + m0 * (X - x0);
+                return y1 + m1 * (X - x1);
+            }
         }
-        const auto w = core::hermite_weights<1>(t, h, 0);
+        const auto w = core::hermite_weights<1>(t, h, order);
         return y0 * w[0] + m0 * w[1] + y1 * w[2] + m1 * w[3];
     }
+public:
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
+    T eval(double X) const override { return evaluate(X,0); }
+    /** @~english
+     * @brief Analytic first derivative with the selected extrapolation policy.
+     * @param X Query coordinate.
+     * @return First derivative.
+     * @~french
+     * @brief Dérivée première analytique selon la politique d'extrapolation.
+     * @param X Coordonnée d'évaluation.
+     * @return Dérivée première.
+     * @~
+     */
+    T derivative(double X) const { return evaluate(X,1); }
+    /** @~english
+     * @brief Piecewise second derivative; right interval at interior knots.
+     * @param X Query coordinate.
+     * @return Second derivative.
+     * @~french
+     * @brief Dérivée seconde par morceaux ; intervalle droit aux nœuds intérieurs.
+     * @param X Coordonnée d'évaluation.
+     * @return Dérivée seconde.
+     * @~
+     */
+    T second_derivative(double X) const { return evaluate(X,2); }
+
 };
 
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
@@ -2433,6 +2509,7 @@ public:
      */
     void eval_batch(const double* x,int n,T* out) const {
         INTERPOLATION_DETAIL_ZONE("PiecewiseChebyshevInterpolator::eval_batch");
+        core::validate_batch(x,n,out);
         for(int i=0;i<n;++i) out[i]=eval(x[i]);
     }
     /** @~english
@@ -2864,6 +2941,7 @@ public:
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
         INTERPOLATION_DETAIL_ZONE("MultilinearInterpolator::eval_batch");
+        core::validate_batch(points,n,out);
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
@@ -3231,6 +3309,7 @@ public:
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
         INTERPOLATION_DETAIL_ZONE("AnisotropicTensorLagrangeInterpolator::eval_batch");
+        core::validate_batch(points,n,out);
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
@@ -3653,6 +3732,7 @@ public:
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
         INTERPOLATION_DETAIL_ZONE("TensorHermiteInterpolator::eval_batch");
+        core::validate_batch(points,n,out);
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
@@ -5917,6 +5997,7 @@ public:
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
         INTERPOLATION_DETAIL_ZONE("IDWInterpolator::eval_batch");
+        core::validate_batch(points,n,out);
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
