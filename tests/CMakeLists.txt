@@ -23,11 +23,11 @@ target_compile_definitions(test_interpolation PRIVATE
 # -------------------------
 # FLAGS PROFILING / DEBUG
 # -------------------------
-if(ENABLE_ASAN OR ENABLE_COVERAGE OR ENABLE_PERF)
+if(ENABLE_ASAN OR ENABLE_UBSAN OR ENABLE_COVERAGE OR ENABLE_PERF)
     if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$"
        OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
         message(FATAL_ERROR
-            "ENABLE_ASAN, ENABLE_COVERAGE, and ENABLE_PERF require GCC or "
+            "ENABLE_ASAN, ENABLE_UBSAN, ENABLE_COVERAGE, and ENABLE_PERF require GCC or "
             "Clang with a GNU-style command line (detected: "
             "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_FRONTEND_VARIANT})."
         )
@@ -38,6 +38,15 @@ endif()
 if(ENABLE_ASAN)
     target_compile_options(test_interpolation PRIVATE -fsanitize=address)
     target_link_options(test_interpolation PRIVATE -fsanitize=address)
+endif()
+
+if(ENABLE_UBSAN)
+    # Float-to-integer overflow is not covered by every compiler's undefined group.
+    # Disable recovery so a diagnostic fails CTest rather than merely logging it.
+    target_compile_options(test_interpolation PRIVATE
+        -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all)
+    target_link_options(test_interpolation PRIVATE
+        -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all)
 endif()
 
 if(ENABLE_COVERAGE)

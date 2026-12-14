@@ -10,6 +10,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # -------------------------
 option(ENABLE_TRACY    "Enable Tracy profiler"    OFF)
 option(ENABLE_ASAN     "Enable AddressSanitizer"  OFF)
+option(ENABLE_UBSAN    "Enable UndefinedBehaviorSanitizer" OFF)
 option(ENABLE_COVERAGE "Enable coverage"          OFF)
 option(ENABLE_PERF     "Enable perf-friendly flags" OFF)
 

@@ -22,6 +22,7 @@ class InterpolationConan(ConanFile):
         "with_eigen": [True, False],
         "tracy": [True, False],
         "asan": [True, False],
+        "ubsan": [True, False],
         "coverage": [True, False],
         "perf": [True, False],
     }
@@ -30,6 +31,7 @@ class InterpolationConan(ConanFile):
         "with_eigen": False,
         "tracy": False,
         "asan": False,
+        "ubsan": False,
         "coverage": False,
         "perf": False,
     }
@@ -63,6 +65,7 @@ class InterpolationConan(ConanFile):
 
         tc.variables["ENABLE_TRACY"] = self.options.tracy
         tc.variables["ENABLE_ASAN"] = self.options.asan
+        tc.variables["ENABLE_UBSAN"] = self.options.ubsan
         tc.variables["ENABLE_COVERAGE"] = self.options.coverage
         tc.variables["ENABLE_PERF"] = self.options.perf
 
@@ -94,5 +97,5 @@ class InterpolationConan(ConanFile):
 
     def package_id(self):
         self.info.settings.clear()
-        for option in ("tracy", "asan", "coverage", "perf"):
+        for option in ("tracy", "asan", "ubsan", "coverage", "perf"):
             self.info.options.rm_safe(option)
