@@ -63,3 +63,51 @@ TEST_CASE("Sparse grids reproduce affine fields on a shifted anisotropic domain"
             REQUIRE(std::abs(adaptive.eval(p)-f(p))<1e-10);
         }
 }
+
+
+TEST_CASE("Radial kernels agree with analytic references and reject invalid parameters","[scientific][scattered][robustness]") {
+    using namespace interpolation;
+    for(double r:{0.,.25,.75,1.,2.}) {
+        const double t=2.*r;
+        CAPTURE(r);
+        REQUIRE(std::abs(core::rbf_value(RBFKernel::Multiquadric,r,2.,3)+std::sqrt(1.+t*t))<1e-14);
+        REQUIRE(std::abs(core::rbf_value(RBFKernel::InverseMultiquadric,r,2.,3)-1./std::sqrt(1.+t*t))<1e-14);
+        for(unsigned order:{1u,2u,3u,4u,5u}) {
+            double reference=0.;
+            if(r>0.) {
+                reference=std::pow(r,int(order));
+                if(order%2==0) reference*=std::log(r);
+                if(order==1 || order>=4) reference=-reference;
+            }
+            CAPTURE(order);
+            REQUIRE(std::abs(core::rbf_value(RBFKernel::Polyharmonic,r,2.,order)-reference)<1e-12);
+            REQUIRE(core::rbf_min_polynomial_degree(RBFKernel::Polyharmonic,order)==order/2);
+        }
+    }
+    REQUIRE(core::rbf_min_polynomial_degree(RBFKernel::Multiquadric,3)==0);
+    REQUIRE(core::rbf_min_polynomial_degree(RBFKernel::ThinPlateSpline,3)==1);
+    REQUIRE(core::rbf_min_polynomial_degree(RBFKernel::Gaussian,3)==0);
+    REQUIRE_THROWS_AS(core::rbf_value(RBFKernel::Gaussian,-1.,1.,3),std::runtime_error);
+    REQUIRE_THROWS_AS(core::rbf_value(RBFKernel::Gaussian,1.,0.,3),std::runtime_error);
+    REQUIRE_THROWS_AS(core::rbf_value(RBFKernel::Polyharmonic,1.,1.,0),std::runtime_error);
+    REQUIRE_THROWS_AS(core::rbf_value(RBFKernel::Polyharmonic,1.,1.,6),std::runtime_error);
+}
+
+TEST_CASE("Adaptive sparse grid rejects invalid options and unresolved domains","[scientific][sparse][robustness]") {
+    using namespace interpolation;
+    using A=AdaptiveSparseGridInterpolator<double,1>;
+    const A::Point lo{{0.}},hi{{1.}};
+    const auto f=[](const A::Point& p){return p[0];};
+    A::Options options;
+    options.tolerance=-1.;
+    REQUIRE_THROWS_AS(A::from_function(lo,hi,f,options),std::runtime_error);
+    options=A::Options{};
+    options.max_evaluations=0;
+    REQUIRE_THROWS_AS(A::from_function(lo,hi,f,options),std::runtime_error);
+    options=A::Options{};
+    REQUIRE_THROWS_AS(A::from_function(hi,lo,f,options),std::runtime_error);
+    options.mode=ExtrapolationMode::Throw;
+    auto g=A::from_function(lo,hi,f,options);
+    REQUIRE_THROWS_AS(g.eval({{-0.1}}),std::runtime_error);
+    REQUIRE_THROWS_AS(g.eval({{1.1}}),std::runtime_error);
+}
