@@ -1,6 +1,10 @@
 #include "interpolation.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <iomanip>
+#include <sstream>
+#include <limits>
+#include <locale>
 #include <memory>
 #include <vector>
 
@@ -61,6 +65,8 @@ TEST_CASE("Smooth function convergence of local one-dimensional methods","[scien
     using namespace interpolation;
     const auto f=[](double q){return std::exp(q);};
     double previous[4]={};
+    const char* methods[]={"Linear","Quadratic","CubicHermite","QuinticHermite"};
+    const unsigned theoretical_order[]={2,3,4,6};
     const double minimum_order[]={1.8,2.7,3.8,5.5};
     for(unsigned n:{4u,8u,16u}) {
         auto x=uniform_grid(n),y=sample(x,f);
@@ -74,7 +80,18 @@ TEST_CASE("Smooth function convergence of local one-dimensional methods","[scien
             CAPTURE(n,j,errors[j],previous[j]);
             REQUIRE(std::isfinite(errors[j]));
             REQUIRE(errors[j]>0.);
-            if(n>4) REQUIRE(std::log2(previous[j]/errors[j])>=minimum_order[j]);
+            const double order=n>4 ? std::log2(previous[j]/errors[j]) : 0.;
+            // Stable machine-readable measurement in the Catch2 success report.
+            std::ostringstream record;
+            record.imbue(std::locale::classic());
+            record << std::setprecision(std::numeric_limits<double>::max_digits10)
+                   << "SCIENTIFIC_CONVERGENCE," << methods[j] << ',' << n
+                   << ',' << errors[j] << ',' << theoretical_order[j]
+                   << ',' << minimum_order[j] << ',';
+            if(n>4) record << order;
+            INFO(record.str());
+            if(n>4) REQUIRE(order>=minimum_order[j]);
+            else REQUIRE(errors[j]>0.);
             previous[j]=errors[j];
         }
     }
