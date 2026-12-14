@@ -48,6 +48,14 @@
 #define INTERP_ERROR(msg) throw std::runtime_error(msg)
 #endif
 
+// Profiling is opt-in; use the same setting in every translation unit.
+#if defined(INTERPOLATION_ENABLE_TRACY) && INTERPOLATION_ENABLE_TRACY
+#include <tracy/Tracy.hpp>
+#define INTERPOLATION_DETAIL_ZONE(name) ZoneScopedN(name)
+#else
+#define INTERPOLATION_DETAIL_ZONE(name) ((void)0)
+#endif
+
 #define INTERPOLATION_VERSION "0.4.0"
 
 /// @brief Interpolation module.
@@ -328,6 +336,7 @@ public:
      * @~
      */
     int find(double X) const {
+        INTERPOLATION_DETAIL_ZONE("IntervalSearch::find");
         if (!std::isfinite(X)) {
             INTERP_ERROR("IntervalSearch: query must be finite");
         }
@@ -421,6 +430,7 @@ public:
 
 protected:
     int find_impl(double X) const override {
+        INTERPOLATION_DETAIL_ZONE("BinarySearchInterval::find_impl");
         auto it = std::upper_bound(
             x_->begin(),
             x_->end(),
@@ -480,6 +490,7 @@ public:
 
 protected:
     int find_impl(double X) const override {
+        INTERPOLATION_DETAIL_ZONE("LinearCachedIntervalSearch::find_impl");
         int i = static_cast<int>(last_.load(std::memory_order_relaxed));
 
         if (X >= (*x_)[i + 1]) {
@@ -575,6 +586,7 @@ public:
 
 protected:
     int find_impl(double X) const override {
+        INTERPOLATION_DETAIL_ZONE("UniformGridIntervalSearch::find_impl");
         // Normalize before converting to an index: the coordinate offset alone may overflow.
         const double q = core::normalized_difference(X,x0_,dx_);
         const int last = get_last();
@@ -769,6 +781,7 @@ public:
         int n,
         T* outY
     ) const {
+        INTERPOLATION_DETAIL_ZONE("Interpolator::eval_batch");
         for (int i = 0; i < n; ++i) {
             outY[i] = eval(X[i]);
         }
@@ -780,6 +793,7 @@ public:
     std::vector<T> eval_batch(
         const std::vector<double>& X
     ) const {
+        INTERPOLATION_DETAIL_ZONE("Interpolator::eval_batch");
         std::vector<T> Y;
         Y.reserve(X.size());
 
@@ -943,6 +957,7 @@ public:
      * @~
      */
     T eval(double X) const override {
+        INTERPOLATION_DETAIL_ZONE("LinearInterpolator::eval");
         const int i = this->search(X);
 
         const double x0 = (*x_)[i];
@@ -992,6 +1007,7 @@ template <size_t K>
 std::array<double, K> lagrange_weights(
     const std::array<double, K>& nodes, double x, unsigned order = 0
 ) {
+    INTERPOLATION_DETAIL_ZONE("core::lagrange_weights");
     static_assert(K >= 2, "Lagrange stencil requires at least two nodes");
     const double h = nodes.back() - nodes.front();
     if (!(h > 0.0) || !std::isfinite(h) || !std::isfinite(x) || order > 2)
@@ -1073,6 +1089,7 @@ class QuadraticInterpolator : public Interpolator<T> {
     }
 
     T evaluate(double x, unsigned order) const {
+        INTERPOLATION_DETAIL_ZONE("QuadraticInterpolator::evaluate");
         const int i = this->search(x);
         const auto& a = *this->x_;
         const bool outside = x < a.front() || x > a.back();
@@ -1451,6 +1468,7 @@ public:
      * @~
      */
     T eval(double X) const override {
+        INTERPOLATION_DETAIL_ZONE("CubicHermiteInterpolator::eval");
         if (extrapolate_mode_ == ExtrapolationMode::Linear && (X < x_->front() || X > x_->back())) {
             this->search(X);
             const size_t k = X < x_->front() ? 0 : x_->size()-1;
@@ -1779,6 +1797,7 @@ public:
      * @~
      */
     T eval(double X) const override {
+        INTERPOLATION_DETAIL_ZONE("QuinticHermiteInterpolator::eval");
         if (extrapolate_mode_ == ExtrapolationMode::Linear && (X < x_->front() || X > x_->back())) {
             this->search(X);
             const size_t k = X < x_->front() ? 0 : x_->size()-1;
@@ -2000,6 +2019,7 @@ public:
      * @~
      */
     T eval(double X) const override {
+        INTERPOLATION_DETAIL_ZONE("CatmullRomInterpolator::eval");
         const int i = this->search(X);
 
         const double x0 = (*x_)[i];
@@ -2180,6 +2200,7 @@ class PiecewiseChebyshevInterpolator {
         return c;
     }
     Vec evaluate(double x,int order) const {
+        INTERPOLATION_DETAIL_ZONE("PiecewiseChebyshevInterpolator::evaluate");
         if(!std::isfinite(x)) INTERP_ERROR("Chebyshev: nonfinite query");
         bool outside=x<knots_.front() || x>knots_.back();
         if(outside && mode_==ExtrapolationMode::Throw) INTERP_ERROR("Chebyshev: outside domain");
@@ -2258,6 +2279,7 @@ public:
     static PiecewiseChebyshevInterpolator fit(const std::vector<double>& knots,
             const std::vector<double>& x,const std::vector<T>& y,int degree,
             ExtrapolationMode mode=ExtrapolationMode::None) {
+        INTERPOLATION_DETAIL_ZONE("PiecewiseChebyshevInterpolator::fit");
         validate_knots(knots);
         validate_knots(x);
         if(x.size()!=y.size() || x.front()<knots.front() || x.back()>knots.back())
@@ -2306,6 +2328,7 @@ public:
     static PiecewiseChebyshevInterpolator approximate(F f,double a,double b,int degree,
             double atol,double rtol=0.,int max_depth=16,
             ExtrapolationMode mode=ExtrapolationMode::None) {
+        INTERPOLATION_DETAIL_ZONE("PiecewiseChebyshevInterpolator::approximate");
         validate_knots({a,b});
         if(degree<1 || degree>1024 || !std::isfinite(atol) || !std::isfinite(rtol)
            || atol<0 || rtol<0 || (atol==0 && rtol==0) || max_depth<0 || max_depth>24)
@@ -2391,6 +2414,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<double>& x) const {
+        INTERPOLATION_DETAIL_ZONE("PiecewiseChebyshevInterpolator::eval_batch");
         std::vector<T> out; out.reserve(x.size());
         for(double q:x) out.push_back(eval(q));
         return out;
@@ -2408,6 +2432,7 @@ public:
      * @~
      */
     void eval_batch(const double* x,int n,T* out) const {
+        INTERPOLATION_DETAIL_ZONE("PiecewiseChebyshevInterpolator::eval_batch");
         for(int i=0;i<n;++i) out[i]=eval(x[i]);
     }
     /** @~english
@@ -2607,6 +2632,7 @@ public:
      * @~
      */
     Cell locate(const Point& point, ExtrapolationMode mode) const {
+        INTERPOLATION_DETAIL_ZONE("RectilinearGrid::locate");
         Cell c{};
         for(size_t d=0;d<N;++d) {
             const auto& a=axes_[d];
@@ -2697,6 +2723,7 @@ private:
         return lerp(a,b,c.fraction[d]);
     }
     T partial(const Cell& c,size_t axis) const {
+        INTERPOLATION_DETAIL_ZONE("MultilinearInterpolator::partial");
         if(c.clamped[axis]) return values_->front()*0.0;
         if(!std::isfinite(1.0/c.width[axis]))
             INTERP_ERROR("MultilinearInterpolator: derivative overflow");
@@ -2770,6 +2797,7 @@ public:
      * @~
      */
     T eval(const Point& point) const {
+        INTERPOLATION_DETAIL_ZONE("MultilinearInterpolator::eval");
         const auto c=grid_->locate(point,mode_);
         return contract(c,0,c.offset,N);
     }
@@ -2816,6 +2844,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("MultilinearInterpolator::eval_batch");
         std::vector<T> out;
         out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
@@ -2834,6 +2863,7 @@ public:
      * @~
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
+        INTERPOLATION_DETAIL_ZONE("MultilinearInterpolator::eval_batch");
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
@@ -3099,6 +3129,7 @@ public:
      * @~
      */
     T partial(const Point& point,const Orders& orders) const {
+        INTERPOLATION_DETAIL_ZONE("AnisotropicTensorLagrangeInterpolator::partial");
         // Clamp only for locating the boundary cell. The basis handles extension.
         const auto cell=grid_->locate(point,mode_==ExtrapolationMode::Throw?
                                         mode_:ExtrapolationMode::None);
@@ -3181,6 +3212,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("AnisotropicTensorLagrangeInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
@@ -3198,6 +3230,7 @@ public:
      * @~
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
+        INTERPOLATION_DETAIL_ZONE("AnisotropicTensorLagrangeInterpolator::eval_batch");
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
@@ -3441,6 +3474,7 @@ public:
      */
     static TensorHermiteInterpolator from_values(Axes axes,std::vector<T> values,
         ExtrapolationMode mode=ExtrapolationMode::None) {
+        INTERPOLATION_DETAIL_ZONE("TensorHermiteInterpolator::from_values");
         auto g=std::make_shared<Grid>(std::move(axes));
         if(values.size()!=g->size() ||
            g->size()>std::numeric_limits<size_t>::max()/derivatives_per_node())
@@ -3493,6 +3527,7 @@ public:
      * @~
      */
     T partial(const Point& p,const Orders& orders) const {
+        INTERPOLATION_DETAIL_ZONE("TensorHermiteInterpolator::partial");
         const auto c=grid_->locate(p,mode_==ExtrapolationMode::Throw?
                                     mode_:ExtrapolationMode::None);
         Weights w{};
@@ -3599,6 +3634,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("TensorHermiteInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
@@ -3616,6 +3652,7 @@ public:
      * @~
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
+        INTERPOLATION_DETAIL_ZONE("TensorHermiteInterpolator::eval_batch");
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
@@ -3864,6 +3901,7 @@ private:
         Coordinates weights;
     };
     Location locate(const Point& p) const {
+        INTERPOLATION_DETAIL_ZONE("SimplexInterpolator::locate");
         Location best{};double score=std::numeric_limits<double>::infinity();
         for(size_t i=0;i<maps_.size();++i) {
             auto w=maps_[i].coordinates(p);
@@ -3974,6 +4012,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("SimplexInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
@@ -4059,6 +4098,7 @@ private:
         typename Grid::Cell cell;
     };
     Stencil locate(const Point& p) const {
+        INTERPOLATION_DETAIL_ZONE("RectilinearSimplexInterpolator::locate");
         Stencil s{};
         s.cell=grid_->locate(p,mode_);
         for(size_t d=0;d<N;++d) s.axes[d]=d;
@@ -4080,6 +4120,7 @@ private:
         return s;
     }
     T partial(const Stencil& s,size_t d) const {
+        INTERPOLATION_DETAIL_ZONE("RectilinearSimplexInterpolator::partial");
         if(d>=N) INTERP_ERROR("Simplex: invalid derivative axis");
         if(s.cell.clamped[d]) return values_->front()*0.;
         size_t j=0;while(s.axes[j]!=d) ++j;
@@ -4143,6 +4184,7 @@ public:
      * @~
      */
     T eval(const Point& p) const {
+        INTERPOLATION_DETAIL_ZONE("RectilinearSimplexInterpolator::eval");
         auto s=locate(p);
         T out=(*values_)[s.offsets[0]]*s.weights[0];
         for(size_t j=1;j<=N;++j) out=out+(*values_)[s.offsets[j]]*s.weights[j];
@@ -4188,6 +4230,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("RectilinearSimplexInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
@@ -4403,6 +4446,7 @@ private:
         Coordinates weights;
     };
     Location locate(const Point& p) const {
+        INTERPOLATION_DETAIL_ZONE("SimplexLagrangeInterpolator::locate");
         Location best{};double score=std::numeric_limits<double>::infinity();
         for(size_t i=0;i<maps_.size();++i) {
             auto w=maps_[i].coordinates(p);
@@ -4422,6 +4466,7 @@ private:
         return out;
     }
     T partial(const Location& l,size_t d) const {
+        INTERPOLATION_DETAIL_ZONE("SimplexLagrangeInterpolator::partial");
         auto dl=maps_[l.cell].derivative(d);return combine(l,&dl);
     }
     template<size_t... I>
@@ -4529,6 +4574,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("SimplexLagrangeInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
@@ -4691,6 +4737,7 @@ protected:
         coeff_.reserve(x_.size()-1);
     }
     T evaluate(double q,unsigned order) const {
+        INTERPOLATION_DETAIL_ZONE("SplineSegments::evaluate");
         if(!std::isfinite(q)) INTERP_ERROR("Spline: nonfinite query");
         const double edge=clamp(q,x_.front(),x_.back());
         const bool outside=q!=edge;
@@ -4766,6 +4813,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<double>& q) const {
+        INTERPOLATION_DETAIL_ZONE("SplineSegments::eval_batch");
         std::vector<T> out;out.reserve(q.size());for(double v:q) out.push_back(eval(v));return out;
     }
 };
@@ -5087,6 +5135,7 @@ public:
      * @~
      */
     Weights weights(double x,unsigned order=0,ExtrapolationMode mode=ExtrapolationMode::None) const {
+        INTERPOLATION_DETAIL_ZONE("BSplineBasis::weights");
         if(order>2 || !std::isfinite(x)) INTERP_ERROR("BSpline: invalid query or derivative");
         const double edge=clamp(x,lower(),upper());
         const bool outside=x!=edge;
@@ -5232,6 +5281,7 @@ public:
      * @~
      */
     T partial(const Point& p,const Orders& orders) const {
+        INTERPOLATION_DETAIL_ZONE("TensorBSplineInterpolator::partial");
         Weights w{};
         for(size_t d=0;d<N;++d) w[d]=bases_[d].weights(p[d],orders[d],mode_);
         return contract(w,0,0);
@@ -5310,6 +5360,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("TensorBSplineInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
@@ -5330,6 +5381,7 @@ class BSplineInterpolator {
     std::vector<T> coeff_;
     ExtrapolationMode mode_;
     T evaluate(double x,unsigned order) const {
+        INTERPOLATION_DETAIL_ZONE("BSplineInterpolator::evaluate");
         auto w=basis_.weights(x,order,mode_);
         T out=coeff_[w.first]*w.values[0];
         for(size_t j=1;j<w.values.size();++j) out=out+coeff_[w.first+j]*w.values[j];
@@ -5444,6 +5496,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<double>& points) const {
+        INTERPOLATION_DETAIL_ZONE("BSplineInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(double p:points) out.push_back(eval(p));
         return out;
@@ -5695,6 +5748,7 @@ public:
      */
     std::vector<Neighbor> neighbors(const Point& p,size_t count=0,
         double radius=std::numeric_limits<double>::infinity()) const {
+        INTERPOLATION_DETAIL_ZONE("ScatteredPointCloud::neighbors");
         validate(p);
         if(!(radius>0)) INTERP_ERROR("Scattered: invalid radius");
         std::vector<Neighbor> out;out.reserve(points_.size());
@@ -5816,6 +5870,7 @@ public:
      * @~
      */
     T eval(const Point& p) const {
+        INTERPOLATION_DETAIL_ZONE("IDWInterpolator::eval");
         auto ns=cloud_->neighbors(p,options_.neighbors,options_.radius);
         if(ns.empty()) INTERP_ERROR("IDW: no neighbor within radius");
         if(ns.front().distance==0) return values_[ns.front().index];
@@ -5843,6 +5898,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("IDWInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
@@ -5860,6 +5916,7 @@ public:
      * @~
      */
     void eval_batch(const Point* points,size_t n,T* out) const {
+        INTERPOLATION_DETAIL_ZONE("IDWInterpolator::eval_batch");
         for(size_t i=0;i<n;++i) out[i]=eval(points[i]);
     }
 };
@@ -6166,6 +6223,7 @@ public:
      * @~
      */
     T eval(const Point& p) const {
+        INTERPOLATION_DETAIL_ZONE("RBFInterpolator::eval");
         Cloud::validate(p);
         T out=weights_[0]*kernel(p,cloud_->points()[0]);
         for(size_t i=1;i<weights_.size();++i)
@@ -6186,6 +6244,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("RBFInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
@@ -6210,6 +6269,7 @@ public:
      */
     static RBFInterpolator fit(std::shared_ptr<const Cloud> cloud,
         const std::vector<T>& values,Options options=Options{}) {
+        INTERPOLATION_DETAIL_ZONE("RBFInterpolator::fit");
         if(!cloud || values.size()!=cloud->size()) INTERP_ERROR("RBF: invalid sample shape");
         RBFInterpolator out(cloud,options);
         const size_t n=cloud->size(),m=out.powers_.size();
@@ -6256,6 +6316,7 @@ public:
      */
     static RBFInterpolator fit(std::vector<Point> points,const std::vector<T>& values,
         Options options=Options{},Point scales=Cloud::unit_scales()) {
+        INTERPOLATION_DETAIL_ZONE("RBFInterpolator::fit");
         return fit(std::make_shared<Cloud>(std::move(points),scales),values,options);
     }
 private:
@@ -6622,6 +6683,7 @@ public:
      * @~
      */
     T eval(const Point& p) const {
+        INTERPOLATION_DETAIL_ZONE("SparseGridInterpolator::eval");
         auto t=grid_->normalize(p,mode_);
         T out=surplus_[0]*Grid::basis(grid_->nodes()[0],t);
         for(size_t i=1;i<surplus_.size();++i) {
@@ -6642,6 +6704,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("SparseGridInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
@@ -6859,6 +6922,7 @@ private:
         }
     }
     size_t find(const Levels& l) const {
+        INTERPOLATION_DETAIL_ZONE("AdaptiveSparseGridInterpolator::find");
         for(size_t i=0;i<blocks_.size();++i) if(blocks_[i].levels==l) return i;
         return blocks_.size();
     }
@@ -7044,6 +7108,7 @@ public:
      * @~
      */
     T eval(const Point& p) const {
+        INTERPOLATION_DETAIL_ZONE("AdaptiveSparseGridInterpolator::eval");
         Point t{};
         for(size_t d=0;d<N;++d) {
             if(!std::isfinite(p[d])) INTERP_ERROR("AdaptiveSparseGrid: nonfinite query");
@@ -7073,6 +7138,7 @@ public:
      * @~
      */
     std::vector<T> eval_batch(const std::vector<Point>& points) const {
+        INTERPOLATION_DETAIL_ZONE("AdaptiveSparseGridInterpolator::eval_batch");
         std::vector<T> out;out.reserve(points.size());
         for(const auto& p:points) out.push_back(eval(p));
         return out;
@@ -7080,5 +7146,7 @@ public:
 };
 
 } // namespace interpolation
+
+#undef INTERPOLATION_DETAIL_ZONE
 
 // EOF
