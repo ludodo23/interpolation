@@ -40,3 +40,33 @@ TEST_CASE("Tensor Hermite reconstructed derivatives reproduce low-degree polynom
             REQUIRE(std::abs(quintic.second_derivative(p,0,1)-4*x*y)<1e-8);
         }
 }
+
+
+TEST_CASE("Anisotropic tensor convergence under simultaneous refinement","[scientific][tensor][convergence]") {
+    using namespace interpolation;
+    const auto exact=[](double x,double y){return std::exp(x+0.5*y);};
+    double previous=0.;
+    for(unsigned n:{4u,8u,16u,32u}) {
+        std::array<std::vector<double>,2> axes;
+        for(unsigned i=0;i<=n;++i) {
+            axes[0].push_back(double(i)/n);
+            axes[1].push_back(2.*i/n);
+        }
+        std::vector<double> values;
+        for(double x:axes[0]) for(double y:axes[1]) values.push_back(exact(x,y));
+        AnisotropicTensorLagrangeInterpolator<double,2,3> g(axes,values);
+        double error=0.;
+        for(unsigned i=0;i<n;++i) for(unsigned j=0;j<n;++j)
+            for(double a:{.23,.51,.79}) for(double b:{.23,.51,.79}) {
+                const double x=(i+a)/n, y=2.*(j+b)/n;
+                const double residual=std::abs(g.eval({{x,y}})-exact(x,y));
+                REQUIRE(std::isfinite(residual));
+                error=std::max(error,residual);
+            }
+        CAPTURE(n,error,previous);
+        REQUIRE(error>0.);
+        // The quadratic axis limits the simultaneous refinement order to three.
+        if(n>4) REQUIRE(std::log2(previous/error)>=2.7);
+        previous=error;
+    }
+}
