@@ -42,6 +42,10 @@ test_interpolation "[scientific]" --reporter xml --success --out scientific-resu
 
 Ces protocoles constituent un sous-ensemble des tests ; consulter les sources pour les cas supplémentaires et les tolérances exactes des assertions.
 
+### Convergence des splines cubiques
+
+Sur [0,1], raffiner uniformément avec n = 8, 16, 32 intervalles. Utiliser exp(x) pour les splines clamped (dérivées imposées 1 et exp(1)) et not-a-knot, sin(pi*x) pour la spline naturelle (dérivées secondes nulles aux extrémités), et cos(2*pi*x) pour la spline périodique (valeurs et dérivées périodiques). Les valeurs nodales aux extrémités sont rendues exactement compatibles pour les deux dernières références. Mesurer l'erreur absolue maximale aux fractions 0.23, 0.51, 0.79 de chaque maille. L'ordre théorique est quatre, avec un seuil observé de 3.5 pour chaque raffinement. Ces références compatibles évitent de confondre l'effet des conditions aux limites avec l'ordre d'approximation. Les tableaux et graphiques sont produits à partir des mesures CI dans [les résultats](test_results.md).
+
 ### Conditionnement des données
 
 Sur les nœuds 0, 0.001, 0.1, 0.7, 1, perturber les valeurs de exp(x) alternativement de ±1e-6. Les poids convexes de l'interpolation linéaire imposent une amplification maximale de 1 à l'intérieur du domaine. Le test compare également la variation à la combinaison affine exacte, avec une marge absolue de 2e-15.
