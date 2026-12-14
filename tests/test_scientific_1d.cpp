@@ -216,14 +216,11 @@ TEST_CASE("Linear interpolation is invariant under extreme coordinate scaling","
     }
 }
 
-TEST_CASE("Linear interpolation preserves affine values across extreme finite span","[scientific][robustness]") {
+TEST_CASE("Linear interpolation rejects nonrepresentable interval width","[scientific][robustness]") {
     using namespace interpolation;
     const double m=std::numeric_limits<double>::max();
     auto x=std::make_shared<std::vector<double>>(std::initializer_list<double>{-m,m});
     auto y=std::make_shared<std::vector<double>>(std::initializer_list<double>{-1.,1.});
-    LinearInterpolator<double> g(x,y);
-    for(double t:{-1.,-.5,0.,.5,1.}) {
-        CAPTURE(t);
-        REQUIRE(std::abs(g.eval(t*m)-t)<1e-12);
-    }
+    // Finite knots alone are insufficient: IntervalSearch requires finite widths.
+    REQUIRE_THROWS_AS(LinearInterpolator<double>(x,y), std::runtime_error);
 }
