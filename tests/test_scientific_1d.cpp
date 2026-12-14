@@ -262,3 +262,23 @@ TEST_CASE("Cubic spline convergence with compatible boundary conditions","[scien
         }
     }
 }
+
+
+TEST_CASE("Spline tridiagonal solver reproduces a known solution and rejects invalid pivots","[scientific][spline][robustness]") {
+    using namespace interpolation;
+    const std::vector<double> a{0.,-1.,-1.}, b{4.,4.,4.}, c{-1.,-1.,0.};
+    const auto solution=core::spline_tridiagonal(a,b,c,std::vector<double>{2.,4.,10.});
+    for(size_t i=0;i<3;++i) REQUIRE(std::abs(solution[i]-double(i+1))<1e-14);
+    REQUIRE_THROWS_AS(core::spline_tridiagonal(a,{0.,4.,4.},c,std::vector<double>{2.,4.,10.}),std::runtime_error);
+    REQUIRE_THROWS_AS(core::spline_tridiagonal(a,{1.,1.,4.},c,std::vector<double>{2.,4.,10.}),std::runtime_error);
+    REQUIRE_THROWS_AS(core::spline_tridiagonal(a,{std::numeric_limits<double>::infinity(),4.,4.},c,std::vector<double>{2.,4.,10.}),std::runtime_error);
+}
+
+TEST_CASE("Cubic splines reject nonrepresentable knot intervals","[scientific][spline][robustness]") {
+    using namespace interpolation;
+    const double m=std::numeric_limits<double>::max();
+    const double tiny=std::numeric_limits<double>::min()/16.;
+    const std::vector<double> y{0.,1.,2.};
+    REQUIRE_THROWS_AS(CubicSplineInterpolator<double>(std::vector<double>{-m,m/2,m},y),std::runtime_error);
+    REQUIRE_THROWS_AS(CubicSplineInterpolator<double>(std::vector<double>{0.,tiny,1.},y),std::runtime_error);
+}
