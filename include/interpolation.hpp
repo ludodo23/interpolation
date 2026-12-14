@@ -53,6 +53,77 @@
 /// @brief Interpolation module.
 namespace interpolation {
 
+namespace core {
+template<typename T>
+constexpr T affine_combination(const T& a,const T& b,double t) {
+    return a*(1.0-t)+b*t;
+}
+constexpr double affine_combination(const double& a,const double& b,double t) {
+    return t==0.0 || a==b ? a : t==1.0 ? b :
+        ((a>=0.0 && b>=0.0) || (a<=0.0 && b<=0.0))
+        ? a+(b-a)*t : a*(1.0-t)+b*t;
+}
+
+// Finite coordinates and positive finite scale are caller preconditions.
+inline double normalized_difference(double b,double a,double scale) {
+    const double delta=b-a;
+    if(std::isfinite(delta)) return delta/scale;
+    if(scale<1.0) return delta/scale;
+    return (b*0.5-a*0.5)/(scale*0.5);
+}
+
+// Average positive widths without overflowing their sum.
+inline double mean_width(double a,double b) {
+    const double sum=a+b;
+    return std::isfinite(sum)?sum*0.5:a*0.5+b*0.5;
+}
+
+// Compute (b-a)*inv without amplifying samples before cancellation.
+inline double scaled_difference(double a,double b,double inv) {
+    const double delta=b-a;
+    return std::isfinite(delta)?delta*inv:b*inv-a*inv;
+}
+template<typename T>
+T scaled_difference(const T& a,const T& b,double inv) {
+    if(inv>1.0) {
+        const T difference=b+a*(-1.0);
+        return difference*inv;
+    }
+    return b*inv+a*(-inv);
+}
+
+// Scalar secant: avoid overflow in either coordinate or sample difference.
+inline double divided_difference(double a,double b,double xa,double xb) {
+    const double span=xb-xa;
+    const double delta=b-a;
+    if(std::isfinite(span)) {
+        if(std::isfinite(delta)) return delta/span;
+        return normalized_difference(b,a,span);
+    }
+    const double half_span=xb*0.5-xa*0.5;
+    return std::isfinite(delta)?(delta/half_span)*0.5:
+        (b*0.5-a*0.5)/half_span;
+}
+// Secant with finite increasing coordinates; preserve generic value operations.
+template<typename T>
+T divided_difference(const T& a,const T& b,double xa,double xb) {
+    const double span=xb-xa;
+    if(!std::isfinite(span))
+        return (b*0.5-a*0.5)/(xb*0.5-xa*0.5);
+    return (b-a)/span;
+}
+
+// Nonnegative weights with positive finite sum; normalize before accumulation.
+template<typename T,typename Sample>
+T normalized_weighted_sum(const std::vector<double>& weights,double sum,Sample sample) {
+    T out=sample(0)*(weights[0]/sum);
+    for(size_t j=1;j<weights.size();++j)
+        out=out+sample(j)*(weights[j]/sum);
+    return out;
+}
+} // namespace core
+
+
 /**
  * @brief Version string.
  */
@@ -97,7 +168,8 @@ inline const char* version() {
  */
 template <typename T>
 constexpr T lerp(const T& a, const T& b, double t) {
-    return a * (1.0 - t) + b * t;
+    // Dispatch internally to preserve scalar constants without changing the public template.
+    return core::affine_combination(a,b,t);
 }
 
 /**
@@ -220,6 +292,9 @@ public:
                 "IntervalSearch: x vector should have at least two points"
             );
         }
+
+        if (x_->size() > static_cast<size_t>(std::numeric_limits<int>::max()))
+            INTERP_ERROR("IntervalSearch: too many knots");
 
         if (!std::isfinite(x_->front())) {
             INTERP_ERROR("IntervalSearch: x must be finite");
@@ -500,9 +575,8 @@ public:
 
 protected:
     int find_impl(double X) const override {
-        const double delta = X - x0_;
-        const double q = std::isfinite(delta)
-            ? delta / dx_ : X / dx_ - x0_ / dx_;
+        // Normalize before converting to an index: the coordinate offset alone may overflow.
+        const double q = core::normalized_difference(X,x0_,dx_);
         const int last = get_last();
         if (std::isfinite(q) && q >= 0.0 && q <= double(last) + 1.0) {
             const int i = q >= double(last) ? last : static_cast<int>(q);
@@ -874,7 +948,8 @@ public:
         const double x0 = (*x_)[i];
         const double x1 = (*x_)[i + 1];
 
-        double t = (X - x0) / (x1 - x0);
+        // The extrapolation offset may overflow even when its dimensionless ratio is finite.
+        double t = core::normalized_difference(X,x0,x1-x0);
 
         if (extrapolate_mode_ == ExtrapolationMode::None) {
             t = clamp(t, 0.0, 1.0);
@@ -922,7 +997,8 @@ std::array<double, K> lagrange_weights(
     if (!(h > 0.0) || !std::isfinite(h) || !std::isfinite(x) || order > 2)
         INTERP_ERROR("Lagrange: invalid stencil or query");
     std::array<double, K> u{}, w{};
-    const double t = (x - nodes.front()) / h;
+    // Form the dimensionless stencil coordinate without overflowing the extrapolation offset.
+    const double t = core::normalized_difference(x,nodes.front(),h);
     if (!std::isfinite(t)) INTERP_ERROR("Lagrange: query overflow");
     for (size_t j = 0; j < K; ++j) {
         u[j] = (nodes[j] - nodes.front()) / h;
@@ -1224,7 +1300,8 @@ protected:
 
         h = x1 - x0;
 
-        t = (X - x0) / h;
+        // Keep the Hermite coordinate dimensionless even for extreme extrapolation offsets.
+        t = core::normalized_difference(X,x0,h);
         if (extrapolate_mode_ == ExtrapolationMode::None) {
             t = clamp(t, 0.0, 1.0);
         }
@@ -1523,7 +1600,8 @@ protected:
 
         h = x1 - x0;
 
-        t = (X - x0) / h;
+        // Keep the Hermite coordinate dimensionless even for extreme extrapolation offsets.
+        t = core::normalized_difference(X,x0,h);
         if (extrapolate_mode_ == ExtrapolationMode::None) { t = clamp(t, 0.0, 1.0); };
     }
 
@@ -1938,7 +2016,8 @@ public:
                 : (*x_)[i + 2];
 
         double h = x1 - x0;
-        double t = (X - x0) / h;
+        // Avoid overflow in the offset before evaluating the dimensionless Hermite basis.
+        double t = core::normalized_difference(X,x0,h);
         if (extrapolate_mode_ == ExtrapolationMode::None) {
             t = clamp(t, 0.0, 1.0);
         }
@@ -1956,14 +2035,10 @@ public:
         const T y0 = (*y_)[i];
         const T y1 = (*y_)[i + 1];
 
-        // Halve both numerator and denominator when the span overflows.
-        const auto tangent = [](const T& a, const T& b, double xa, double xb) -> T {
-            const double span = xb - xa;
-            if (std::isfinite(span)) return (b - a) / span;
-            return (b * 0.5 - a * 0.5) / (xb * 0.5 - xa * 0.5);
-        };
-        const T m0 = tangent(ym1, y1, xm1, x1);
-        const T m1 = tangent(y0, y2, x0, x2);
+        // Two-interval secants may have an overflowing span or sample difference.
+        // Use robust ratios so representable endpoint tangents are retained.
+        const T m0 = core::divided_difference(ym1,y1,xm1,x1);
+        const T m1 = core::divided_difference(y0,y2,x0,x2);
 
         if (extrapolate_mode_ == ExtrapolationMode::Linear) {
             if (X < x_->front()) return y0 + m0 * (X - x0);
@@ -2075,7 +2150,8 @@ class PiecewiseChebyshevInterpolator {
         return u*b1-b2+c.row(0).transpose();
     }
     static double normalized(double x,double a,double b) {
-        return 2*((x-a)/(b-a))-1;
+        // Map to the Chebyshev reference interval without overflowing the coordinate offset.
+        return 2*(core::normalized_difference(x,a,b-a))-1;
     }
     static void validate_knots(const std::vector<double>& x) {
         BinarySearchInterval check(std::make_shared<const std::vector<double>>(x));
@@ -2545,7 +2621,8 @@ public:
                 static_cast<size_t>(std::upper_bound(a.begin(),a.end(),q)-a.begin()-1);
             c.lower[d]=i;
             c.width[d]=a[i+1]-a[i];
-            c.fraction[d]=(q-a[i])/c.width[d];
+            // Compute the cell fraction without overflowing an extrapolated coordinate difference.
+            c.fraction[d]=core::normalized_difference(q,a[i],c.width[d]);
             if(!std::isfinite(c.fraction[d]))
                 INTERP_ERROR("RectilinearGrid: coordinate overflow");
             c.offset+=i*strides_[d];
@@ -2553,15 +2630,6 @@ public:
         return c;
     }
 };
-// Compute (b-a)*inv without amplifying samples before cancellation.
-template<typename T>
-T scaled_difference(const T& a,const T& b,double inv) {
-    if(inv>1.0) {
-        const T difference=b+a*(-1.0);
-        return difference*inv;
-    }
-    return b*inv+a*(-inv);
-}
 } // namespace core
 
 /** Multilinear interpolation on a rectilinear grid.
@@ -2623,6 +2691,7 @@ private:
         const size_t stride=grid_->strides()[d];
         const T a=contract(c,d+1,offset,derivative_axis);
         const T b=contract(c,d+1,offset+stride,derivative_axis);
+        // Differentiate the contracted samples without amplifying them before cancellation.
         if(d==derivative_axis)
             return core::scaled_difference(a,b,1.0/c.width[d]);
         return lerp(a,b,c.fraction[d]);
@@ -3448,8 +3517,9 @@ public:
                     }
                 }
             } else {
+                // For polynomial extension, normalize the original query rather than the clamped cell coordinate.
                 const double u=outside && mode_==ExtrapolationMode::Polynomial?
-                    (p[d]-a[c.lower[d]])/h:t;
+                    core::normalized_difference(p[d],a[c.lower[d]],h):t;
                 w[d]=core::hermite_weights<R>(u,h,o);
             }
         }
@@ -3685,7 +3755,8 @@ public:
     Coordinates coordinates(const Point& p) const {
         Point q{};
         for(size_t d=0;d<N;++d) {
-            q[d]=(p[d]-origin_[d])/scale_;
+            // Scale the displacement before an overflowing coordinate difference can spoil the barycentric map.
+            q[d]=core::normalized_difference(p[d],origin_[d],scale_);
             if(!std::isfinite(q[d])) INTERP_ERROR("Simplex: nonfinite query");
         }
         Coordinates l{};l[0]=1;
@@ -4014,6 +4085,7 @@ private:
         size_t j=0;while(s.axes[j]!=d) ++j;
         const double inv=1/s.cell.width[d];
         if(!std::isfinite(inv)) INTERP_ERROR("Simplex: derivative overflow");
+        // Form the edge slope without unnecessarily amplifying samples before cancellation.
         return core::scaled_difference((*values_)[s.offsets[j]],
                                        (*values_)[s.offsets[j+1]],inv);
     }
@@ -4625,7 +4697,8 @@ protected:
         if(outside && mode_==ExtrapolationMode::Throw) INTERP_ERROR("Spline: outside domain");
         const size_t i=std::min(size_t(std::upper_bound(x_.begin(),x_.end(),edge)-x_.begin()-1),x_.size()-2);
         const double h=x_[i+1]-x_[i];
-        const double t=((outside && mode_!=ExtrapolationMode::Polynomial?edge:q)-x_[i])/h;
+        // Use the boundary coordinate for nonpolynomial extension and a robust ratio otherwise.
+        const double t=core::normalized_difference(outside && mode_!=ExtrapolationMode::Polynomial?edge:q,x_[i],h);
         if(!std::isfinite(t)) INTERP_ERROR("Spline: coordinate overflow");
         const auto& c=coeff_[i];
         T slope=(c[1]+(c[2]*2.+c[3]*(3*t))*t)*(1/h);
@@ -4769,12 +4842,14 @@ class CubicSplineInterpolator:public core::SplineSegments<T> {
         std::vector<T> s;s.reserve(n-1);
         for(size_t i=0;i+1<n;++i) {
             h[i]=this->x_[i+1]-this->x_[i];
-            s.push_back((y[i+1]+y[i]*(-1.))*(1/h[i]));
+            // Compute secants without unnecessary overflow or loss of cancellation before scaling.
+            s.push_back(core::scaled_difference(y[i],y[i+1],1/h[i]));
         }
         std::vector<T> m(n,zero);
         if(bc==SplineBoundary::NotAKnot && n==2) {}
         else if(bc==SplineBoundary::NotAKnot && n==3) {
-            const double half_span=h[0]*0.5+h[1]*0.5;
+            // The full two-interval span may overflow even though its half is representable.
+            const double half_span=core::mean_width(h[0],h[1]);
             if(!std::isfinite(1/half_span)) INTERP_ERROR("Spline: unresolved curvature scale");
             T v=(s[1]+s[0]*(-1.))*(1/half_span);
             std::fill(m.begin(),m.end(),v);
@@ -5025,8 +5100,9 @@ public:
                 const size_t i=s-p_+j;
                 const double a=knots_[i+k]-knots_[i];
                 const double b=knots_[i+k+1]-knots_[i+1];
-                const double A=a>0?(q-knots_[i])/a:0;
-                const double B=b>0?(knots_[i+k+1]-q)/b:0;
+                // Normalize both recurrence offsets; repeated knots retain the zero-weight convention.
+                const double A=a>0?core::normalized_difference(q,knots_[i],a):0;
+                const double B=b>0?core::normalized_difference(knots_[i+k+1],q,b):0;
                 const double da=a>0?1/a:0,db=b>0?-1/b:0;
                 dd[j]=A*dd[j]+B*dd[j+1]+2*(da*d[j]+db*d[j+1]);
                 d[j]=A*d[j]+B*d[j+1]+da*v[j]+db*v[j+1];
@@ -5595,8 +5671,8 @@ public:
         validate(a);validate(b);
         double r=0;
         for(size_t d=0;d<N;++d) {
-            double delta=a[d]-b[d];
-            double q=std::isfinite(delta)?delta/scales_[d]:a[d]/scales_[d]-b[d]/scales_[d];
+            // A raw coordinate difference may overflow even when the scaled distance is finite.
+            double q=core::normalized_difference(a[d],b[d],scales_[d]);
             r=std::hypot(r,q);
         }
         if(!std::isfinite(r) || (r==0 && a!=b))
@@ -5752,10 +5828,8 @@ public:
             sum+=weights[j];
         }
         // Normalize before accumulation to avoid overflowing the numerator.
-        T out=values_[ns.front().index]*(1.0/sum);
-        for(size_t j=1;j<ns.size();++j)
-            out=out+values_[ns[j].index]*(weights[j]/sum);
-        return out;
+        return core::normalized_weighted_sum<T>(weights,sum,
+            [&](size_t j)->const T& {return values_[ns[j].index];});
     }
     /**
      * @~english
@@ -6025,7 +6099,8 @@ private:
         double v=1;
         const auto& origin=cloud_->points().front();
         for(size_t d=0;d<N;++d) if(a[d]) {
-            double q=(p[d]-origin[d])/cloud_->scales()[d];
+            // Use the same robust coordinate scaling as the radial distance for polynomial terms.
+            double q=core::normalized_difference(p[d],origin[d],cloud_->scales()[d]);
             for(unsigned k=0;k<a[d];++k) v*=q;
         }
         if(!std::isfinite(v)) INTERP_ERROR("RBF: polynomial overflow");
@@ -6391,7 +6466,8 @@ public:
             if(mode==ExtrapolationMode::Throw && (p[d]<lower_[d] || p[d]>upper_[d]))
                 INTERP_ERROR("SparseGrid: outside domain");
             const double q=mode==ExtrapolationMode::None?clamp(p[d],lower_[d],upper_[d]):p[d];
-            t[d]=(q-lower_[d])/width_[d];
+            // Avoid overflowing the physical displacement before mapping to the unit domain.
+            t[d]=core::normalized_difference(q,lower_[d],width_[d]);
             if(!std::isfinite(t[d])) INTERP_ERROR("SparseGrid: coordinate overflow");
         }
         return t;
@@ -6974,7 +7050,8 @@ public:
             if(options_.mode==ExtrapolationMode::Throw && (p[d]<lower_[d] || p[d]>upper_[d]))
                 INTERP_ERROR("AdaptiveSparseGrid: outside domain");
             double q=options_.mode==ExtrapolationMode::None?clamp(p[d],lower_[d],upper_[d]):p[d];
-            t[d]=(q-lower_[d])/(upper_[d]-lower_[d]);
+            // Normalize the physical displacement before evaluating the hierarchical basis.
+            t[d]=core::normalized_difference(q,lower_[d],upper_[d]-lower_[d]);
             if(!std::isfinite(t[d])) INTERP_ERROR("AdaptiveSparseGrid: coordinate overflow");
         }
         T out=surplus_[0]*Grid::basis(nodes_[0],t);
