@@ -185,6 +185,11 @@ TEST_CASE("Quadratic interpolation amplifies perturbations on clustered nodes","
         CAPTURE(h,lebesgue,measured);
         REQUIRE(std::isfinite(measured));
         REQUIRE(std::abs(measured-lebesgue)<=1e-12*lebesgue);
+        std::ostringstream record;
+        record.imbue(std::locale::classic());
+        record << std::setprecision(std::numeric_limits<double>::max_digits10)
+               << "SCIENTIFIC_CONDITIONING," << h << ',' << lebesgue << ',' << measured;
+        INFO(record.str());
         REQUIRE(measured>1.);
     }
 }
