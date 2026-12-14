@@ -283,6 +283,8 @@ enum class ExtrapolationMode {
  * @brief Recherche abstraite d'intervalles sur des nœuds partagés, finis et strictement croissants. Les requêtes hors domaine sélectionnent un intervalle extrême.
  * @~
  */
+// Shared knot storage must remain immutable through every alias.
+// Do not reassign a strategy while an interpolator retains it.
 class IntervalSearch {
 public:
     /**
@@ -628,6 +630,9 @@ private:
  *   Eigen::VectorXd
  */
 template <typename T>
+// Shared sample storage must remain immutable through every alias.
+// Concurrent const evaluations require a thread-safe search strategy and value type.
+// Assignment and destruction must not overlap evaluation.
 class Interpolator {
 protected:
     std::shared_ptr<const std::vector<double>> x_;
