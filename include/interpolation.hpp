@@ -2034,17 +2034,6 @@ public:
             std::move(s),
             Interpolator<T>::from_bool(extrapolate)) {}
 
-    /**
-     * @~english
-     * @brief Evaluate the interpolant at the query coordinate.
-     * @param X Query coordinate(s).
-     * @return Interpolated value.
-     * @~french
-     * @brief Évalue l'interpolant à la coordonnée demandée.
-     * @param X Coordonnée(s) d'évaluation.
-     * @return Valeur interpolée.
-     * @~
-     */
 private:
     T evaluate(double X, unsigned order) const {
         INTERPOLATION_DETAIL_ZONE("CatmullRomInterpolator::evaluate");
@@ -2101,10 +2090,39 @@ private:
         return y0 * w[0] + m0 * w[1] + y1 * w[2] + m1 * w[3];
     }
 public:
+    /**
+     * @~english
+     * @brief Evaluate the interpolant at the query coordinate.
+     * @param X Query coordinate(s).
+     * @return Interpolated value.
+     * @~french
+     * @brief Évalue l'interpolant à la coordonnée demandée.
+     * @param X Coordonnée(s) d'évaluation.
+     * @return Valeur interpolée.
+     * @~
+     */
     T eval(double X) const override { return evaluate(X,0); }
-    /** @brief Analytic first derivative. */
+    /** @~english
+     * @brief Analytic first derivative with the selected extrapolation policy.
+     * @param X Query coordinate.
+     * @return First derivative.
+     * @~french
+     * @brief Dérivée première analytique selon la politique d'extrapolation.
+     * @param X Coordonnée d'évaluation.
+     * @return Dérivée première.
+     * @~
+     */
     T derivative(double X) const { return evaluate(X,1); }
-    /** @brief Piecewise second derivative; right interval at interior knots. */
+    /** @~english
+     * @brief Piecewise second derivative; right interval at interior knots.
+     * @param X Query coordinate.
+     * @return Second derivative.
+     * @~french
+     * @brief Dérivée seconde par morceaux ; intervalle droit aux nœuds intérieurs.
+     * @param X Coordonnée d'évaluation.
+     * @return Dérivée seconde.
+     * @~
+     */
     T second_derivative(double X) const { return evaluate(X,2); }
 
 };
