@@ -172,4 +172,52 @@ TEST_CASE("Eigen three-component values and anisotropic tensor derivatives", "[a
         {f(vertices[0]),f(vertices[1]),f(vertices[2]),f(vertices[3])});
     REQUIRE((tetra.eval(P{{0.1,0.2,0.3}})-f(P{{0.1,0.2,0.3}})).norm()<1e-10);
 }
+namespace {
+template<size_t N,unsigned Degree>
+void check_simplex_vector_degree() {
+    using namespace interpolation;
+    using V=Eigen::Vector3d;
+    using F=SimplexLagrangeInterpolator<V,N,Degree>;
+    using P=typename F::Point;
+    std::vector<P> vertices(N+1,P{});
+    typename F::Cell cell{};
+    for(size_t i=0;i<=N;++i) {
+        cell[i]=i;
+        if(i) vertices[i][i-1]=1.;
+    }
+    const auto f=[](const P& p)->V {
+        V v(1.,2.,3.);
+        for(size_t i=0;i<N;++i) v+=V(2.,-3.,4.)*(double(i+1)*p[i]);
+        return v;
+    };
+    // Independent descending barycentric composition enumeration.
+    std::vector<V> values;
+    typename F::NodalCell nodes;
+    std::array<unsigned,N+1> alpha{};
+    const auto enumerate=[&](const auto& self,size_t d,unsigned remaining)->void {
+        if(d==N) {
+            alpha[d]=remaining;
+            P p{};
+            for(size_t i=0;i<N;++i) p[i]=double(alpha[i+1])/Degree;
+            nodes.push_back(values.size()); values.push_back(f(p));
+            return;
+        }
+        for(unsigned k=remaining;;--k) {
+            alpha[d]=k; self(self,d+1,remaining-k);
+            if(k==0) break;
+        }
+    };
+    enumerate(enumerate,0,Degree);
+    F g(vertices,{cell},{nodes},values);
+    P p{}; p.fill(0.1);
+    REQUIRE((g.eval(p)-f(p)).norm()<1e-10);
+    for(size_t i=0;i<N;++i)
+        REQUIRE((g.derivative(p,i)-V(2.,-3.,4.)*double(i+1)).norm()<1e-10);
+}
+}
+TEST_CASE("Eigen values in higher order simplices", "[api][eigen]") {
+    check_simplex_vector_degree<2,3>();
+    check_simplex_vector_degree<3,2>();
+    check_simplex_vector_degree<3,3>();
+}
 #endif
