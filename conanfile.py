@@ -9,10 +9,15 @@ from pathlib import Path
 class InterpolationConan(ConanFile):
     name = "interpolation"
     package_type = "header-library"
+    license = "CECILL-C"
+    url = "https://github.com/ludodo23/interpolation"
+    homepage = url
+    description = "Header-only C++14 scientific interpolation library"
+    topics = ("interpolation", "numerical-methods", "scientific-computing")
 
     settings = "os", "arch", "compiler", "build_type"
 
-    exports_sources = "include/*", "tests/*", "CMakeLists.txt"
+    exports_sources = "include/*", "tests/*", "cmake/*", "CMakeLists.txt", "LICENSE.en", "LICENSE.fr"
     no_copy_source = True
 
     # -------------------------
@@ -89,7 +94,12 @@ class InterpolationConan(ConanFile):
         copy(self, "interpolation.hpp", src=Path(self.source_folder) / "include",
              dst=Path(self.package_folder) / "include")
 
+        copy(self, "LICENSE.*", src=self.source_folder,
+             dst=Path(self.package_folder) / "licenses")
+
     def package_info(self):
+        self.cpp_info.set_property("cmake_file_name", "interpolation")
+        self.cpp_info.set_property("cmake_target_name", "interpolation::interpolation")
         if self.options.with_eigen:
             self.cpp_info.defines.append("INTERPOLATION_WITH_EIGEN=1")
         self.cpp_info.bindirs = []
