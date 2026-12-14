@@ -1,6 +1,10 @@
 #include "interpolation.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <iomanip>
+#include <limits>
+#include <locale>
+#include <sstream>
 
 TEST_CASE("Anisotropic Lagrange reproduces tensor polynomial on irregular axes","[scientific][tensor]") {
     using namespace interpolation;
@@ -66,7 +70,15 @@ TEST_CASE("Anisotropic tensor convergence under simultaneous refinement","[scien
         CAPTURE(n,error,previous);
         REQUIRE(error>0.);
         // The quadratic axis limits the simultaneous refinement order to three.
-        if(n>4) REQUIRE(std::log2(previous/error)>=2.7);
+        const double order=n>4 ? std::log2(previous/error) : 0.;
+        std::ostringstream record;
+        record.imbue(std::locale::classic());
+        record << std::setprecision(std::numeric_limits<double>::max_digits10)
+               << "SCIENTIFIC_CONVERGENCE,TensorLagrange," << n << ',' << error << ",3,2.7,";
+        if(n>4) record << order;
+        INFO(record.str());
+        if(n>4) REQUIRE(order>=2.7);
+        else REQUIRE(error>0.);
         previous=error;
     }
 }
