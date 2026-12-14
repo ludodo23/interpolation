@@ -106,3 +106,21 @@ The RBF helper functions rbf_value and rbf_min_polynomial_degree belong to core,
 | SparseGrid | Point, Levels, Indices, Node; constructor(lower,upper,budget,costs=unit_costs(),max_nodes=1000000); unit_costs, nodes, size, lower, upper, budget, costs, normalize, basis |
 
 IntervalSearch also exposes find(double), x(), xpointer(), and virtual destruction. / IntervalSearch expose aussi find(double), x(), xpointer() et un destructeur virtuel.
+
+## Generic value requirements / Exigences sur les valeurs génériques
+
+For portable values, implement copy construction and assignment, addition, subtraction, both scalar multiplication orders and scalar division where needed. Arithmetic results must be convertible to T; scalar multiplication by zero must preserve the value shape. The following table describes operation patterns in the current implementation, not a new compile-time concept or an exhaustive minimal constraint. / Pour des valeurs portables, fournir copie, affectation, addition, soustraction, les deux ordres de multiplication scalaire et la division scalaire si nécessaire. Les résultats doivent être convertibles en T ; la multiplication par zéro doit préserver la forme. Le tableau décrit les opérations actuelles, sans imposer de nouveau concept ni prétendre à une contrainte minimale exhaustive.
+
+| Family / Famille | Arithmetic and construction notes / Notes arithmétiques et de construction |
+|---|---|
+| Linear, Quadratic, Hermite 1D, Catmull-Rom | Weighted sums and differences for derivatives; shared samples and derivative arrays. |
+| Multilinear, RectilinearSimplex | Weighted sums and scaled differences for gradients. |
+| TensorLagrange, TensorHermite, Simplex, SimplexLagrange | Weighted sums; tensor Hermite from_values also builds derivative samples by weighted sums. |
+| QuadraticSpline, CubicSpline | Weighted sums and signed scalar weights; cubic construction solves scalar systems with generic right-hand sides. |
+| BSpline, TensorBSpline | Weighted sums of control coefficients; scalar-only Eigen fitting functions. |
+| IDW | Normalized weighted sums; no value norm needed. |
+| RBF | Weighted sums of coefficients; Eigen fit applies a scalar solution operator to generic samples. |
+| SparseGrid, AdaptiveSparseGrid | Weighted sums and hierarchical surplus subtraction; adaptive construction needs a scalar norm (custom overload for vectors). |
+| PiecewiseChebyshev | Eigen component conversion and consistent value dimensions; coefficient matrices and prototype determine output shape. |
+
+Raw batches assign to existing output objects. Vector-returning batches and gradient arrays have their own construction requirements; do not infer universal default-constructibility requirements from raw output storage. / Les lots bruts affectent des objets de sortie existants. Les lots retournant un vecteur et les tableaux de gradient ont leurs propres exigences de construction ; ne pas déduire une exigence universelle de construction par défaut du stockage de sortie brut.
