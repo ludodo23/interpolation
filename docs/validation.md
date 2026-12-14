@@ -75,6 +75,12 @@ $
 
 Choose nodal perturbations with the signs of the weights and amplitude 1e-6. The absolute output change divided by the input amplitude must reproduce the local Lebesgue function, the sum of absolute weights, within relative tolerance 1e-12. This is neither a matrix condition number nor the global maximum over the domain. Large amplification is expected as knots cluster. [Measured results](test_results.md) are generated from CI reports.
 
+### Robustness under coordinate scaling
+
+In one dimension, use normalized knots -1, 0, 1, 2 multiplied by s = 2^k, with k = -500, -250, 0, 250, 500. Nodal values are given by f(st) = 1 + 2t. Check the interpolated value and normalized derivative s I'(st) = 2 at nine points, with absolute tolerance 1e-12. The normalized derivative must be finite. Knots -DBL_MAX and DBL_MAX must be rejected with a runtime_error: their width is not representable even though the coordinates are finite.
+
+In two dimensions, use axes (0, s, 2s, 3s), with s_x = 2^k and s_y = 2^(-k), for k = -200, -100, 0, 100, 200. For multilinear and anisotropic tensor Lagrange interpolators of degrees (2, 3), reproduce the affine field f(x,y) = 1 + 2x/s_x - 3y/s_y and normalized gradients (2, -3). Sample the Cartesian product of normalized coordinates 0.25, 1.25, 2.75. Absolute tolerances: 1e-11 for values and 1e-10 for normalized gradients. Scales are chosen to keep squared inverse widths representable. These tests do not guarantee robustness for all finite coordinates.
+
 ## Coverage
 
 Measured line and branch coverage is not yet available. Passing test counts are not coverage measurements.
