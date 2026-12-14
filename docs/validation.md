@@ -65,6 +65,12 @@ These protocols are a subset of the full test suite; consult the source for addi
 
 On [0,1], refine uniformly with n = 8, 16, 32 intervals. Use exp(x) for clamped (prescribed derivatives 1 and exp(1)) and not-a-knot splines, sin(pi*x) for the natural spline (zero endpoint second derivatives), and cos(2*pi*x) for the periodic spline (periodic values and derivatives). Endpoint samples are made exactly compatible for the last two references. Measure maximum absolute error at fractions 0.23, 0.51, 0.79 of every cell. The theoretical order is four, with an observed threshold of 3.5 for each refinement. Compatible references avoid conflating boundary-condition effects with approximation order. Tables and plots are generated from CI measurements in [the results](test_results.md).
 
+### Tensor Hermite convergence
+
+On [0,1] × [0,2], use f(x,y) = exp(x+y/2). Exact mixed nodal derivatives of order (a,b) are 2^(-b) f(x,y). For bicubic and biquintic degrees, supply orders 0 through 1 and 0 through 2 respectively on each axis, with the last axis varying fastest in nodal data. Refine both axes simultaneously with n = 4, 8, 16 intervals per axis. The theoretical orders are 4 and 6, with observed thresholds of 3.8 and 5.5.
+
+To isolate the effect of reconstruction, repeat with from_values, without supplying derivatives, for n = 8, 16, 32. Local three- and five-node Lagrange stencils give expected interpolation orders of 3 and 5, with thresholds of 2.7 and 4.5. In both experiments, measure maximum absolute error at nine interior points per cell, the Cartesian product of fractions 0.23, 0.51, 0.79. The refinement parameter h = 1/n is normalized: physical steps are h and 2h. Thresholds are test criteria, not universal guarantees. See [measured results](test_results.md).
+
 ### Data conditioning
 
 On knots 0, 0.001, 0.1, 0.7, 1, perturb exp(x) samples alternately by ±1e-6. Convex linear interpolation weights imply a maximum amplification of one inside the domain. The test also compares the change with the exact affine combination, using an absolute rounding allowance of 2e-15.
