@@ -82,3 +82,31 @@ TEST_CASE("Anisotropic tensor convergence under simultaneous refinement","[scien
         previous=error;
     }
 }
+
+
+TEST_CASE("Tensor interpolation preserves affine fields on disparate coordinate scales","[scientific][tensor][robustness]") {
+    using namespace interpolation;
+    // Keep squared inverse widths representable for derivative kernels.
+    for(int exponent:{-200,-100,0,100,200}) {
+        const double sx=std::ldexp(1.,exponent);
+        const double sy=std::ldexp(1.,-exponent);
+        const std::array<std::vector<double>,2> axes{{
+            {0.,sx,2.*sx,3.*sx},{0.,sy,2.*sy,3.*sy}}};
+        std::vector<double> values;
+        for(double x:axes[0]) for(double y:axes[1])
+            values.push_back(1.+2.*(x/sx)-3.*(y/sy));
+        MultilinearInterpolator<double,2> linear(axes,values);
+        AnisotropicTensorLagrangeInterpolator<double,2,3> lagrange(axes,values);
+        for(double u:{.25,1.25,2.75}) for(double v:{.25,1.25,2.75}) {
+            const std::array<double,2> p{{u*sx,v*sy}};
+            const double expected=1.+2.*u-3.*v;
+            CAPTURE(exponent,u,v);
+            REQUIRE(std::abs(linear.eval(p)-expected)<1e-11);
+            REQUIRE(std::abs(lagrange.eval(p)-expected)<1e-11);
+            REQUIRE(std::abs(linear.derivative(p,0)*sx-2.)<1e-10);
+            REQUIRE(std::abs(linear.derivative(p,1)*sy+3.)<1e-10);
+            REQUIRE(std::abs(lagrange.derivative(p,0)*sx-2.)<1e-10);
+            REQUIRE(std::abs(lagrange.derivative(p,1)*sy+3.)<1e-10);
+        }
+    }
+}
