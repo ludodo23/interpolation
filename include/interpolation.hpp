@@ -991,14 +991,32 @@ public:
             t
         );
     }
-    /** @brief First derivative; right interval at interior knots. */
+    /** @~english
+     * @brief First derivative; right interval at interior knots.
+     * @param X Query coordinate.
+     * @return Segment slope, or zero outside the domain with constant extension.
+     * @~french
+     * @brief Dérivée première ; intervalle droit aux nœuds intérieurs.
+     * @param X Coordonnée d'évaluation.
+     * @return Pente du segment, ou zéro hors domaine avec extension constante.
+     * @~
+     */
     T derivative(double X) const {
         const int i = this->search(X);
         if (this->has_constant_extension_at(X)) return this->zero_like_sample();
         return core::divided_difference((*y_)[i],(*y_)[i+1],(*x_)[i],(*x_)[i+1]);
     }
 
-    /** @brief Piecewise second derivative (zero, including at knots). */
+    /** @~english
+     * @brief Piecewise second derivative (zero, including at knots).
+     * @param X Query coordinate, subject to the extrapolation policy.
+     * @return Zero with the shape of a sample value.
+     * @~french
+     * @brief Dérivée seconde par morceaux (nulle, y compris aux nœuds).
+     * @param X Coordonnée d'évaluation, soumise à la politique d'extrapolation.
+     * @return Zéro de même forme qu'une valeur échantillonnée.
+     * @~
+     */
     T second_derivative(double X) const {
         this->search(X);
         return this->zero_like_sample();
