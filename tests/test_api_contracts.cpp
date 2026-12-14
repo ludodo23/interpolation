@@ -101,3 +101,13 @@ TEST_CASE("Derivative API accepts non-default-constructible values", "[api][gene
         REQUIRE(v.b == Approx(0).margin(1e-12));
     }
 }
+
+double interpolation_odr_peer();
+
+TEST_CASE("Header definitions link across translation units", "[api][odr]") {
+    auto x = std::make_shared<std::vector<double>>(std::initializer_list<double>{0,1});
+    auto y = std::make_shared<std::vector<double>>(std::initializer_list<double>{1,3});
+    LinearInterpolator<double> f(x,y);
+    REQUIRE(interpolation_odr_peer() == Approx(3.5));
+    REQUIRE(interpolation_odr_peer() == Approx(f.eval(0.25)+f.derivative(0.25)));
+}
