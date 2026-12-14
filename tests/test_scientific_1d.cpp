@@ -79,3 +79,54 @@ TEST_CASE("Smooth function convergence of local one-dimensional methods","[scien
         }
     }
 }
+
+TEST_CASE("Spline reproduction and boundary conditions on irregular grids","[scientific][spline]") {
+    using namespace interpolation;
+    const std::vector<double> x{-1.,-.7,.1,.4,1.3,2.};
+    const auto p=[](double q){return 1.+2.*q-3.*q*q+q*q*q;};
+    const auto dp=[](double q){return 2.-6.*q+3.*q*q;};
+    const auto ddp=[](double q){return -6.+6.*q;};
+    std::vector<double> y,z;
+    for(double q:x) {y.push_back(p(q));z.push_back(1.+2.*q-3.*q*q);}
+    CubicSplineInterpolator<double> clamped(x,y,dp(x.front()),dp(x.back()));
+    CubicSplineInterpolator<double> nak(x,y,SplineBoundary::NotAKnot);
+    QuadraticSplineInterpolator<double> quadratic(x,z,2.-6.*x.front());
+    CubicSplineInterpolator<double> natural(x,y);
+    REQUIRE(std::abs(natural.second_derivative(x.front()))<1e-10);
+    REQUIRE(std::abs(natural.second_derivative(x.back()))<1e-10);
+    for(size_t i=0;i+1<x.size();++i)
+        for(double t:{0.,.23,.51,.79,1.}) {
+            const double q=x[i]+t*(x[i+1]-x[i]);
+            for(const auto* g:{&clamped,&nak}) {
+                REQUIRE(std::abs(g->eval(q)-p(q))<1e-11);
+                REQUIRE(std::abs(g->derivative(q)-dp(q))<1e-10);
+                REQUIRE(std::abs(g->second_derivative(q)-ddp(q))<1e-9);
+            }
+            REQUIRE(std::abs(quadratic.eval(q)-(1.+2.*q-3.*q*q))<1e-11);
+            REQUIRE(std::abs(quadratic.derivative(q)-(2.-6.*q))<1e-10);
+            REQUIRE(std::abs(quadratic.second_derivative(q)+6.)<1e-9);
+        }
+    auto sx=std::make_shared<std::vector<double>>(x);
+    CatmullRomInterpolator<double> catmull(sx,std::make_shared<std::vector<double>>(y));
+    for(size_t i=1;i+1<x.size();++i) {
+        const double left=std::nextafter(x[i],x[i-1]);
+        const double right=std::nextafter(x[i],x[i+1]);
+        REQUIRE(std::abs(catmull.eval(left)-catmull.eval(right))<1e-11);
+        REQUIRE(std::abs(catmull.derivative(left)-catmull.derivative(right))<1e-10);
+        REQUIRE(std::abs(natural.eval(left)-natural.eval(right))<1e-11);
+        REQUIRE(std::abs(natural.derivative(left)-natural.derivative(right))<1e-10);
+        REQUIRE(std::abs(natural.second_derivative(left)-natural.second_derivative(right))<1e-9);
+    }
+}
+
+TEST_CASE("Periodic cubic spline matches endpoint derivatives","[scientific][spline]") {
+    using namespace interpolation;
+    const std::vector<double> x{0.,.1,.25,.5,.8,1.};
+    std::vector<double> y;
+    for(double q:x) y.push_back(std::sin(2.*std::acos(-1.)*q));
+    y.back()=y.front();
+    CubicSplineInterpolator<double> g(x,y,SplineBoundary::Periodic);
+    for(size_t i=0;i<x.size();++i) REQUIRE(std::abs(g.eval(x[i])-y[i])<1e-12);
+    REQUIRE(std::abs(g.derivative(x.front())-g.derivative(x.back()))<1e-10);
+    REQUIRE(std::abs(g.second_derivative(x.front())-g.second_derivative(x.back()))<1e-9);
+}
