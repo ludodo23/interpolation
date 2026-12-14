@@ -167,4 +167,37 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
         figure.parent.mkdir(parents=True, exist_ok=True)
         convergence_svg(records, figure)
         lines += ["", f"![Measured convergence and theoretical slopes / Convergence mesurée et pentes théoriques](figures/{figure.name})", ""]
+        # Conditioning evidence shares the already verified report and revision.
+        conditioning = {}
+        for node in root.iter("Info"):
+            for match in re.finditer(r"SCIENTIFIC_CONDITIONING,([^,\s]+),([^,\s]+),([^,\s]+)",
+                                     "".join(node.itertext()).strip()):
+                h, reference, measured = map(float, match.groups())
+                if h not in (.1, .01, .001, .0001) or not all(
+                    math.isfinite(v) and v > 0 for v in (reference, measured)):
+                    raise ValueError(f"Invalid conditioning record: {match.group()}")
+                q = .5
+                expected = sum(map(abs, ((q-h)*(q-1)/h,
+                                         q*(q-1)/(h*(h-1)),
+                                         q*(q-h)/(1-h))))
+                if not math.isclose(reference, expected, rel_tol=1e-12, abs_tol=0) or not math.isclose(
+                    measured, expected, rel_tol=1e-12, abs_tol=0):
+                    raise ValueError(f"Invalid conditioning amplification: {match.group()}")
+                value = (reference, measured)
+                if h in conditioning and conditioning[h] != value:
+                    raise ValueError(f"Conflicting conditioning records: {h}")
+                conditioning[h] = value
+        if set(conditioning) != {.1, .01, .001, .0001}:
+            raise ValueError(f"Incomplete conditioning report: {path}")
+        lines += ["#### Quadratic conditioning / Conditionnement quadratique", "",
+                  "Nodes / Nœuds: 0, h, 1; evaluation / évaluation: x=0.5.",
+                  "Perturbation amplitude / Amplitude de perturbation: 1e-6.",
+                  "Amplification = absolute output change / input amplitude.",
+                  "Amplification = variation absolue de sortie / amplitude d'entrée.", "",
+                  "| h | Lebesgue reference / Référence | Measured / Mesuré | Relative discrepancy / Écart relatif |",
+                  "|---:|---:|---:|---:|"]
+        for h in sorted(conditioning, reverse=True):
+            reference, measured = conditioning[h]
+            lines.append(f"| {h:g} | {reference:.10g} | {measured:.10g} | {abs(measured-reference)/reference:.3e} |")
+        lines += [""]
 (DOCS / "test_results.md").write_text("\n".join(lines), encoding="utf-8")
