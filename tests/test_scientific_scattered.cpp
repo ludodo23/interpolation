@@ -111,3 +111,30 @@ TEST_CASE("Adaptive sparse grid rejects invalid options and unresolved domains",
     REQUIRE_THROWS_AS(g.eval({{-0.1}}),std::runtime_error);
     REQUIRE_THROWS_AS(g.eval({{1.1}}),std::runtime_error);
 }
+
+
+#if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
+TEST_CASE("RBF polynomial augmentation reproduces quadratics and rejects deficient systems","[scientific][scattered][robustness]") {
+    using namespace interpolation;
+    using G=RBFInterpolator<double,2>;
+    const std::vector<G::Point> points{{{0,0}},{{1,0}},{{2,0}},{{0,1}},{{0,2}},{{1,1}}};
+    const auto f=[](double x,double y){return 1.+2.*x-3.*y+x*x+2.*x*y-y*y;};
+    std::vector<double> values;
+    for(const auto& p:points) values.push_back(f(p[0],p[1]));
+    G::Options options;
+    options.kernel=RBFKernel::Polyharmonic;
+    options.polyharmonic_order=5;
+    options.polynomial_degree=-1;
+    auto g=G::fit(points,values,options);
+    for(double x:{.2,.7,1.3}) for(double y:{.1,.8,1.5})
+        REQUIRE(std::abs(g.eval({{x,y}})-f(x,y))<1e-10);
+    options.polynomial_degree=1;
+    REQUIRE_THROWS_AS(G::fit(points,values,options),std::runtime_error);
+    options.kernel=RBFKernel::ThinPlateSpline;
+    options.polynomial_degree=0;
+    REQUIRE_THROWS_AS(G::fit(points,values,options),std::runtime_error);
+    options.polynomial_degree=1;
+    const std::vector<G::Point> collinear{{{0,0}},{{1,0}},{{2,0}},{{3,0}}};
+    REQUIRE_THROWS_AS(G::fit(collinear,std::vector<double>{0.,1.,2.,3.},options),std::runtime_error);
+}
+#endif
