@@ -28,7 +28,9 @@ double max_error(const I& interp,F exact,unsigned n) {
     for(unsigned i=0;i<n;++i)
         for(double t:{0.23,0.51,0.79}) {
             const double q=(i+t)/n;
-            error=std::max(error,std::abs(interp.eval(q)-exact(q)));
+            const double residual=std::abs(interp.eval(q)-exact(q));
+            REQUIRE(std::isfinite(residual));
+            error=std::max(error,residual);
         }
     return error;
 }
@@ -146,4 +148,43 @@ TEST_CASE("Periodic cubic spline matches endpoint derivatives","[scientific][spl
     for(size_t i=0;i<x.size();++i) REQUIRE(std::abs(g.eval(x[i])-y[i])<1e-12);
     REQUIRE(std::abs(g.derivative(x.front())-g.derivative(x.back()))<1e-10);
     REQUIRE(std::abs(g.second_derivative(x.front())-g.second_derivative(x.back()))<1e-9);
+}
+
+
+TEST_CASE("Linear interpolation respects absolute data perturbation bound","[scientific][conditioning]") {
+    using namespace interpolation;
+    auto x=std::make_shared<std::vector<double>>(std::initializer_list<double>{0.,.001,.1,.7,1.});
+    auto y=sample(x,[](double q){return std::exp(q);});
+    constexpr double delta=1e-6;
+    auto z=std::make_shared<std::vector<double>>(*y);
+    for(size_t i=0;i<z->size();++i) (*z)[i]+=i%2 ? -delta : delta;
+    LinearInterpolator<double> base(x,y), perturbed(x,z);
+    for(size_t i=0;i+1<x->size();++i)
+        for(double t:{0.,.23,.51,.79,1.}) {
+            const double q=(*x)[i]+t*((*x)[i+1]-(*x)[i]);
+            const double change=perturbed.eval(q)-base.eval(q);
+            const double reference=(i%2 ? -delta : delta)*(1.-2.*t);
+            REQUIRE(std::abs(change-reference)<2e-15);
+            REQUIRE(std::abs(change)<=delta+2e-15);
+        }
+}
+
+TEST_CASE("Quadratic interpolation amplifies perturbations on clustered nodes","[scientific][conditioning]") {
+    using namespace interpolation;
+    for(double h:{.1,.01,.001,.0001}) {
+        auto x=std::make_shared<std::vector<double>>(std::initializer_list<double>{0.,h,1.});
+        constexpr double q=.5, delta=1e-6;
+        const double weights[]={ (q-h)*(q-1.)/h,
+                                 q*(q-1.)/(h*(h-1.)),
+                                 q*(q-h)/(1.-h) };
+        auto y=std::make_shared<std::vector<double>>(3,0.);
+        for(size_t i=0;i<3;++i) (*y)[i]=std::copysign(delta,weights[i]);
+        QuadraticInterpolator<double> g(x,y);
+        const double lebesgue=std::abs(weights[0])+std::abs(weights[1])+std::abs(weights[2]);
+        const double measured=std::abs(g.eval(q))/delta;
+        CAPTURE(h,lebesgue,measured);
+        REQUIRE(std::isfinite(measured));
+        REQUIRE(std::abs(measured-lebesgue)<=1e-12*lebesgue);
+        REQUIRE(measured>1.);
+    }
 }
