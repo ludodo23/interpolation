@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
-project(interpolation CXX)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/include/interpolation.hpp" version_line REGEX "^#define INTERPOLATION_VERSION ")
+string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" interpolation_version "${version_line}")
+project(interpolation VERSION ${interpolation_version} LANGUAGES CXX)
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,9 +22,11 @@ option(ENABLE_PERF     "Enable perf-friendly flags" OFF)
 # LIB HEADER-ONLY
 # -------------------------
 add_library(interpolation INTERFACE)
+add_library(interpolation::interpolation ALIAS interpolation)
+target_compile_features(interpolation INTERFACE cxx_std_14)
 target_include_directories(interpolation INTERFACE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
 # -------------------------
@@ -37,3 +43,16 @@ include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
+ 
+install(TARGETS interpolation EXPORT interpolationTargets)
+install(FILES include/interpolation.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES LICENSE.en LICENSE.fr DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/interpolation)
+set(config_dir "${CMAKE_INSTALL_LIBDIR}/cmake/interpolation")
+install(EXPORT interpolationTargets NAMESPACE interpolation:: DESTINATION "${config_dir}")
+configure_package_config_file(cmake/interpolationConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/interpolationConfig.cmake"
+    INSTALL_DESTINATION "${config_dir}")
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/interpolationConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}" COMPATIBILITY SameMajorVersion ARCH_INDEPENDENT)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/interpolationConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/interpolationConfigVersion.cmake" DESTINATION "${config_dir}")

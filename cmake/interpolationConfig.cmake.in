@@ -1,0 +1,7 @@
+@PACKAGE_INIT@
+include(CMakeFindDependencyMacro)
+if(@INTERPOLATION_WITH_EIGEN@)
+    find_dependency(Eigen3 3.4)
+endif()
+include("${CMAKE_CURRENT_LIST_DIR}/interpolationTargets.cmake")
+check_required_components(interpolation)
