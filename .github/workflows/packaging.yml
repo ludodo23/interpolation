@@ -1,0 +1,41 @@
+name: Package consumers
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  packaging:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        eigen: ['True', 'False']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          python -m pip install "conan>=2,<3"
+          conan profile detect --force
+          sudo apt-get update
+          sudo apt-get install -y libeigen3-dev
+      - name: Conan package and consumer
+        run: conan create . --build=missing -s compiler.cppstd=14 -o "&:with_eigen=${{ matrix.eigen }}" -c tools.build:skip_test=True
+      - name: Native installation and relocation
+        run: |
+          cmake -S . -B native-build -DBUILD_TESTING=OFF -DINTERPOLATION_WITH_EIGEN=${{ matrix.eigen }} -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/interpolation-original"
+          cmake --build native-build
+          cmake --install native-build
+          mv "$RUNNER_TEMP/interpolation-original" "$RUNNER_TEMP/interpolation-installed"
+          prefix="$RUNNER_TEMP/interpolation-installed"
+          test -f "$prefix/include/interpolation.hpp"
+          test -f "$prefix/share/licenses/interpolation/LICENSE.en"
+          test -f "$prefix/share/licenses/interpolation/LICENSE.fr"
+          cmp include/interpolation.hpp "$prefix/include/interpolation.hpp"
+          cp -r test_package "$RUNNER_TEMP/interpolation-consumer"
+          cmake -S "$RUNNER_TEMP/interpolation-consumer" -B "$RUNNER_TEMP/consumer-build" -DCMAKE_PREFIX_PATH="$prefix" -DEXPECT_EIGEN=${{ matrix.eigen }}
+          cmake --build "$RUNNER_TEMP/consumer-build"
+          ctest --test-dir "$RUNNER_TEMP/consumer-build" --output-on-failure
