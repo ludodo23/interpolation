@@ -61,6 +61,10 @@ test_interpolation "[scientific]" --reporter xml --success --out scientific-resu
 
 These protocols are a subset of the full test suite; consult the source for additional cases and exact assertion tolerances.
 
+### Cubic spline convergence
+
+On [0,1], refine uniformly with n = 8, 16, 32 intervals. Use exp(x) for clamped (prescribed derivatives 1 and exp(1)) and not-a-knot splines, sin(pi*x) for the natural spline (zero endpoint second derivatives), and cos(2*pi*x) for the periodic spline (periodic values and derivatives). Endpoint samples are made exactly compatible for the last two references. Measure maximum absolute error at fractions 0.23, 0.51, 0.79 of every cell. The theoretical order is four, with an observed threshold of 3.5 for each refinement. Compatible references avoid conflating boundary-condition effects with approximation order. Tables and plots are generated from CI measurements in [the results](test_results.md).
+
 ### Data conditioning
 
 On knots 0, 0.001, 0.1, 0.7, 1, perturb exp(x) samples alternately by ±1e-6. Convex linear interpolation weights imply a maximum amplification of one inside the domain. The test also compares the change with the exact affine combination, using an absolute rounding allowance of 2e-15.
