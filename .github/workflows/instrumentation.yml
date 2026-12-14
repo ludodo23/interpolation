@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [tracy, asan, coverage, perf]
+        tool: [tracy, asan, ubsan, coverage, perf]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,6 +30,7 @@ jobs:
           ctest --preset conan-debug --output-on-failure
         env:
           ASAN_OPTIONS: halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
       - name: Generate coverage
         if: matrix.tool == 'coverage'
         run: |
