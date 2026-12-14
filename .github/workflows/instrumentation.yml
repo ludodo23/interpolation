@@ -35,7 +35,9 @@ jobs:
         if: matrix.tool == 'coverage'
         run: |
           mkdir -p reports
-          gcovr --root . --filter include/ --html-details reports/coverage.html --xml reports/coverage.xml --print-summary
+          gcovr --root . --filter include/ --html-details reports/coverage.html --xml reports/coverage.xml --json reports/coverage.json --print-summary
+          gcovr --root . --filter include/ --exclude-throw-branches --exclude-unreachable-branches --json-summary reports/coverage-filtered.json --print-summary
+          git rev-parse HEAD > reports/coverage-sha.txt
       - name: Record performance smoke run
         if: matrix.tool == 'perf'
         run: |
