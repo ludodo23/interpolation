@@ -26,7 +26,7 @@ for path in sorted((ROOT / "tests").rglob("*.cpp")):
 lines = ["# CI results / Résultats CI", "", "Source commit: `" + args.sha + "`", ""]
 if args.run_url:
     lines += ["[CI workflow / Exécution CI](" + args.run_url + ")", ""]
-lines += ["Only JUnit reports from the selected CI run are shown. Missing reports "
+lines += ["JUnit and detailed scientific XML reports from the selected CI run are shown. Missing reports "
           "are not successes. Packaging and build status are available in the workflow.", ""]
 for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
     for eigen in ("False", "True"):
@@ -58,13 +58,18 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
 
 # Append scientific evidence to the existing validation page, shared by both manuals.
 lines += ["## Scientific convergence / Convergence scientifique", "",
-          "Reference / Référence: exp(x), x in [0, 1].",
+          "1D reference / Référence 1D: exp(x), x in [0, 1].",
           "Maximum absolute error sampled at three interior points per cell / "
           "Erreur absolue maximale échantillonnée en trois points intérieurs par maille.", "",
+          "Tensor reference / Référence tensorielle: exp(x+y/2), [0,1] × [0,2], nine points per cell / neuf points par maille.", "",
           "Observed order / Ordre observé: log2(E_h / E_(h/2)).", ""]
 methods = {"Linear": (2, 1.8), "Quadratic": (3, 2.7),
            "CubicHermite": (4, 3.8), "QuinticHermite": (6, 5.5)}
 # SVG uses only the standard library and the existing SVG-to-PDF pipeline.
+samples_by_method = {m: (4, 8, 16) for m in methods}
+methods["TensorLagrange"] = (3, 2.7)
+samples_by_method["TensorLagrange"] = (4, 8, 16, 32)
+
 def convergence_svg(records, filename):
     ns = "http://www.w3.org/2000/svg"
     svg = ET.Element("svg", xmlns=ns, viewBox="0 0 760 440", width="760", height="440")
@@ -73,7 +78,7 @@ def convergence_svg(records, filename):
     def label(x, y, value, **attrs):
         add("text", x=x, y=y, font_family="sans-serif", font_size=12, fill="#222222", **attrs).text = value
     add("rect", x=0, y=0, width=760, height=440, fill="white")
-    samples = (16, 8, 4)
+    samples = (32, 16, 8, 4)
     logs = [math.log10(v[0]) for v in records.values()]
     for method, (theory, _) in methods.items():
         logs.extend(math.log10(records[method, 4][0]) + theory*math.log10(4/n) for n in samples)
@@ -81,7 +86,7 @@ def convergence_svg(records, filename):
     if high == low:
         high += 1
     def xy(n, log_error):
-        return (90 + 390*math.log2(16/n)/2, 350-310*(log_error-low)/(high-low))
+        return (90 + 390*math.log2(32/n)/3, 350-310*(log_error-low)/(high-low))
     for exponent in range(low, high+1):
         _, y = xy(16, exponent)
         add("line", x1=90, y1=y, x2=480, y2=y, stroke="#dddddd")
@@ -94,9 +99,9 @@ def convergence_svg(records, filename):
     label(285, 395, "h = 1/n", text_anchor="middle")
     label(90, 25, "Sampled error / Erreur échantillonnée")
     for index, (method, (theory, _)) in enumerate(methods.items()):
-        color = ("#0072b2", "#d55e00", "#009e73", "#882255")[index]
-        measured = [xy(n, math.log10(records[method, n][0])) for n in samples]
-        reference = [xy(n, math.log10(records[method, 4][0])+theory*math.log10(4/n)) for n in samples]
+        color = ("#0072b2", "#d55e00", "#009e73", "#882255", "#555555")[index]
+        measured = [xy(n, math.log10(records[method, n][0])) for n in reversed(samples_by_method[method])]
+        reference = [xy(n, math.log10(records[method, 4][0])+theory*math.log10(4/n)) for n in reversed(samples_by_method[method])]
         for points, dash in ((measured, "none"), (reference, "5 4")):
             add("polyline", points=" ".join(f"{x:.3f},{y:.3f}" for x,y in points),
                 fill="none", stroke=color, stroke_width=2, stroke_dasharray=dash)
@@ -105,8 +110,8 @@ def convergence_svg(records, filename):
         y = 65+index*32
         add("line", x1=500, y1=y, x2=530, y2=y, stroke=color, stroke_width=2)
         label(538, y+4, f"{method} (p={theory})")
-    label(500, 220, "Solid / Plein : measured / mesuré")
-    label(500, 240, "Dashed / Tirets : O(h^p)")
+    label(500, 260, "Solid / Plein : measured / mesuré")
+    label(500, 280, "Dashed / Tirets : O(h^p)")
     ET.ElementTree(svg).write(filename, encoding="utf-8", xml_declaration=True)
 
 pattern = re.compile(r"SCIENTIFIC_CONVERGENCE,([A-Za-z]+),(\d+),([^,\s]+),(\d+),([^,\s]+),([^,\s]*)")
@@ -134,7 +139,7 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
                 method, n, error, theory, threshold, order = match.groups()
                 n, error, theory, threshold = int(n), float(error), int(theory), float(threshold)
                 observed = float(order) if order else None
-                if (method not in methods or n not in (4, 8, 16)
+                if (method not in methods or n not in samples_by_method[method]
                     or (theory, threshold) != methods[method]
                     or not math.isfinite(error) or error <= 0
                     or (n == 4) != (observed is None)
@@ -145,12 +150,12 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
                 if key in records and records[key] != value:
                     raise ValueError(f"Conflicting convergence records: {key}")
                 records[key] = value
-        if set(records) != {(m, n) for m in methods for n in (4, 8, 16)}:
+        if set(records) != {(m, n) for m in methods for n in samples_by_method[m]}:
             raise ValueError(f"Incomplete scientific convergence report: {path}")
         lines += ["| Method / Méthode | n | Error / Erreur | Theory / Théorie | Minimum | Observed / Observé |",
                   "|---|---:|---:|---:|---:|---:|"]
         for method in methods:
-            for n in (4, 8, 16):
+            for n in samples_by_method[method]:
                 error, theory, threshold, observed = records[method, n]
                 if observed is not None:
                     computed = math.log2(records[method, n//2][0] / error)
