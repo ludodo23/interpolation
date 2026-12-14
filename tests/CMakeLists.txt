@@ -53,14 +53,9 @@ endif()
 # TRACY
 # -------------------------
 if(ENABLE_TRACY)
-    add_definitions(-DTRACY_ENABLE)
-    include(FetchContent)
-    FetchContent_Declare(
-        tracy
-        GIT_REPOSITORY https://github.com/wolfpld/tracy.git
-        GIT_TAG master
-    )
-    FetchContent_MakeAvailable(tracy)
+    # Conan CMakeDeps provides the pinned profiler package.
+    find_package(Tracy CONFIG REQUIRED)
+    target_compile_definitions(test_interpolation PRIVATE TRACY_ENABLE)
     target_link_libraries(test_interpolation PRIVATE Tracy::TracyClient)
 endif()
 
