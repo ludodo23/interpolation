@@ -79,13 +79,8 @@ class InterpolationConan(ConanFile):
         cmake.build()
 
         if not self.options.perf:
-            if self.options.asan:
-                self.run(
-                    f'ctest --test-dir "{self.build_folder}" --output-on-failure',
-                    ignore_errors=True,
-                )
-            else:
-                cmake.ctest(cli_args=["--output-on-failure"])
+            # Sanitizer failures must propagate to Conan and CI.
+            cmake.ctest(cli_args=["--output-on-failure"])
 
     def package(self):
         copy(self, "interpolation.hpp", src=Path(self.source_folder) / "include",
