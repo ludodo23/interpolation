@@ -110,3 +110,57 @@ TEST_CASE("Tensor interpolation preserves affine fields on disparate coordinate 
         }
     }
 }
+
+
+TEST_CASE("Tensor Hermite convergence with exact mixed nodal derivatives","[scientific][tensor][convergence]") {
+    using namespace interpolation;
+    const auto exact=[](double x,double y){return std::exp(x+0.5*y);};
+    double previous[2]={};
+    for(unsigned n:{4u,8u,16u}) {
+        std::array<std::vector<double>,2> axes;
+        for(unsigned i=0;i<=n;++i) {
+            axes[0].push_back(double(i)/n);
+            axes[1].push_back(2.*i/n);
+        }
+        std::vector<double> cubic_data,quintic_data;
+        for(double x:axes[0]) for(double y:axes[1]) {
+            const double f=exact(x,y);
+            for(unsigned a=0;a<2;++a) for(unsigned b=0;b<2;++b)
+                cubic_data.push_back(std::ldexp(f,-int(b)));
+            for(unsigned a=0;a<3;++a) for(unsigned b=0;b<3;++b)
+                quintic_data.push_back(std::ldexp(f,-int(b)));
+        }
+        TensorHermiteInterpolator<double,2,1> cubic(axes,cubic_data);
+        TensorHermiteInterpolator<double,2,2> quintic(axes,quintic_data);
+        double errors[2]={};
+        for(unsigned i=0;i<n;++i) for(unsigned j=0;j<n;++j)
+            for(double a:{.23,.51,.79}) for(double b:{.23,.51,.79}) {
+                const double x=(i+a)/n,y=2.*(j+b)/n;
+                const std::array<double,2> p{{x,y}};
+                const double residuals[]={std::abs(cubic.eval(p)-exact(x,y)),
+                                          std::abs(quintic.eval(p)-exact(x,y))};
+                for(unsigned k=0;k<2;++k) {
+                    REQUIRE(std::isfinite(residuals[k]));
+                    errors[k]=std::max(errors[k],residuals[k]);
+                }
+            }
+        const char* methods[]={"TensorCubicHermite","TensorQuinticHermite"};
+        const unsigned theory[]={4,6};
+        const double minimum[]={3.8,5.5};
+        for(unsigned k=0;k<2;++k) {
+            CAPTURE(n,k,errors[k],previous[k]);
+            REQUIRE(errors[k]>0.);
+            const double order=n>4 ? std::log2(previous[k]/errors[k]) : 0.;
+            std::ostringstream record;
+            record.imbue(std::locale::classic());
+            record << std::setprecision(std::numeric_limits<double>::max_digits10)
+                   << "SCIENTIFIC_CONVERGENCE," << methods[k] << ',' << n
+                   << ',' << errors[k] << ',' << theory[k] << ',' << minimum[k] << ',';
+            if(n>4) record << order;
+            INFO(record.str());
+            if(n>4) REQUIRE(order>=minimum[k]);
+            else REQUIRE(errors[k]>0.);
+            previous[k]=errors[k];
+        }
+    }
+}
