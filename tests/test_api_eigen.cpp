@@ -65,12 +65,32 @@ void check_vector_nd() {
         REQUIRE((f.derivative(p,1)-dy).norm()<1e-10);
     };
     check(linear); check(lagrange); check(hermite); check(quintic); check(simplex); check(bs);
+    const auto batch=[&](const auto& g) {
+        const std::array<double,2> points[] = {p, {{1.5,2.5}}};
+        V out[2];
+        REQUIRE_NOTHROW(g.eval_batch(nullptr,0,nullptr));
+        REQUIRE_THROWS(g.eval_batch(nullptr,1,out));
+        REQUIRE_THROWS(g.eval_batch(points,1,nullptr));
+        g.eval_batch(points,2,out);
+        for(size_t i=0;i<2;++i)
+            REQUIRE((out[i]-value(points[i][0],points[i][1])).norm()<1e-10);
+    };
+    batch(linear); batch(lagrange); batch(hermite); batch(quintic);
     Eigen::MatrixXd coeff(2,2);
     coeff.row(0)=value(1,0).transpose();
     coeff.row(1)=dx.transpose();
     PiecewiseChebyshevInterpolator<V> cheb({0,2},{coeff},a);
     REQUIRE((cheb.eval(0.25)-value(0.25,0)).norm()<1e-10);
     REQUIRE((cheb.derivative(0.25)-dx).norm()<1e-10);
+    const double queries[]={0.25,1.5};
+    V out[2];
+    REQUIRE_NOTHROW(cheb.eval_batch(nullptr,0,nullptr));
+    REQUIRE_THROWS(cheb.eval_batch(queries,-1,out));
+    REQUIRE_THROWS(cheb.eval_batch(nullptr,1,out));
+    REQUIRE_THROWS(cheb.eval_batch(queries,1,nullptr));
+    cheb.eval_batch(queries,2,out);
+    for(size_t i=0;i<2;++i)
+        REQUIRE((out[i]-value(queries[i],0)).norm()<1e-10);
 }
 }
 TEST_CASE("Eigen vector values in tensor and Chebyshev families", "[api][eigen]") {
@@ -98,6 +118,13 @@ void check_vector_scattered() {
     REQUIRE((quadratic.eval(p)-f(p)).norm()<1e-10);
     IDWInterpolator<V,2> idw(vertices,values);
     auto rbf=RBFInterpolator<V,2>::fit(vertices,values);
+    V out[3];
+    REQUIRE_NOTHROW(idw.eval_batch(nullptr,0,nullptr));
+    REQUIRE_THROWS(idw.eval_batch(nullptr,1,out));
+    REQUIRE_THROWS(idw.eval_batch(vertices.data(),1,nullptr));
+    idw.eval_batch(vertices.data(),vertices.size(),out);
+    for(size_t i=0;i<vertices.size();++i)
+        REQUIRE((out[i]-values[i]).norm()<1e-10);
     for(size_t i=0;i<vertices.size();++i) {
         REQUIRE((idw.eval(vertices[i])-values[i]).norm()<1e-10);
         REQUIRE((rbf.eval(vertices[i])-values[i]).norm()<1e-10);
