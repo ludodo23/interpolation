@@ -124,3 +124,30 @@ For portable values, implement copy construction and assignment, addition, subtr
 | PiecewiseChebyshev | Eigen component conversion and consistent value dimensions; coefficient matrices and prototype determine output shape. |
 
 Raw batches assign to existing output objects. Vector-returning batches and gradient arrays have their own construction requirements; do not infer universal default-constructibility requirements from raw output storage. / Les lots bruts affectent des objets de sortie existants. Les lots retournant un vecteur et les tableaux de gradient ont leurs propres exigences de construction ; ne pas déduire une exigence universelle de construction par défaut du stockage de sortie brut.
+
+## Exposed record layouts and free function signatures / Structures exposées et signatures libres
+
+- RectilinearGrid::Cell: Index lower; Point fraction, width; array<bool,N> clamped; size_t offset.
+- ScatteredPointCloud::Neighbor: size_t index; double distance.
+- SparseGrid::Node: Levels levels; Indices indices; Point point.
+- BSplineBasis::Weights: size_t first; vector<double> values.
+- PiecewiseChebyshevInterpolator uses Eigen::MatrixXd for coefficient matrices; its Matrix, Vec and Segment names are private. / Les noms Matrix, Vec et Segment sont privés.
+
+```cpp
+inline const char* version();
+template<typename T> constexpr T lerp(const T& a, const T& b, double t);
+template<typename T> constexpr const T& clamp(const T& v, const T& lo, const T& hi);
+
+// Eigen-enabled only / Eigen requis
+inline BSplineInterpolator<double> fit_bspline(
+    std::vector<double> knots, size_t degree,
+    const std::vector<double>& x, const std::vector<double>& y,
+    ExtrapolationMode mode = ExtrapolationMode::None);
+template<size_t N> TensorBSplineInterpolator<double,N> fit_tensor_bspline(
+    typename TensorBSplineInterpolator<double,N>::Knots knots,
+    typename TensorBSplineInterpolator<double,N>::Degrees degrees,
+    const std::array<std::vector<double>,N>& axes, std::vector<double> values,
+    ExtrapolationMode mode = ExtrapolationMode::None);
+```
+
+clamp returns a borrowed reference to one of its arguments; do not retain it beyond the selected argument's lifetime. / clamp retourne une référence empruntée à l'un de ses arguments ; ne pas la conserver au-delà de la durée de vie de l'argument sélectionné.
