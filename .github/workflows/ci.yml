@@ -44,11 +44,11 @@ jobs:
 
       # Install dependencies
       - name: Conan Install
-        run: conan install . --build=missing -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release
+        run: conan install . --build=missing -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release -s compiler.cppstd=14
 
       # Build the project
       - name: Conan Build
-        run: conan build . -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release
+        run: conan build . -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release -s compiler.cppstd=14
       
       - name: Run tests
         shell: pwsh
@@ -75,7 +75,7 @@ jobs:
 
       # Create the package and test
       - name: Conan Create
-        run: conan create . --build=missing -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release
+        run: conan create . --build=missing -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release -s compiler.cppstd=14
 
   documentation:
     needs: build
