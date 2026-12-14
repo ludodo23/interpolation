@@ -56,6 +56,12 @@ $
 
 Choisir les perturbations nodales de signe égal à celui des poids et d'amplitude 1e-6. Le rapport entre variation absolue de sortie et amplitude d'entrée doit reproduire la fonction de Lebesgue locale, somme des valeurs absolues des poids, à une tolérance relative de 1e-12. Il ne s'agit ni d'un nombre de conditionnement matriciel ni du maximum global sur le domaine. Une amplification élevée est attendue lorsque les nœuds se rapprochent. Les [résultats mesurés](test_results.md) sont générés depuis les rapports CI.
 
+### Robustesse aux changements d'échelle
+
+En dimension un, utiliser les nœuds normalisés -1, 0, 1, 2, multipliés par s = 2^k, avec k = -500, -250, 0, 250, 500. Les valeurs nodales sont celles de f(st) = 1 + 2t. Vérifier la valeur interpolée et la dérivée normalisée s I'(st) = 2 en neuf points, avec une tolérance absolue de 1e-12. La dérivée normalisée doit être finie. Les nœuds -DBL_MAX et DBL_MAX doivent être rejetés par une exception runtime_error : leur largeur n'est pas représentable, même si les coordonnées sont finies.
+
+En dimension deux, utiliser les axes (0, s, 2s, 3s), avec s_x = 2^k et s_y = 2^(-k), pour k = -200, -100, 0, 100, 200. Pour les interpolateurs multilinéaire et Lagrange tensoriel anisotrope de degrés (2, 3), reproduire le champ affine f(x,y) = 1 + 2x/s_x - 3y/s_y et les gradients normalisés (2, -3). Échantillonner le produit cartésien des coordonnées normalisées 0.25, 1.25, 2.75. Tolérances absolues : 1e-11 pour les valeurs et 1e-10 pour les gradients normalisés. Les échelles sont choisies pour conserver les carrés des largeurs inverses représentables. Ces essais ne garantissent pas la robustesse sur toutes les coordonnées finies.
+
 ## Couverture
 
 Les mesures de couverture des lignes et des branches ne sont pas encore disponibles. Le nombre de tests réussis ne constitue pas une mesure de couverture.
