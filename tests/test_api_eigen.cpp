@@ -75,4 +75,42 @@ TEST_CASE("Eigen vector values in tensor and Chebyshev families", "[api][eigen]"
     check_vector_nd<Eigen::Vector2d>();
     check_vector_nd<Eigen::VectorXd>();
 }
+namespace {
+template<class V>
+void check_vector_scattered() {
+    using namespace interpolation;
+    using P=std::array<double,2>;
+    V a(2),dx(2),dy(2);
+    a<<1.,2.; dx<<2.,-3.; dy<<-1.,4.;
+    const auto f=[&](const P& p)->V {return a+dx*p[0]+dy*p[1];};
+    const std::vector<P> vertices{{{0,0}},{{1,0}},{{0,1}}};
+    const std::vector<V> values{f(vertices[0]),f(vertices[1]),f(vertices[2])};
+    const P p{{0.25,0.25}};
+    SimplexInterpolator<V,2> simplex(vertices,{{{0,1,2}}},values);
+    REQUIRE((simplex.eval(p)-f(p)).norm()<1e-10);
+    REQUIRE((simplex.derivative(p,0)-dx).norm()<1e-10);
+    const std::vector<V> nodes{values[0],f(P{{0.5,0}}),f(P{{0,0.5}}),
+                               values[1],f(P{{0.5,0.5}}),values[2]};
+    SimplexLagrangeInterpolator<V,2,2> quadratic(vertices,{{{0,1,2}}},{{{0,1,2,3,4,5}}},nodes);
+    REQUIRE((quadratic.eval(p)-f(p)).norm()<1e-10);
+    IDWInterpolator<V,2> idw(vertices,values);
+    auto rbf=RBFInterpolator<V,2>::fit(vertices,values);
+    for(size_t i=0;i<vertices.size();++i) {
+        REQUIRE((idw.eval(vertices[i])-values[i]).norm()<1e-10);
+        REQUIRE((rbf.eval(vertices[i])-values[i]).norm()<1e-10);
+    }
+    const P lo{{0,0}},hi{{1,1}};
+    using Sparse=SparseGridInterpolator<V,2>;
+    auto grid=std::make_shared<typename Sparse::Grid>(lo,hi,2);
+    auto sparse=Sparse::from_function(grid,f);
+    REQUIRE((sparse.eval(p)-f(p)).norm()<1e-10);
+    using Adaptive=AdaptiveSparseGridInterpolator<V,2>;
+    auto adaptive=Adaptive::from_function(lo,hi,f,[](const V& v){return v.norm();});
+    REQUIRE((adaptive.eval(p)-f(p)).norm()<1e-10);
+}
+}
+TEST_CASE("Eigen vector values in scattered and sparse families", "[api][eigen]") {
+    check_vector_scattered<Eigen::Vector2d>();
+    check_vector_scattered<Eigen::VectorXd>();
+}
 #endif
