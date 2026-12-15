@@ -70,3 +70,46 @@ TEST_CASE("Tricubic Hermite reproduces mixed derivatives") {
     CHECK(i.eval({{.2,.3,.4}})==Approx(.024));
     CHECK(i.partial({{.2,.3,.4}},{{1,1,1}})==Approx(1));
 }
+
+
+namespace {
+template<unsigned R>
+void check_tensor_hermite_exterior() {
+    using I=TensorHermiteInterpolator<double,2,R>;
+    typename I::Axes axes{{{0,.5,1},{0,.5,1}}};
+    const auto f=[](double t,unsigned d) {
+        return d==0?1.+t+t*t:(d==1?1.+2.*t:2.);
+    };
+    std::vector<double> data;
+    for(double x:axes[0]) for(double y:axes[1])
+        for(unsigned a=0;a<=R;++a) for(unsigned b=0;b<=R;++b)
+            data.push_back(f(x,a)*f(y,b));
+    for(auto mode:{ExtrapolationMode::None,ExtrapolationMode::Linear,
+                   ExtrapolationMode::Polynomial,ExtrapolationMode::Throw}) {
+        I g(axes,data,mode);
+        for(double x:{-.25,.25,1.25}) for(double y:{-.25,.25,1.25}) {
+            if(x==.25 && y==.25) continue;
+            CAPTURE(R,x,y,static_cast<int>(mode));
+            const auto reference=[&](double t,unsigned d) {
+                const double edge=std::max(0.,std::min(1.,t));
+                if(t==edge || mode==ExtrapolationMode::Polynomial) return f(t,d);
+                if(mode==ExtrapolationMode::Linear)
+                    return d==0?f(edge,0)+(t-edge)*f(edge,1):(d==1?f(edge,1):0.);
+                return d==0?f(edge,0):0.;
+            };
+            for(unsigned a=0;a<=2;++a) for(unsigned b=0;b<=2;++b) {
+                CAPTURE(a,b);
+                if(mode==ExtrapolationMode::Throw)
+                    CHECK_THROWS_AS(g.partial({{x,y}},{{a,b}}),std::runtime_error);
+                else
+                    CHECK(std::abs(g.partial({{x,y}},{{a,b}})-reference(x,a)*reference(y,b))<=1e-10);
+            }
+        }
+    }
+}
+}
+TEST_CASE("Tensor Hermite exterior mixed partials follow axiswise extension",
+          "[tensor][hermite][extrapolation][regression]") {
+    check_tensor_hermite_exterior<1>();
+    check_tensor_hermite_exterior<2>();
+}
