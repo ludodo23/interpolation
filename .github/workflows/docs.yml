@@ -52,7 +52,7 @@ jobs:
 
       - name: Test validation generator
         run: |
-          python -m pip install pytest
+          python -m pip install pytest matplotlib
           python -m pytest -q docs/tests
 
       - name: Download CI reports
@@ -79,6 +79,20 @@ jobs:
             strict+=(--require-reports --require-coverage)
           fi
           python docs/generate_validation.py --reports ci-reports --coverage ci-coverage --sha "$SOURCE_SHA" --run-url "$RUN_URL" "${strict[@]}"
+
+      - name: Download benchmark evidence
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: actions/download-artifact@v4
+        with:
+          name: benchmark-results
+          path: ci-benchmarks
+
+      - name: Generate benchmark results
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          RUN_URL: ${{ format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}
+        run: python docs/generate_benchmarks.py --reports ci-benchmarks --sha "$SOURCE_SHA" --run-url "$RUN_URL"
 
       - name: Build localized Sphinx sites
         run: python docs/build_localized.py --pdf
