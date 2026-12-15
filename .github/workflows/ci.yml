@@ -69,6 +69,34 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Scientific tests failed' }
           Set-Content -Path (Join-Path $cache.DirectoryName 'scientific-sha.txt') -Value (git rev-parse HEAD)
 
+      - name: Collect Release benchmark evidence
+        if: runner.os == 'Linux' && matrix.eigen == 'False'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p benchmark-reports
+          exe=$(find build -type f -name benchmark_interpolation -print -quit)
+          test -n "$exe"
+          "$exe" > benchmark-reports/benchmarks.csv
+          git rev-parse HEAD > benchmark-reports/sha.txt
+          {
+            uname -a
+            lscpu
+            c++ --version
+            conan --version
+            conan profile show
+            find build -name CMakeCache.txt -exec grep -E '^CMAKE_(CXX_COMPILER|CXX_FLAGS|BUILD_TYPE|GENERATOR)' {} \;
+            echo 'Eigen=False; Release; C++14; instrumentation disabled'
+          } > benchmark-reports/environment.txt
+
+      - name: Upload benchmark evidence
+        if: runner.os == 'Linux' && matrix.eigen == 'False'
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: benchmark-reports/
+          if-no-files-found: error
+
       - name: Upload Test Results
         if: always()
         uses: actions/upload-artifact@v4
