@@ -1,9 +1,28 @@
 # Performances
 
-Aucune mesure de performance contrôlée n'est encore disponible pour ce commit. Les durées des tests unitaires ne sont pas des benchmarks.
+Les durées des tests unitaires ne sont pas des benchmarks. La section des résultats mesurés, lorsqu'elle est disponible, est générée à partir des données CI de la même révision.
 
-Les futurs rapports distingueront construction et évaluation et préciseront matériel, compilateur, options, configuration Eigen, taille des données, répétitions, médiane, dispersion, mémoire et erreur numérique. Les études de passage à l'échelle utiliseront les mêmes entrées et objectifs de précision.
+## Protocole de recherche d'intervalle et d'évaluation par lots
 
+La charge Tracy sert au contrôle de bon fonctionnement et au profilage, pas à établir une référence chronométrique. Mesurer séparément en Release sans instrumentation.
+
+- La recherche binaire utilise upper_bound (complexité logarithmique) ; la recherche avec cache parcourt les intervalles depuis un indice atomique (pire cas linéaire, favorable à la localité) ; la recherche uniforme valide les espacements à la construction puis utilise un calcul arithmétique avec repli binaire si les arrondis empêchent un encadrement valide.
+- Utiliser des nœuds uniformes dyadiques exactement représentables sur [0,1] et des nœuds non uniformes strictement croissants sur le même domaine. Ne pas construire la stratégie uniforme sur une grille non uniforme.
+- Comparer les mêmes requêtes dans les ordres croissant, décroissant et mélangé de façon déterministe. Vérifier les nœuds exacts, les bornes, les intervalles par une référence indépendante et les évaluations linéaires par une fonction affine analytique.
+- Séparer construction et évaluation. Allouer entrées et sorties hors chronométrage de l'évaluation. Comparer les évaluations scalaires et par lots avec des tampons préalloués de même taille.
+- Faire varier indépendamment le nombre de nœuds et de requêtes. Effectuer un échauffement, chronométrer avec une horloge monotone, publier médiane et dispersion en ns/requête (ns/objet pour la construction). Vérifier les sorties hors chronométrage.
+- Enregistrer révision, matériel, système, compilateur, configuration de compilation, Eigen et paramètres de charge. Ne pas imposer de seuil temporel sur les runners partagés. Publier les résultats mesurés sans généraliser les performances de la charge affine scalaire.
+
+### Reproduire les mesures
+
+```bash
+conan install . --build=missing -s build_type=Release -s compiler.cppstd=14
+cmake --preset conan-release
+cmake --build --preset conan-release --target benchmark_interpolation
+ctest --preset conan-release -R benchmark_interpolation_smoke -V
+```
+
+Lancer benchmark_interpolation depuis son répertoire de compilation et rediriger la sortie standard vers benchmarks.csv. L'exécution complète utilise 65, 1025 et 4097 nœuds, 1025 et 16385 requêtes, la graine 19001, un échauffement et neuf répétitions chronométrées. La recherche avec cache conserve son état entre les séquences répétées, y compris le retour de la dernière à la première requête. La construction mesure les objets de recherche (32 par répétition), allocation et validation comprises, mais exclut leur destruction et la construction de l'interpolateur. La consommation mémoire n'est pas mesurée ; la précision numérique est vérifiée avec une tolérance absolue de 1e-12, sans publier de distribution des erreurs.
 
 ## Profilage Tracy
 

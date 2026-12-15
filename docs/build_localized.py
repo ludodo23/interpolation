@@ -44,6 +44,13 @@ for lang in ("en", "fr"):
             text = text.replace(" · \n", "\n")
             if lang == "fr":
                 text = text.replace("   :no-link:\n", "")
+            if dest == "benchmarks.md":
+                evidence = docs / f"benchmark_results_{lang}.md"
+                if evidence.is_file():
+                    text += "\n\n" + evidence.read_text(encoding="utf-8")
+                else:
+                    text += ("\n\nAucune mesure CI disponible pour cette compilation.\n" if lang == "fr"
+                             else "\n\nNo CI benchmark evidence available for this build.\n")
             (stage / dest).write_text(text, encoding="utf-8")
         env = dict(os.environ, DOC_LANGUAGE=lang)
         if args.pdf:
