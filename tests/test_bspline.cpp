@@ -51,3 +51,37 @@ TEST_CASE("B-spline QR fitting reproduces quadratic and rejects rank deficiency"
     CHECK_THROWS(fit_bspline({0,0,0,1,1,1},2,{0,0,0},{1,1,1}));
 }
 #endif
+
+
+TEST_CASE("B-spline exterior values and derivatives agree with analytic Bezier reference",
+          "[bspline][extrapolation][regression]") {
+    // Bernstein coefficients of 1+x+x^2 on [0,1].
+    const std::vector<double> knots{0,0,0,1,1,1}, coeff{1,1.5,3};
+    const auto f=[](double x){return 1.+x+x*x;};
+    const auto df=[](double x){return 1.+2.*x;};
+    for(auto mode:{ExtrapolationMode::None,ExtrapolationMode::Linear,
+                   ExtrapolationMode::Polynomial,ExtrapolationMode::Throw}) {
+        BSplineInterpolator<double> s(knots,2,coeff,mode);
+        for(double edge:{0.,1.}) {
+            CAPTURE(edge,static_cast<int>(mode));
+            CHECK(std::abs(s.eval(edge)-f(edge))<=1e-12);
+            CHECK(std::abs(s.derivative(edge)-df(edge))<=1e-12);
+            CHECK(std::abs(s.second_derivative(edge)-2.)<=1e-12);
+            for(double distance:{.25,1.}) {
+                const double q=edge+(edge==0.?-distance:distance);
+                CAPTURE(q);
+                if(mode==ExtrapolationMode::Throw) {
+                    CHECK_THROWS_AS(s.eval(q),std::runtime_error);
+                    CHECK_THROWS_AS(s.derivative(q),std::runtime_error);
+                    CHECK_THROWS_AS(s.second_derivative(q),std::runtime_error);
+                } else {
+                    const bool p=mode==ExtrapolationMode::Polynomial;
+                    const bool l=mode==ExtrapolationMode::Linear;
+                    CHECK(std::abs(s.eval(q)-(p?f(q):f(edge)+(l?(q-edge)*df(edge):0.)))<=1e-12);
+                    CHECK(std::abs(s.derivative(q)-(p?df(q):(l?df(edge):0.)))<=1e-12);
+                    CHECK(std::abs(s.second_derivative(q)-(p?2.:0.))<=1e-12);
+                }
+            }
+        }
+    }
+}

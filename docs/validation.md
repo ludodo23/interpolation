@@ -91,6 +91,21 @@ In one dimension, use normalized knots -1, 0, 1, 2 multiplied by s = 2^k, with k
 
 In two dimensions, use axes (0, s, 2s, 3s), with s_x = 2^k and s_y = 2^(-k), for k = -200, -100, 0, 100, 200. For multilinear and anisotropic tensor Lagrange interpolators of degrees (2, 3), reproduce the affine field f(x,y) = 1 + 2x/s_x - 3y/s_y and normalized gradients (2, -3). Sample the Cartesian product of normalized coordinates 0.25, 1.25, 2.75. Absolute tolerances: 1e-11 for values and 1e-10 for normalized gradients. Scales are chosen to keep squared inverse widths representable. These tests do not guarantee robustness for all finite coordinates.
 
+
+### Extrapolation regression protocol
+
+The regression suite complements the interior scientific tests with independent exterior references. At an endpoint e, the constant extension is f(e), with zero exterior derivatives; the tangent extension is f(e)+(x-e)f'(e), with slope f'(e) and zero curvature. Polynomial extension continues the reference polynomial, while Throw rejects exterior queries, including derivatives. At the endpoint itself, the interior derivative convention applies.
+
+| Family | Reference and probes | Comparison tolerance |
+|---|---|---|
+| Quadratic and cubic splines (clamped, not-a-knot) | 1+2x+3x² and 1+2x+3x²+x³; knots 0, 0.25, 1.25, 2; endpoints and exterior distances 0.25, 1; all four modes | Catch2 Approx margins 1e-11 for values/slopes, 1e-10 for curvature |
+| Cubic and quintic Hermite | Existing analytic cubic/quintic references; knots -1.5, -0.5, 0, 2.5; endpoints and exterior distances 0.125, 0.5; tangent and strict modes complement existing tests | Approx margin 1e-10 |
+| Quadratic B-spline | Bernstein coefficients (1, 1.5, 3) on [0,1], representing 1+x+x²; endpoints and exterior distances 0.25, 1; all modes | Absolute 1e-12 |
+| Biquadratic Lagrange | (1+x+x²)(1+y+y²) on [0,2]²; eight exterior face/corner probes from {-0.5, 0.5, 2.5}²; values, gradient and Hessian | Approx margin 1e-10 |
+| Bicubic and biquintic Hermite | Same separable polynomial on [0,1]²; eight exterior probes from {-0.25, 0.25, 1.25}²; all nine partial orders (a,b), 0 through 2 per axis | Absolute 1e-10 |
+
+For tensor methods, extend each one-dimensional factor independently, then multiply the corresponding analytic derivatives. In particular, tangent extension can retain nonzero mixed derivatives even when pure second derivatives along exterior axes vanish. Strict mode must reject the tested exterior derivative queries. Catch2 Approx margins coexist with its relative comparison criterion; they are not strict absolute bounds. See the [test catalogue](test_catalogue.md) and [CI results](test_results.md) for executed cases and outcomes.
+
 ## Coverage
 
 Measured line, function and raw/filtered branch coverage is published in [CI results](test_results.md), from the same CI run and revision (Linux GCC Debug, C++14, without Eigen). Filtered branches exclude throw and unreachable branches. Passing test counts are not coverage measurements; coverage is not a proof of numerical correctness.

@@ -99,3 +99,46 @@ TEST_CASE("Tensor Lagrange remains continuous across stencil changes") {
     CHECK(p.eval({{1,.3}})==Approx(p.eval({{1-1e-9,.3}})).margin(1e-7));
     CHECK(p.eval({{.3,.5}})==Approx(p.eval({{.3,.5-1e-9}})).margin(1e-7));
 }
+
+
+TEST_CASE("Tensor Lagrange exterior derivatives follow separable extension rules",
+          "[tensor][extrapolation][regression]") {
+    using I=BiquadraticInterpolator<double>;
+    I::Axes axes{{{0,1,2},{0,1,2}}};
+    std::vector<double> data;
+    const auto f=[](double q){return 1.+q+q*q;};
+    for(double x:axes[0]) for(double y:axes[1]) data.push_back(f(x)*f(y));
+    for(auto mode:{ExtrapolationMode::None,ExtrapolationMode::Linear,
+                   ExtrapolationMode::Polynomial,ExtrapolationMode::Throw}) {
+        I g(axes,data,mode);
+        for(double x:{-.5,.5,2.5}) for(double y:{-.5,.5,2.5}) {
+            if(x==.5 && y==.5) continue;
+            const std::array<double,2> q{{x,y}};
+            CAPTURE(x,y,static_cast<int>(mode));
+            if(mode==ExtrapolationMode::Throw) {
+                CHECK_THROWS(g.eval(q));
+                for(size_t a=0;a<2;++a) {
+                    CHECK_THROWS(g.derivative(q,a));
+                    for(size_t b=0;b<2;++b) CHECK_THROWS(g.second_derivative(q,a,b));
+                }
+                continue;
+            }
+            const auto reference=[&](double t) {
+                const double e=std::max(0.,std::min(2.,t));
+                if(t==e || mode==ExtrapolationMode::Polynomial)
+                    return std::array<double,3>{{f(t),1.+2.*t,2.}};
+                if(mode==ExtrapolationMode::Linear)
+                    return std::array<double,3>{{f(e)+(t-e)*(1.+2.*e),1.+2.*e,0.}};
+                return std::array<double,3>{{f(e),0.,0.}};
+            };
+            const auto a=reference(x),b=reference(y);
+            CHECK(g.eval(q)==Approx(a[0]*b[0]).margin(1e-10));
+            CHECK(g.derivative(q,0)==Approx(a[1]*b[0]).margin(1e-10));
+            CHECK(g.derivative(q,1)==Approx(a[0]*b[1]).margin(1e-10));
+            CHECK(g.second_derivative(q,0,0)==Approx(a[2]*b[0]).margin(1e-10));
+            CHECK(g.second_derivative(q,1,1)==Approx(a[0]*b[2]).margin(1e-10));
+            CHECK(g.second_derivative(q,0,1)==Approx(a[1]*b[1]).margin(1e-10));
+            CHECK(g.second_derivative(q,1,0)==Approx(a[1]*b[1]).margin(1e-10));
+        }
+    }
+}
