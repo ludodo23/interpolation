@@ -72,6 +72,21 @@ En dimension un, utiliser les nœuds normalisés -1, 0, 1, 2, multipliés par s 
 
 En dimension deux, utiliser les axes (0, s, 2s, 3s), avec s_x = 2^k et s_y = 2^(-k), pour k = -200, -100, 0, 100, 200. Pour les interpolateurs multilinéaire et Lagrange tensoriel anisotrope de degrés (2, 3), reproduire le champ affine f(x,y) = 1 + 2x/s_x - 3y/s_y et les gradients normalisés (2, -3). Échantillonner le produit cartésien des coordonnées normalisées 0.25, 1.25, 2.75. Tolérances absolues : 1e-11 pour les valeurs et 1e-10 pour les gradients normalisés. Les échelles sont choisies pour conserver les carrés des largeurs inverses représentables. Ces essais ne garantissent pas la robustesse sur toutes les coordonnées finies.
 
+
+### Protocole de régression de l'extrapolation
+
+Les tests de régression complètent les essais scientifiques intérieurs par des références indépendantes hors domaine. À une borne e, le prolongement constant vaut f(e), avec des dérivées extérieures nulles ; le prolongement tangent vaut f(e)+(x-e)f'(e), avec une pente f'(e) et une courbure nulle. Le prolongement polynomial poursuit le polynôme de référence, tandis que Throw rejette les requêtes extérieures, y compris les dérivées. À la borne elle-même, la convention de dérivation intérieure s'applique.
+
+| Famille | Référence et points de contrôle | Tolérance de comparaison |
+|---|---|---|
+| Splines quadratique et cubiques (clamped, not-a-knot) | 1+2x+3x² et 1+2x+3x²+x³ ; nœuds 0, 0.25, 1.25, 2 ; bornes et distances extérieures 0.25, 1 ; quatre modes | Marges Catch2 Approx 1e-11 pour valeurs/pentes, 1e-10 pour courbures |
+| Hermite cubique et quintique | Références analytiques cubique et quintique existantes ; nœuds -1.5, -0.5, 0, 2.5 ; bornes et distances extérieures 0.125, 0.5 ; modes tangent et strict en complément des tests existants | Marge Approx 1e-10 |
+| B-spline quadratique | Coefficients de Bernstein (1, 1.5, 3) sur [0,1], représentant 1+x+x² ; bornes et distances extérieures 0.25, 1 ; quatre modes | Absolue 1e-12 |
+| Lagrange biquadratique | (1+x+x²)(1+y+y²) sur [0,2]² ; huit points extérieurs sur faces et coins issus de {-0.5, 0.5, 2.5}² ; valeurs, gradient et hessienne | Marge Approx 1e-10 |
+| Hermite bicubique et biquintique | Même polynôme séparable sur [0,1]² ; huit points extérieurs issus de {-0.25, 0.25, 1.25}² ; neuf ordres de dérivation (a,b), de 0 à 2 par axe | Absolue 1e-10 |
+
+Pour les méthodes tensorielles, prolonger indépendamment chaque facteur unidimensionnel, puis multiplier les dérivées analytiques correspondantes. En particulier, le prolongement tangent peut conserver des dérivées mixtes non nulles alors que les dérivées secondes pures selon les axes extérieurs s'annulent. Le mode strict doit rejeter les requêtes de dérivation extérieures testées. Les marges Catch2 Approx coexistent avec son critère relatif de comparaison ; elles ne constituent pas des bornes absolues strictes. Consulter le [catalogue des tests](test_catalogue.md) et les [résultats CI](test_results.md) pour les cas exécutés et leurs résultats.
+
 ## Couverture
 
 Les mesures de couverture des lignes, fonctions et branches brutes/filtrées sont publiées dans les [résultats CI](test_results.md), issus de la même exécution et révision (Linux GCC Debug, C++14, sans Eigen). Le filtrage exclut les branches throw et inaccessibles. Le nombre de tests réussis ne constitue pas une mesure de couverture ; la couverture ne prouve pas la correction numérique.
