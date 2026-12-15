@@ -62,6 +62,13 @@ jobs:
           pattern: test-results-*
           path: ci-reports
 
+      - name: Download coverage report
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: actions/download-artifact@v4
+        with:
+          name: instrumentation-coverage
+          path: ci-coverage
+
       - name: Generate validation pages
         env:
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -69,9 +76,9 @@ jobs:
         run: |
           strict=()
           if [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            strict+=(--require-reports)
+            strict+=(--require-reports --require-coverage)
           fi
-          python docs/generate_validation.py --reports ci-reports --sha "$SOURCE_SHA" --run-url "$RUN_URL" "${strict[@]}"
+          python docs/generate_validation.py --reports ci-reports --coverage ci-coverage --sha "$SOURCE_SHA" --run-url "$RUN_URL" "${strict[@]}"
 
       - name: Build localized Sphinx sites
         run: python docs/build_localized.py --pdf
