@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -87,6 +88,14 @@ void benchmark(const Workload& w,const std::string& grid,const std::string& orde
         }
     });
     auto search=std::make_shared<Search>(w.x);
+    // Check every knot and its adjacent representable coordinates outside timing.
+    for (int i=0;i<n;++i) {
+        const double x=(*w.x)[i];
+        if(search->find(x)!=std::min(i,n-2) ||
+           search->find(std::nextafter(x,-1.0))!=std::max(0,i-1) ||
+           search->find(std::nextafter(x,2.0))!=std::min(i,n-2))
+            throw std::runtime_error("knot boundary mismatch");
+    }
     std::vector<int> indices(count);
     measure(grid,order,n,count,name,"find",reps,count,[&]{
         for(int i=0;i<count;++i) indices[i]=search->find(w.queries[i]);
