@@ -10,6 +10,7 @@ DOCS = ROOT / "docs"
 parser = argparse.ArgumentParser()
 parser.add_argument("--reports", type=pathlib.Path)
 parser.add_argument("--sha", default="local")
+parser.add_argument("--require-reports", action="store_true", help="Require all six CI configurations")
 parser.add_argument("--run-url", default="")
 args = parser.parse_args()
 lines = ["# Test catalogue / Catalogue des tests", "",
@@ -35,6 +36,8 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
         folder = args.reports / f"test-results-{os}-eigen-{eigen}" if args.reports else None
         files = sorted(folder.rglob("test-results.xml")) if folder and folder.exists() else []
         if not files:
+            if args.require_reports:
+                raise ValueError(f"Missing required report: {label if folder is None else folder}")
             lines += ["Not available / Non disponible.", ""]
             continue
         cases = []
@@ -138,6 +141,8 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
         folder = args.reports / f"test-results-{os}-eigen-{eigen}" if args.reports else None
         files = sorted(folder.rglob("scientific-results.xml")) if folder and folder.exists() else []
         if not files:
+            if args.require_reports:
+                raise ValueError(f"Missing required report: {label if folder is None else folder}")
             lines += ["Not available / Non disponible.", ""]
             continue
         if len(files) != 1:
@@ -148,7 +153,7 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
             raise ValueError(f"Scientific report revision mismatch: {path}")
         root = ET.parse(path).getroot()
         totals = root.find("OverallResults")
-        if totals is None or int(totals.get("failures", "-1")) != 0:
+        if totals is None or int(totals.get("failures", "-1")) != 0 or int(totals.get("successes", "0")) <= 0:
             raise ValueError(f"Scientific report missing successful overall result: {path}")
         records = {}
         for node in root.iter("Info"):
@@ -175,7 +180,7 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
             for n in samples_by_method[method]:
                 error, theory, threshold, observed = records[method, n]
                 if observed is not None:
-                    computed = math.log2(records[method, n//2][0] / error)
+                    computed = math.log2(records[method, n//2][0]) - math.log2(error)
                     if not math.isclose(observed, computed, rel_tol=1e-12, abs_tol=1e-12) or observed < threshold:
                         raise ValueError(f"Invalid observed convergence: {method}, {n}")
                 display = "—" if observed is None else f"{observed:.4f}"
