@@ -65,6 +65,46 @@ def render(rows, environment, sha, url, lang):
     return "\n".join(lines)
 
 
+
+def plot_results(rows, output, lang):
+    """Log-log scaling with observed min/max envelopes, not confidence intervals."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fr = lang == "fr"
+    figures = output / "figures"
+    figures.mkdir(parents=True, exist_ok=True)
+    blocks = []
+    for grid, operation in itertools.product(("uniform", "nonuniform"), ("find", "scalar", "batch", "construct_search")):
+        fig, axes = plt.subplots(1, 3, figsize=(10, 3.5), sharey=True)
+        for ax, order in zip(axes, ("ascending", "descending", "shuffled")):
+            for strategy, color in zip(("binary", "cached", "uniform"), ("#0072B2", "#D55E00", "#009E73")):
+                if grid == "nonuniform" and strategy == "uniform":
+                    continue
+                for q, style in ((1025, "--"), (16385, "-")):
+                    ns = (65, 1025, 4097)
+                    values = [rows[(grid, order, str(n), str(q), strategy, operation)] for n in ns]
+                    med, low, high = zip(*values)
+                    ax.plot(ns, med, marker="o", linestyle=style, color=color, label=f"{strategy}, {q}")
+                    ax.fill_between(ns, low, high, color=color, alpha=0.10)
+            ax.set_xscale("log")
+            ax.set_yscale("log")
+            ax.set_title({"ascending":"Croissant","descending":"Décroissant","shuffled":"Mélangé"}[order] if fr else order)
+            ax.set_xlabel("Nœuds" if fr else "Knots")
+            ax.grid(True, which="major", alpha=.25)
+        axes[0].set_ylabel(("ns/objet" if fr else "ns/object") if operation == "construct_search" else ("ns/requête" if fr else "ns/query"))
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc="lower center", ncol=3, fontsize=8)
+        fig.tight_layout(rect=(0, .15, 1, 1))
+        name = f"benchmark-{lang}-{grid}-{operation}.svg"
+        fig.savefig(figures / name, bbox_inches="tight")
+        plt.close(fig)
+        caption = (f"{grid}, {operation} : médianes et enveloppes minimum–maximum." if fr else
+                   f"{grid}, {operation}: medians and minimum–maximum envelopes.")
+        blocks.append(f"```{{figure}} figures/{name}\n:alt: {caption}\n\n{caption}\n```\n")
+    return "\n".join(blocks)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reports", type=Path, required=True)
@@ -75,7 +115,9 @@ def main():
     rows, environment = load_evidence(args.reports, args.sha)
     for lang in ("en","fr"):
         (args.output / f"benchmark_results_{lang}.md").write_text(
-            render(rows, environment, args.sha, args.run_url, lang), encoding="utf-8")
+            render(rows, environment, args.sha, args.run_url, lang) + "\n" +
+            ("## Courbes de performance\n\n" if lang == "fr" else "## Performance curves\n\n") +
+            plot_results(rows, args.output, lang), encoding="utf-8")
 
 
 if __name__ == "__main__":
