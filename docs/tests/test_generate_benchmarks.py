@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from generate_benchmarks import EXPECTED, FIELDS, load_evidence, render
+from generate_benchmarks import EXPECTED, FIELDS, load_evidence, render, plot_results
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def test_complete_evidence(evidence):
     assert len(data) == 360
     for lang in ("en", "fr"):
         page = render(data, environment, "revision", "https://example.com/run", lang)
-        assert page.count("| ---: |") == 120
+        assert page.splitlines().count("| ---: | ---: | ---: | ---: | ---: |") == 24
         assert "test environment" in page
         assert "2 [1, 3]" in page
 
@@ -67,3 +67,15 @@ def test_empty_environment(evidence):
     (directory / "environment.txt").write_text("", encoding="utf-8")
     with pytest.raises(ValueError, match="environment"):
         load_evidence(directory, "revision")
+
+
+def test_plot_generation(evidence):
+    directory, rows = evidence
+    write_rows(directory, rows)
+    data, _ = load_evidence(directory, "revision")
+    for lang in ("en", "fr"):
+        page = plot_results(data, directory, lang)
+        assert page.count("```{figure}") == 8
+        files = list((directory / "figures").glob(f"benchmark-{lang}-*.svg"))
+        assert len(files) == 8
+        assert all("<svg" in path.read_text(encoding="utf-8") for path in files)
