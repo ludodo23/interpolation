@@ -715,3 +715,33 @@ TEST_CASE("Shared cached search is correct under concurrent queries", "[interval
     copy=cached;
     CHECK(copy.find(8.)==binary.find(8.));
 }
+
+
+namespace {
+template<class H,class Reference>
+void check_hermite_linear_and_throw(const H& linear,const H& strict,Reference reference) {
+    for(double edge:{linear.xdata().front(),linear.xdata().back()}) {
+        const auto expected=reference(edge);
+        check_hermite_sample(linear,edge,expected);
+        check_hermite_sample(strict,edge,expected);
+        for(double distance:{.125,.5}) {
+            const double q=edge+(edge==linear.xdata().front()?-distance:distance);
+            check_hermite_sample(linear,q,{expected.value+(q-edge)*expected.slope,expected.slope,0.});
+            CHECK_THROWS_AS(strict.eval(q),std::runtime_error);
+            CHECK_THROWS_AS(strict.derivative(q),std::runtime_error);
+            CHECK_THROWS_AS(strict.second_derivative(q),std::runtime_error);
+        }
+    }
+}
+}
+TEST_CASE("Hermite tangent extension and strict rejection at both boundaries",
+          "[hermite][extrapolation][regression]") {
+    const std::vector<double> knots{-1.5,-.5,0.,2.5};
+    const HermiteData c(knots,cubic_reference),q(knots,quintic_reference);
+    check_hermite_linear_and_throw(
+        Cubic(c.x,c.y,c.dy,ExtrapolationMode::Linear),
+        Cubic(c.x,c.y,c.dy,ExtrapolationMode::Throw),cubic_reference);
+    check_hermite_linear_and_throw(
+        Quintic(q.x,q.y,q.dy,q.d2y,ExtrapolationMode::Linear),
+        Quintic(q.x,q.y,q.dy,q.d2y,ExtrapolationMode::Throw),quintic_reference);
+}
