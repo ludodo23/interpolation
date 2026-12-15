@@ -79,3 +79,9 @@ endif()
 # -------------------------
 include(Catch)
 catch_discover_tests(test_interpolation)
+
+# Standalone timing baseline: deliberately do not inherit test instrumentation.
+add_executable(benchmark_interpolation benchmark_interpolation.cpp)
+target_link_libraries(benchmark_interpolation PRIVATE interpolation)
+add_test(NAME benchmark_interpolation_smoke COMMAND benchmark_interpolation --smoke)
+set_tests_properties(benchmark_interpolation_smoke PROPERTIES TIMEOUT 60)
