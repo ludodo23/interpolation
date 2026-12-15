@@ -1,10 +1,6 @@
 # Benchmarks
 
-Controlled performance measurements are not yet available for this commit. Unit-test durations are not benchmarks.
-
-Future reports will separate construction and evaluation, record hardware, compiler, build flags, Eigen configuration, dataset size, repetitions, median and dispersion, memory and numerical error. Scaling studies will use identical inputs and accuracy targets.
-
-
+Unit-test durations are not benchmarks. The measured results section, when available, is generated from same-revision CI evidence.
 
 ## Interval search and batch evaluation protocol
 
@@ -16,6 +12,17 @@ The existing Tracy workload is a correctness smoke test and a profiling aid, not
 - Separate construction from evaluation. Allocate inputs and output buffers outside evaluation timing. Compare scalar evaluation writing to a preallocated buffer against the raw batch overload writing to the same-sized buffer.
 - Vary knot and query counts independently. Warm up each workload, collect repeated steady-clock timings, report median and dispersion in ns/query (construction in ns/object). Validate results outside the timed region and retain observable outputs.
 - Record revision, hardware, operating system, compiler, build type, Eigen configuration and workload parameters. Do not impose wall-clock thresholds on shared CI runners. Report measured results, not inferred speedups; do not infer general performance from the affine scalar workload alone.
+
+### Reproduce the baseline
+
+```bash
+conan install . --build=missing -s build_type=Release -s compiler.cppstd=14
+cmake --preset conan-release
+cmake --build --preset conan-release --target benchmark_interpolation
+ctest --preset conan-release -R benchmark_interpolation_smoke -V
+```
+
+Run the benchmark_interpolation executable from its build directory and redirect stdout to benchmarks.csv. The full run uses 65, 1025 and 4097 knots, 1025 and 16385 queries, seed 19001, one warmup and nine timed repetitions. The cached search retains its state between repeated sequences, including the wrap from the last query to the first. Construction measures search objects (32 per repetition), including allocation and validation, but not destruction or interpolator construction. Memory consumption is not measured; numerical accuracy is checked against an absolute tolerance of 1e-12 rather than reported as a measured error distribution.
 
 ## Tracy profiling
 
