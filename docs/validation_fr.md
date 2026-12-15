@@ -1,6 +1,6 @@
 # Tests et couverture
 
-Le catalogue est extrait des déclarations Catch2. Les résultats proviennent des rapports JUnit de la CI du commit documenté. Un rapport absent ne constitue pas un succès.
+Le catalogue est extrait des déclarations Catch2. Les résultats proviennent des rapports JUnit, XML détaillés Catch2 et de couverture de la CI du commit documenté. Un rapport absent ne constitue pas un succès.
 
 Les tests vérifient notamment la reproduction polynomiale, l'exactitude nodale, les dérivées, les raccords, les conditions aux limites, les identités des bases, les métriques et les budgets de raffinement. Consulter les assertions pour les références et tolérances exactes.
 
@@ -74,4 +74,4 @@ En dimension deux, utiliser les axes (0, s, 2s, 3s), avec s_x = 2^k et s_y = 2^(
 
 ## Couverture
 
-Les mesures de couverture des lignes et des branches ne sont pas encore disponibles. Le nombre de tests réussis ne constitue pas une mesure de couverture.
+Les mesures de couverture des lignes, fonctions et branches brutes/filtrées sont publiées dans les [résultats CI](test_results.md), issus de la même exécution et révision (Linux GCC Debug, C++14, sans Eigen). Le filtrage exclut les branches throw et inaccessibles. Le nombre de tests réussis ne constitue pas une mesure de couverture ; la couverture ne prouve pas la correction numérique.
