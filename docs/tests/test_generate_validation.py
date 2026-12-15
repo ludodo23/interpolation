@@ -1,5 +1,5 @@
 """Synthetic evidence is used only in isolated temporary test directories."""
-import math
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -48,11 +48,13 @@ def evidence(tmp_path):
     return docs, reports, reports / "test-results-ubuntu-latest-eigen-False" / "scientific-results.xml"
 
 
-def run(evidence, strict=True):
+def run(evidence, strict=True, coverage=None):
     docs, reports, _ = evidence
     args = [sys.executable, str(docs / SCRIPT.name), "--reports", str(reports), "--sha", SHA]
     if strict:
         args.append("--require-reports")
+    if coverage is not None:
+        args.extend(['--coverage', str(coverage), '--require-coverage'])
     return subprocess.run(args, capture_output=True, text=True)
 
 
@@ -129,3 +131,51 @@ def test_local_preview_allows_missing_reports(evidence):
     result = run(evidence, strict=False)
     assert result.returncode == 0, result.stderr
     assert "Not available / Non disponible" in (evidence[0] / "test_results.md").read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def coverage(tmp_path):
+    folder = tmp_path / "coverage"
+    folder.mkdir()
+    (folder / "coverage-sha.txt").write_text(SHA)
+    raw = dict(line_covered=80, line_total=100, function_covered=9,
+               function_total=10, branch_covered=50, branch_total=100)
+    filtered = dict(raw, branch_covered=45, branch_total=75)
+    for name, report in (("coverage-summary.json", raw), ("coverage-filtered.json", filtered)):
+        (folder / name).write_text(json.dumps(report))
+    return folder
+
+
+def test_publish_coverage(evidence, coverage):
+    result = run(evidence, coverage=coverage)
+    assert result.returncode == 0, result.stderr
+    page = (evidence[0] / "test_results.md").read_text(encoding="utf-8")
+    assert "| Raw branches / Branches brutes | 50 | 100 | 50.0% |" in page
+    assert "| Filtered branches / Branches filtrées | 45 | 75 | 60.0% |" in page
+
+
+@pytest.mark.parametrize("fault, expected", [
+    ("missing", "Missing required coverage artifact"),
+    ("revision", "Coverage revision mismatch"),
+    ("invalid", "Invalid coverage counts"),
+    ("inconsistent", "Inconsistent coverage counts"),
+    ("branches", "Inconsistent filtered branch counts"),
+])
+def test_reject_invalid_coverage(evidence, coverage, fault, expected):
+    if fault == "missing":
+        shutil.rmtree(coverage)
+    elif fault == "revision":
+        (coverage / "coverage-sha.txt").write_text("wrong")
+    else:
+        path = coverage / "coverage-filtered.json"
+        report = json.loads(path.read_text())
+        if fault == "invalid":
+            report["line_covered"] = 101
+        elif fault == "inconsistent":
+            report["line_covered"] = 79
+        else:
+            report["branch_covered"] = 51
+        path.write_text(json.dumps(report))
+    result = run(evidence, coverage=coverage)
+    assert result.returncode != 0
+    assert expected in result.stderr
