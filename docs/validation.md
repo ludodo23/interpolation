@@ -2,9 +2,9 @@
 
 [Catalogue des tests / Test catalogue](test_catalogue.md) · [Résultats CI / CI results](test_results.md)
 
-The catalogue is generated from Catch2 source declarations. The results page is generated from JUnit artifacts of the CI run for the documented commit. Missing reports are explicitly unavailable. A passing test does not certify every possible input; durations are test runtimes, not controlled benchmarks.
+The catalogue is generated from Catch2 source declarations. The results page is generated from JUnit, detailed Catch2 XML and coverage artifacts of the CI run for the documented commit. Missing reports are explicitly unavailable. A passing test does not certify every possible input; durations are test runtimes, not controlled benchmarks.
 
-Le catalogue est extrait des déclarations Catch2. Les résultats proviennent des rapports JUnit de la CI du commit documenté. Un rapport absent n'est pas un succès. Les durées ne constituent pas des benchmarks contrôlés.
+Le catalogue est extrait des déclarations Catch2. Les résultats proviennent des rapports JUnit, XML détaillés Catch2 et de couverture de la CI du commit documenté. Un rapport absent n'est pas un succès. Les durées ne constituent pas des benchmarks contrôlés.
 
 | Family / Famille | Scientific objective / Objectif scientifique | Source |
 |---|---|---|
@@ -93,4 +93,4 @@ In two dimensions, use axes (0, s, 2s, 3s), with s_x = 2^k and s_y = 2^(-k), for
 
 ## Coverage
 
-Measured line and branch coverage is not yet available. Passing test counts are not coverage measurements.
+Measured line, function and raw/filtered branch coverage is published in [CI results](test_results.md), from the same CI run and revision (Linux GCC Debug, C++14, without Eigen). Filtered branches exclude throw and unreachable branches. Passing test counts are not coverage measurements; coverage is not a proof of numerical correctness.
