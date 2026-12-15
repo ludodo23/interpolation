@@ -5,6 +5,18 @@ Controlled performance measurements are not yet available for this commit. Unit-
 Future reports will separate construction and evaluation, record hardware, compiler, build flags, Eigen configuration, dataset size, repetitions, median and dispersion, memory and numerical error. Scaling studies will use identical inputs and accuracy targets.
 
 
+
+## Interval search and batch evaluation protocol
+
+The existing Tracy workload is a correctness smoke test and a profiling aid, not a timing baseline. Measure uninstrumented Release builds separately.
+
+- Binary search uses upper_bound (logarithmic search); cached search walks from an atomic last index (linear worst case, favorable locality); uniform search validates spacing at construction and uses arithmetic with a binary fallback when rounding prevents a valid bracket.
+- Use exactly representable dyadic uniform knots on [0,1] and strictly increasing nonuniform knots on the same domain. Do not construct uniform search on nonuniform grids.
+- Compare identical query arrays in ascending, descending and deterministic shuffled order. Include exact knots and endpoints in correctness checks; verify each interval against an independent bracket reference and each linear evaluation against an affine analytic function.
+- Separate construction from evaluation. Allocate inputs and output buffers outside evaluation timing. Compare scalar evaluation writing to a preallocated buffer against the raw batch overload writing to the same-sized buffer.
+- Vary knot and query counts independently. Warm up each workload, collect repeated steady-clock timings, report median and dispersion in ns/query (construction in ns/object). Validate results outside the timed region and retain observable outputs.
+- Record revision, hardware, operating system, compiler, build type, Eigen configuration and workload parameters. Do not impose wall-clock thresholds on shared CI runners. Report measured results, not inferred speedups; do not infer general performance from the affine scalar workload alone.
+
 ## Tracy profiling
 
 Configure a separate Release build with Conan:
