@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [tracy, asan, ubsan, coverage, perf]
+        tool: [tracy, asan, ubsan, perf]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,7 +19,7 @@ jobs:
           python-version: '3.12'
       - name: Install tools
         run: |
-          python -m pip install "conan>=2,<3" gcovr
+          python -m pip install "conan>=2,<3"
           conan profile detect --force
       - name: Configure dependencies
         run: conan install . --build=missing -s build_type=Debug -s compiler.cppstd=14 -o "&:${{ matrix.tool }}=True"
@@ -31,18 +31,13 @@ jobs:
         env:
           ASAN_OPTIONS: halt_on_error=1
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
-      - name: Generate coverage
-        if: matrix.tool == 'coverage'
-        run: |
-          mkdir -p reports
-          gcovr --root . --filter include/ --html-details reports/coverage.html --xml reports/coverage.xml --print-summary
       - name: Record performance smoke run
         if: matrix.tool == 'perf'
         run: |
           mkdir -p reports
           /usr/bin/time -v ctest --preset conan-debug --output-on-failure 2>&1 | tee reports/perf-smoke.txt
       - uses: actions/upload-artifact@v4
-        if: matrix.tool == 'coverage' || matrix.tool == 'perf'
+        if: matrix.tool == 'perf'
         with:
           name: instrumentation-${{ matrix.tool }}
           path: reports/

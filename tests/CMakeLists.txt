@@ -50,7 +50,7 @@ if(ENABLE_UBSAN)
 endif()
 
 if(ENABLE_COVERAGE)
-    target_compile_options(test_interpolation PRIVATE --coverage -O0)
+    target_compile_options(test_interpolation PRIVATE --coverage -O0 -fprofile-update=atomic)
     target_link_options(test_interpolation PRIVATE --coverage)
 endif()
 

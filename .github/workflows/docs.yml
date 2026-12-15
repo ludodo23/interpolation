@@ -1,8 +1,6 @@
 name: Deploy Docs
 
 on:
-  pull_request:
-    branches: [main]
   workflow_call:
   workflow_dispatch:
 
@@ -52,18 +50,35 @@ jobs:
       - name: Install Sphinx deps
         run: pip install -r docs/requirements.txt
 
+      - name: Test validation generator
+        run: |
+          python -m pip install pytest
+          python -m pytest -q docs/tests
+
       - name: Download CI reports
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
         uses: actions/download-artifact@v4
         with:
           pattern: test-results-*
           path: ci-reports
 
+      - name: Download coverage report
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: actions/download-artifact@v4
+        with:
+          name: instrumentation-coverage
+          path: ci-coverage
+
       - name: Generate validation pages
         env:
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           RUN_URL: ${{ format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}
-        run: python docs/generate_validation.py --reports ci-reports --sha "$SOURCE_SHA" --run-url "$RUN_URL"
+        run: |
+          strict=()
+          if [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            strict+=(--require-reports --require-coverage)
+          fi
+          python docs/generate_validation.py --reports ci-reports --coverage ci-coverage --sha "$SOURCE_SHA" --run-url "$RUN_URL" "${strict[@]}"
 
       - name: Build localized Sphinx sites
         run: python docs/build_localized.py --pdf
@@ -94,14 +109,14 @@ jobs:
           path: docs/_build/html
 
       - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs/_build/html
 
   deploy:
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
