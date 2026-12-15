@@ -1,6 +1,7 @@
 """Generate Sphinx validation pages from source tests and trusted CI artifacts."""
 import argparse
 import math
+import json
 import pathlib
 import re
 import xml.etree.ElementTree as ET
@@ -9,6 +10,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 parser = argparse.ArgumentParser()
 parser.add_argument("--reports", type=pathlib.Path)
+parser.add_argument("--coverage", type=pathlib.Path)
+parser.add_argument("--require-coverage", action="store_true")
 parser.add_argument("--sha", default="local")
 parser.add_argument("--require-reports", action="store_true", help="Require all six CI configurations")
 parser.add_argument("--run-url", default="")
@@ -234,4 +237,48 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
             reference, measured = conditioning[h]
             lines.append(f"| {h:g} | {reference:.10g} | {measured:.10g} | {abs(measured-reference)/reference:.3e} |")
         lines += [""]
+(DOCS / "test_results.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+# Coverage is measured separately from the six release configurations.
+lines += ["## Code coverage / Couverture du code", ""]
+if args.coverage is None or not args.coverage.is_dir():
+    if args.require_coverage:
+        raise ValueError("Missing required coverage artifact")
+    lines += ["Not available / Non disponible.", ""]
+else:
+    folder = args.coverage
+    if (folder / "coverage-sha.txt").read_text(encoding="utf-8-sig").strip() != args.sha:
+        raise ValueError("Coverage revision mismatch")
+    raw = json.loads((folder / "coverage-summary.json").read_text(encoding="utf-8"))
+    filtered = json.loads((folder / "coverage-filtered.json").read_text(encoding="utf-8"))
+    lines += ["Linux, GCC, Debug, C++14, Eigen disabled / désactivé; gcovr, include/.", "",
+              "Filtered branches exclude throw and unreachable branches / "
+              "Branches filtrées : exclusion des branches throw et inaccessibles.", "",
+              "Coverage is not a proof of numerical correctness / "
+              "La couverture ne prouve pas la correction numérique.", "",
+              "| Metric / Mesure | Covered / Couvert | Total | Coverage / Couverture |",
+              "|---|---:|---:|---:|"]
+    def counts(report, metric):
+        covered, total = report[metric + "_covered"], report[metric + "_total"]
+        if type(covered) is not int or type(total) is not int or not 0 <= covered <= total or total <= 0:
+            raise ValueError("Invalid coverage counts: " + metric)
+        return covered, total
+    for metric in ("line", "function"):
+        if counts(raw, metric) != counts(filtered, metric):
+            raise ValueError("Inconsistent coverage counts: " + metric)
+    rc, rt = counts(raw, "branch")
+    fc, ft = counts(filtered, "branch")
+    if fc > rc or ft > rt or ft-fc > rt-rc:
+        raise ValueError("Inconsistent filtered branch counts")
+    for label, report, metric in (
+        ("Lines / Lignes", raw, "line"),
+        ("Functions / Fonctions", raw, "function"),
+        ("Raw branches / Branches brutes", raw, "branch"),
+        ("Filtered branches / Branches filtrées", filtered, "branch"),
+    ):
+        covered, total = counts(report, metric)
+        lines.append(f"| {label} | {covered} | {total} | {100*covered/total:.1f}% |")
+    lines += ["", "Detailed reports: CI artifact instrumentation-coverage / "
+              "Rapports détaillés : artefact CI instrumentation-coverage.", ""]
 (DOCS / "test_results.md").write_text("\n".join(lines), encoding="utf-8")
