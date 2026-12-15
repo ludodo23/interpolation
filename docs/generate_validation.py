@@ -137,6 +137,9 @@ def convergence_svg(records, filename, selected):
     label(500, 280, "Dashed / Tirets : O(h^p)")
     ET.ElementTree(svg).write(filename, encoding="utf-8", xml_declaration=True)
 
+def figure_block(filename, caption):
+    return ["", "```{figure} figures/" + filename, "", caption, "```", ""]
+
 pattern = re.compile(r"SCIENTIFIC_CONVERGENCE,([A-Za-z]+),(\d+),([^,\s]+),(\d+),([^,\s]+),([^,\s]*)")
 for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
     for eigen in ("False", "True"):
@@ -191,19 +194,16 @@ for os in ("ubuntu-latest", "windows-latest", "macos-latest"):
         figure = DOCS / "figures" / f"scientific-convergence-{os}-eigen-{eigen}.svg"
         figure.parent.mkdir(parents=True, exist_ok=True)
         convergence_svg(records, figure, [m for m in methods if m not in spline_methods and m not in tensor_hermite_methods and m not in reconstructed_methods])
-        lines += ["", f"![Measured convergence and theoretical slopes / Convergence mesurée et pentes théoriques](figures/{figure.name})", ""]
+        lines += figure_block(figure.name, "Measured convergence and theoretical slopes / Convergence mesurée et pentes théoriques.")
         spline_figure = figure.with_name("splines-" + figure.name)
         convergence_svg(records, spline_figure, spline_methods)
-        lines += ["", "Spline references / Références splines: exp(x) (clamped, not-a-knot), sin(pi*x) (natural), cos(2*pi*x) (periodic).",
-                  f"![Spline convergence / Convergence des splines](figures/{spline_figure.name})", ""]
+        lines += figure_block(spline_figure.name, "Spline references / Références splines: exp(x) (clamped, not-a-knot), sin(pi*x) (natural), cos(2*pi*x) (periodic).")
         hermite_figure = figure.with_name("tensor-hermite-" + figure.name)
         convergence_svg(records, hermite_figure, tensor_hermite_methods)
-        lines += ["", "Tensor Hermite: exp(x+y/2), exact mixed nodal derivatives / dérivées nodales mixtes exactes.",
-                  f"![Tensor Hermite convergence / Convergence Hermite tensorielle](figures/{hermite_figure.name})", ""]
+        lines += figure_block(hermite_figure.name, "Tensor Hermite: exp(x+y/2), exact mixed nodal derivatives / dérivées nodales mixtes exactes.")
         reconstructed_figure = figure.with_name("reconstructed-hermite-" + figure.name)
         convergence_svg(records, reconstructed_figure, reconstructed_methods)
-        lines += ["", "Tensor Hermite: exp(x+y/2), reconstructed nodal derivatives / dérivées nodales reconstruites.",
-                  f"![Reconstructed Hermite convergence / Convergence Hermite reconstruite](figures/{reconstructed_figure.name})", ""]
+        lines += figure_block(reconstructed_figure.name, "Tensor Hermite: exp(x+y/2), reconstructed nodal derivatives / dérivées nodales reconstruites.")
         # Conditioning evidence shares the already verified report and revision.
         conditioning = {}
         for node in root.iter("Info"):
