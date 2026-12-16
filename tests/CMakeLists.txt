@@ -85,3 +85,8 @@ add_executable(benchmark_interpolation benchmark_interpolation.cpp)
 target_link_libraries(benchmark_interpolation PRIVATE interpolation)
 add_test(NAME benchmark_interpolation_smoke COMMAND benchmark_interpolation --smoke)
 set_tests_properties(benchmark_interpolation_smoke PROPERTIES TIMEOUT 60)
+
+# Compile and execute the getting-started examples in every test configuration.
+add_executable(getting_started_example getting_started_example.cpp)
+target_link_libraries(getting_started_example PRIVATE interpolation)
+add_test(NAME getting_started_example COMMAND getting_started_example)
