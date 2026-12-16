@@ -1,10 +1,19 @@
 <img src="assets/wordmark.png" alt="Interpolation wordmark" width="320">
 
-Scientific interpolation in a single C++14 header. One-dimensional methods are available; multidimensional and scattered-data methods are planned.
+Scientific interpolation in a single C++14 header. Supports one-dimensional, tensor-product, simplex, scattered-data and sparse-grid interpolation. The library is generic over value types, with optional Eigen integration.
 
 # Install
 
-Just copy the header file in your project.
+For direct use, add `include/` to your compiler's include path and include `interpolation.hpp`. C++14 or later is required.
+
+For an installed CMake package, use:
+
+```cmake
+find_package(interpolation CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE interpolation::interpolation)
+```
+
+The repository also provides a Conan 2 recipe for local package creation. Publication on Conan Center is not yet announced.
 
 # License 
 This project is licensed under the CeCILL-C license.
@@ -20,7 +29,7 @@ Full documentation is available [here](https://ludodo23.github.io/interpolation/
 PDF manuals: [English](https://ludodo23.github.io/interpolation/en/interpolation-en.pdf) · [Français](https://ludodo23.github.io/interpolation/fr/interpolation-fr.pdf).
 
 
-[Mathematical reference and planned interpolator catalogue](docs/INTERPOLATORS.md) — definitions, equations, stencils, regularity, numerical properties and roadmap.
+[Mathematical reference and interpolator catalogue](docs/INTERPOLATORS.md) — definitions, equations, stencils, regularity, numerical properties and roadmap.
 
 
 ## Theory and C++ courses / Cours de théorie et de pratique C++
