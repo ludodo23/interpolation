@@ -1,7 +1,7 @@
 # Prise en main — `interpolation.hpp`
 
 > Une bibliothèque C++ légère d’interpolation, composée d’un seul fichier d’en-tête, par [Ludovic Andrieux](https://github.com/ludodo23).  
-> Version : `0.4.0` — Licence : CeCILL-C
+> Licence : CeCILL-C — utilisez `interpolation::version()` pour identifier la version installée.
 
 ---
 
@@ -22,11 +22,20 @@ Puis incluez-le dans votre projet :
 
 > Nécessite **C++14** ou une version ultérieure.
 
+Pour un paquet CMake natif ou Conan installé, utilisez :
+
+```cmake
+find_package(interpolation CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE interpolation::interpolation)
+```
+
+La prise en charge d’Eigen est facultative ; le paquet doit être configuré avec Eigen activé pour les fonctionnalités de la bibliothèque qui en dépendent.
+
 ---
 
 ## Concepts clés
 
-La bibliothèque est entièrement **générique** (`template <typename T>`) : elle accepte `double`, `float` ou tout type vectoriel personnalisé (Eigen, glm, etc.) prenant en charge `+` et `* double`.
+La bibliothèque est entièrement **générique** (`template <typename T>`) : elle accepte `double`, `float` ou tout type vectoriel personnalisé (Eigen, glm, etc.) satisfaisant les exigences arithmétiques et de construction de l’interpolateur choisi. Pour des types portables, fournissez la copie, l’affectation, l’addition, la soustraction, les deux ordres de multiplication scalaire et la division scalaire si nécessaire.
 
 ---
 
@@ -54,7 +63,7 @@ auto ys = interp.eval_batch(xs);
 Par défaut, les valeurs sont **bornées** au domaine des données. Pour activer l’extrapolation :
 
 ```cpp
-LinearInterpolator<double> interp(x, y, /*extrapolate=*/true);
+LinearInterpolator<double> interp(x, y, ExtrapolationMode::Polynomial);
 ```
 
 ---
@@ -95,14 +104,14 @@ La stratégie par défaut est `LinearCachedIntervalSearch`, efficace pour les re
 |---|---|
 | `LinearCachedIntervalSearch` | Requêtes séquentielles / monotones (par défaut) |
 | `BinarySearchInterval` | Accès aléatoire, usage général |
-| `UniformGridIntervalSearch` | Données uniformément espacées — recherche en O(1) |
+| `UniformGridIntervalSearch` | Données uniformément espacées — O(1) nominal, repli dichotomique |
 
 ```cpp
 // Recherche dichotomique
 auto search = std::make_shared<BinarySearchInterval>(x);
 
-// Grille uniforme (la plus rapide lorsque le pas est constant)
-auto search = std::make_shared<UniformGridIntervalSearch>(x);
+// Autre possibilité, pour une grille uniforme :
+// auto search = std::make_shared<UniformGridIntervalSearch>(x);
 
 // Transmettre la stratégie à un interpolateur
 LinearInterpolator<double> interp(y, search);
@@ -125,7 +134,7 @@ CatmullRomInterpolator<Vec3> spline(x, y);
 Vec3 val = spline.eval(0.5);
 ```
 
-> Le type `T` doit prendre en charge `T * double` et `T + T`.
+> Les résultats arithmétiques doivent être convertibles en `T` ; la multiplication par zéro doit préserver la forme de la valeur.
 
 ---
 
@@ -141,7 +150,7 @@ std::cout << interpolation::version(); // version de la bibliothèque
 
 La bibliothèque lève `std::runtime_error` en cas d’entrée invalide (tailles incompatibles, abscisses non strictement croissantes, pointeurs nuls, etc.).
 
-La macro de gestion des erreurs peut être redéfinie avant l’inclusion du fichier d’en-tête :
+La macro de gestion des erreurs peut être redéfinie avant l’inclusion du fichier d’en-tête. Le gestionnaire ne doit pas retourner (il doit lever une exception ou terminer le programme) :
 
 ```cpp
 #define INTERP_ERROR(msg) myCustomHandler(msg)
@@ -159,4 +168,4 @@ La macro de gestion des erreurs peut être redéfinie avant l’inclusion du fic
 | `CubicHermiteInterpolator<T>` | Spline lisse, pentes fournies par l’utilisateur |
 | `BinarySearchInterval` | Recherche d’intervalle à usage général |
 | `LinearCachedIntervalSearch` | Rapide pour les requêtes séquentielles (par défaut) |
-| `UniformGridIntervalSearch` | O(1) pour les grilles uniformes |
+| `UniformGridIntervalSearch` | O(1) nominal pour les grilles uniformes, avec repli dichotomique |
