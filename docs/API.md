@@ -33,7 +33,7 @@ This inventory supplements the bilingual manuals and the declarations in interpo
 | SparseGridInterpolator<T,N> | (shared grid,values,M); from_function(shared grid,f,M) |
 | AdaptiveSparseGridInterpolator<T,N> | from_function(lower,upper,f,Options), from_function(lower,upper,f,norm,Options) |
 
-Legacy bool: true = Polynomial, false = None.
+Legacy bool: true = Polynomial, false = None. / Ancien paramètre booléen : true = Polynomial, false = None.
 
 ## Evaluation / Évaluation
 
@@ -113,15 +113,15 @@ For portable values, implement copy construction and assignment, addition, subtr
 
 | Family / Famille | Arithmetic and construction notes / Notes arithmétiques et de construction |
 |---|---|
-| Linear, Quadratic, Hermite 1D, Catmull-Rom | Weighted sums and differences for derivatives; shared samples and derivative arrays. |
-| Multilinear, RectilinearSimplex | Weighted sums and scaled differences for gradients. |
-| TensorLagrange, TensorHermite, Simplex, SimplexLagrange | Weighted sums; tensor Hermite from_values also builds derivative samples by weighted sums. |
-| QuadraticSpline, CubicSpline | Weighted sums and signed scalar weights; cubic construction solves scalar systems with generic right-hand sides. |
-| BSpline, TensorBSpline | Weighted sums of control coefficients; scalar-only Eigen fitting functions. |
-| IDW | Normalized weighted sums; no value norm needed. |
-| RBF | Weighted sums of coefficients; Eigen fit applies a scalar solution operator to generic samples. |
-| SparseGrid, AdaptiveSparseGrid | Weighted sums and hierarchical surplus subtraction; adaptive construction needs a scalar norm (custom overload for vectors). |
-| PiecewiseChebyshev | Eigen component conversion and consistent value dimensions; coefficient matrices and prototype determine output shape. |
+| Linear, Quadratic, Hermite 1D, Catmull-Rom | Weighted sums and differences for derivatives; shared samples and derivative arrays. / Sommes pondérées et différences pour les dérivées ; échantillons et tableaux de dérivées partagés. |
+| Multilinear, RectilinearSimplex | Weighted sums and scaled differences for gradients. / Sommes pondérées et différences mises à l'échelle pour les gradients. |
+| TensorLagrange, TensorHermite, Simplex, SimplexLagrange | Weighted sums; tensor Hermite from_values also builds derivative samples by weighted sums. / Sommes pondérées ; from_values de Hermite tensoriel construit aussi les échantillons de dérivées par sommes pondérées. |
+| QuadraticSpline, CubicSpline | Weighted sums and signed scalar weights; cubic construction solves scalar systems with generic right-hand sides. / Sommes pondérées et poids scalaires signés ; la construction cubique résout des systèmes scalaires à seconds membres génériques. |
+| BSpline, TensorBSpline | Weighted sums of control coefficients; scalar-only Eigen fitting functions. / Sommes pondérées des coefficients de contrôle ; fonctions d'ajustement Eigen limitées aux scalaires. |
+| IDW | Normalized weighted sums; no value norm needed. / Sommes pondérées normalisées ; aucune norme des valeurs nécessaire. |
+| RBF | Weighted sums of coefficients; Eigen fit applies a scalar solution operator to generic samples. / Sommes pondérées des coefficients ; l'ajustement Eigen applique un opérateur de résolution scalaire aux échantillons génériques. |
+| SparseGrid, AdaptiveSparseGrid | Weighted sums and hierarchical surplus subtraction; adaptive construction needs a scalar norm (custom overload for vectors). / Sommes pondérées et soustraction des surplus hiérarchiques ; la construction adaptative nécessite une norme à résultat scalaire (surcharge personnalisée pour les vecteurs). |
+| PiecewiseChebyshev | Eigen component conversion and consistent value dimensions; coefficient matrices and prototype determine output shape. / Conversion des composantes Eigen et dimensions cohérentes des valeurs ; les matrices de coefficients et le prototype déterminent la forme du résultat. |
 
 Raw batches assign to existing output objects. Vector-returning batches and gradient arrays have their own construction requirements; do not infer universal default-constructibility requirements from raw output storage. / Les lots bruts affectent des objets de sortie existants. Les lots retournant un vecteur et les tableaux de gradient ont leurs propres exigences de construction ; ne pas déduire une exigence universelle de construction par défaut du stockage de sortie brut.
 
