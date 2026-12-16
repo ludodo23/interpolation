@@ -1,7 +1,7 @@
 # Getting Started — `interpolation.hpp`
 
 > A lightweight, header-only C++ interpolation library by [Ludovic Andrieux](https://github.com/ludodo23).  
-> Version: `0.4.0` — License: CeCILL-C
+> License: CeCILL-C — use `interpolation::version()` to identify the installed version.
 
 ---
 
@@ -22,11 +22,20 @@ Then include it in your project:
 
 > Requires **C++14** or later.
 
+For an installed native CMake or Conan package, use:
+
+```cmake
+find_package(interpolation CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE interpolation::interpolation)
+```
+
+Eigen support is optional; the package must be configured with Eigen enabled for Eigen-dependent library features.
+
 ---
 
 ## Key Concepts
 
-The library is fully **generic** (`template <typename T>`): it works with `double`, `float`, or any custom vector type (Eigen, glm, etc.) as long as it supports `+` and `* double`.
+The library is fully **generic** (`template <typename T>`): it works with `double`, `float`, or any custom vector type (Eigen, glm, etc.) when it satisfies the arithmetic and construction requirements of the selected interpolator. For portable types, provide copying, assignment, addition, subtraction, both scalar multiplication orders and scalar division where needed.
 
 ---
 
@@ -54,7 +63,7 @@ auto ys = interp.eval_batch(xs);
 By default, values are **clamped** to the data range. To enable extrapolation:
 
 ```cpp
-LinearInterpolator<double> interp(x, y, /*extrapolate=*/true);
+LinearInterpolator<double> interp(x, y, ExtrapolationMode::Polynomial);
 ```
 
 ---
@@ -95,14 +104,14 @@ The default strategy is `LinearCachedIntervalSearch`, which is efficient for seq
 |---|---|
 | `LinearCachedIntervalSearch` | Sequential / monotonic queries (default) |
 | `BinarySearchInterval` | Random access, general purpose |
-| `UniformGridIntervalSearch` | Uniformly spaced data — O(1) lookup |
+| `UniformGridIntervalSearch` | Uniformly spaced data — nominal O(1), binary fallback |
 
 ```cpp
 // Binary search
 auto search = std::make_shared<BinarySearchInterval>(x);
 
-// Uniform grid (fastest when spacing is constant)
-auto search = std::make_shared<UniformGridIntervalSearch>(x);
+// Alternatively, for a uniform grid:
+// auto search = std::make_shared<UniformGridIntervalSearch>(x);
 
 // Pass the strategy to any interpolator
 LinearInterpolator<double> interp(y, search);
@@ -125,7 +134,7 @@ CatmullRomInterpolator<Vec3> spline(x, y);
 Vec3 val = spline.eval(0.5);
 ```
 
-> The type `T` must support `T * double` and `T + T`.
+> Arithmetic results must be convertible to `T`; multiplication by zero must preserve the value shape.
 
 ---
 
@@ -141,7 +150,7 @@ std::cout << interpolation::version(); // library version
 
 The library throws `std::runtime_error` on invalid input (mismatched sizes, non-strictly-increasing x, null pointers, etc.).
 
-You can override the error macro before including the header:
+You can override the error macro before including the header. The handler must not return (it must throw or terminate):
 
 ```cpp
 #define INTERP_ERROR(msg) myCustomHandler(msg)
@@ -159,4 +168,4 @@ You can override the error macro before including the header:
 | `CubicHermiteInterpolator<T>` | Smooth spline, user-provided slopes |
 | `BinarySearchInterval` | General-purpose interval search |
 | `LinearCachedIntervalSearch` | Fast for sequential queries (default) |
-| `UniformGridIntervalSearch` | O(1) for uniform grids |
+| `UniformGridIntervalSearch` | Nominal O(1) for uniform grids, with binary fallback |
