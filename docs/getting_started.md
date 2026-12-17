@@ -1,7 +1,7 @@
 # Getting Started — `interpolation.hpp`
 
 > A lightweight, header-only C++ interpolation library by [Ludovic Andrieux](https://github.com/ludodo23).  
-> Version: `0.4.0` — License: CeCILL-C
+> License: CeCILL-C — use `interpolation::version()` to identify the installed version.
 
 ---
 
@@ -14,19 +14,26 @@ This is a **header-only** library — no build step required. Just copy the file
 git clone https://github.com/ludodo23/interpolation.git
 ```
 
-Then include it in your project:
+Add the repository’s `include/` directory to your compiler include path, then include:
 
 ```cpp
-#include "interpolation/include/interpolation.hpp"
+#include "interpolation.hpp"
 ```
 
 > Requires **C++14** or later.
+
+For an installed native CMake or Conan package, use:
+
+```cmake
+find_package(interpolation CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE interpolation::interpolation)
+```
 
 ---
 
 ## Key Concepts
 
-The library is fully **generic** (`template <typename T>`): it works with `double`, `float`, or any custom vector type (Eigen, glm, etc.) as long as it supports `+` and `* double`.
+The library is fully **generic** (`template <typename T>`): it works with `double`, `float`, or any custom vector type (Eigen, glm, etc.) provided the type satisfies the operations required by the chosen method. These can include addition, subtraction, scalar multiplication and division. Prefer types supporting both `T * double` and `double * T`. Keep shared sample storage immutable through all aliases.
 
 ---
 
@@ -51,10 +58,10 @@ std::vector<double> xs = {0.5, 1.5, 2.5};
 auto ys = interp.eval_batch(xs);
 ```
 
-By default, values are **clamped** to the data range. To enable extrapolation:
+By default, `ExtrapolationMode::None` extends the endpoint values as constants. Select `Linear` for tangent continuation, `Polynomial` for boundary-polynomial continuation, or `Throw` to reject out-of-domain queries. For linear interpolation, the two nonconstant continuations coincide:
 
 ```cpp
-LinearInterpolator<double> interp(x, y, /*extrapolate=*/true);
+LinearInterpolator<double> extrapolated(x, y, ExtrapolationMode::Linear);
 ```
 
 ---
@@ -95,17 +102,18 @@ The default strategy is `LinearCachedIntervalSearch`, which is efficient for seq
 |---|---|
 | `LinearCachedIntervalSearch` | Sequential / monotonic queries (default) |
 | `BinarySearchInterval` | Random access, general purpose |
-| `UniformGridIntervalSearch` | Uniformly spaced data — O(1) lookup |
+| `UniformGridIntervalSearch` | Uniformly spaced data — nominal O(1), binary fallback |
 
 ```cpp
 // Binary search
-auto search = std::make_shared<BinarySearchInterval>(x);
+auto binary = std::make_shared<BinarySearchInterval>(x);
 
-// Uniform grid (fastest when spacing is constant)
-auto search = std::make_shared<UniformGridIntervalSearch>(x);
+// Uniform grid (requires uniform spacing)
+auto uniform = std::make_shared<UniformGridIntervalSearch>(x);
 
-// Pass the strategy to any interpolator
-LinearInterpolator<double> interp(y, search);
+// Pass a strategy to an interpolator supporting shared interval search
+LinearInterpolator<double> binary_interp(y, binary);
+LinearInterpolator<double> uniform_interp(y, uniform);
 ```
 
 ---
@@ -125,7 +133,7 @@ CatmullRomInterpolator<Vec3> spline(x, y);
 Vec3 val = spline.eval(0.5);
 ```
 
-> The type `T` must support `T * double` and `T + T`.
+> Requirements depend on the interpolation method. Enable Eigen support when using the library’s optional Eigen-specific facilities.
 
 ---
 
@@ -141,7 +149,7 @@ std::cout << interpolation::version(); // library version
 
 The library throws `std::runtime_error` on invalid input (mismatched sizes, non-strictly-increasing x, null pointers, etc.).
 
-You can override the error macro before including the header:
+You can override the error macro before including the header. The handler must not return, and the macro definition must be consistent across translation units:
 
 ```cpp
 #define INTERP_ERROR(msg) myCustomHandler(msg)
@@ -159,4 +167,4 @@ You can override the error macro before including the header:
 | `CubicHermiteInterpolator<T>` | Smooth spline, user-provided slopes |
 | `BinarySearchInterval` | General-purpose interval search |
 | `LinearCachedIntervalSearch` | Fast for sequential queries (default) |
-| `UniformGridIntervalSearch` | O(1) for uniform grids |
+| `UniformGridIntervalSearch` | Nominal O(1) for uniform grids, with binary fallback |

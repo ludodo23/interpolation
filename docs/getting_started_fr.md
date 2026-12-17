@@ -1,7 +1,7 @@
 # Prise en main — `interpolation.hpp`
 
 > Une bibliothèque C++ légère d’interpolation, composée d’un seul fichier d’en-tête, par [Ludovic Andrieux](https://github.com/ludodo23).  
-> Version : `0.4.0` — Licence : CeCILL-C
+> Licence : CeCILL-C — utilisez `interpolation::version()` pour identifier la version installée.
 
 ---
 
@@ -14,19 +14,26 @@ Cette bibliothèque est **header-only** : aucune compilation préalable n’est 
 git clone https://github.com/ludodo23/interpolation.git
 ```
 
-Puis incluez-le dans votre projet :
+Ajoutez le répertoire `include/` du dépôt aux chemins d’inclusion du compilateur, puis incluez :
 
 ```cpp
-#include "interpolation/include/interpolation.hpp"
+#include "interpolation.hpp"
 ```
 
 > Nécessite **C++14** ou une version ultérieure.
+
+Pour un paquet CMake natif ou Conan installé, utilisez :
+
+```cmake
+find_package(interpolation CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE interpolation::interpolation)
+```
 
 ---
 
 ## Concepts clés
 
-La bibliothèque est entièrement **générique** (`template <typename T>`) : elle accepte `double`, `float` ou tout type vectoriel personnalisé (Eigen, glm, etc.) prenant en charge `+` et `* double`.
+La bibliothèque est entièrement **générique** (`template <typename T>`) : elle accepte `double`, `float` ou tout type vectoriel personnalisé (Eigen, glm, etc.) satisfaisant les opérations requises par la méthode choisie : addition, soustraction, multiplication scalaire et division selon les cas. Privilégiez les types prenant en charge `T * double` et `double * T`. Les données partagées doivent rester immuables via tous leurs alias.
 
 ---
 
@@ -51,10 +58,10 @@ std::vector<double> xs = {0.5, 1.5, 2.5};
 auto ys = interp.eval_batch(xs);
 ```
 
-Par défaut, les valeurs sont **bornées** au domaine des données. Pour activer l’extrapolation :
+Par défaut, `ExtrapolationMode::None` prolonge les valeurs aux extrémités par des constantes. Choisissez `Linear` pour le prolongement tangent, `Polynomial` pour le prolongement du polynôme de bord ou `Throw` pour rejeter les requêtes hors domaine. Pour l’interpolation linéaire, les deux prolongements non constants coïncident :
 
 ```cpp
-LinearInterpolator<double> interp(x, y, /*extrapolate=*/true);
+LinearInterpolator<double> extrapolated(x, y, ExtrapolationMode::Linear);
 ```
 
 ---
@@ -95,17 +102,18 @@ La stratégie par défaut est `LinearCachedIntervalSearch`, efficace pour les re
 |---|---|
 | `LinearCachedIntervalSearch` | Requêtes séquentielles / monotones (par défaut) |
 | `BinarySearchInterval` | Accès aléatoire, usage général |
-| `UniformGridIntervalSearch` | Données uniformément espacées — recherche en O(1) |
+| `UniformGridIntervalSearch` | Données uniformément espacées — O(1) nominal, repli dichotomique |
 
 ```cpp
 // Recherche dichotomique
-auto search = std::make_shared<BinarySearchInterval>(x);
+auto binary = std::make_shared<BinarySearchInterval>(x);
 
-// Grille uniforme (la plus rapide lorsque le pas est constant)
-auto search = std::make_shared<UniformGridIntervalSearch>(x);
+// Grille uniforme (nécessite un pas constant)
+auto uniform = std::make_shared<UniformGridIntervalSearch>(x);
 
-// Transmettre la stratégie à un interpolateur
-LinearInterpolator<double> interp(y, search);
+// Transmettre une stratégie à un interpolateur acceptant la recherche partagée
+LinearInterpolator<double> binary_interp(y, binary);
+LinearInterpolator<double> uniform_interp(y, uniform);
 ```
 
 ---
@@ -125,7 +133,7 @@ CatmullRomInterpolator<Vec3> spline(x, y);
 Vec3 val = spline.eval(0.5);
 ```
 
-> Le type `T` doit prendre en charge `T * double` et `T + T`.
+> Les exigences dépendent de la méthode. Activez le support Eigen pour utiliser les fonctionnalités optionnelles propres à Eigen.
 
 ---
 
@@ -141,7 +149,7 @@ std::cout << interpolation::version(); // version de la bibliothèque
 
 La bibliothèque lève `std::runtime_error` en cas d’entrée invalide (tailles incompatibles, abscisses non strictement croissantes, pointeurs nuls, etc.).
 
-La macro de gestion des erreurs peut être redéfinie avant l’inclusion du fichier d’en-tête :
+La macro de gestion des erreurs peut être redéfinie avant l’inclusion du fichier d’en-tête. Le gestionnaire ne doit pas retourner et la définition doit être identique dans toutes les unités de traduction :
 
 ```cpp
 #define INTERP_ERROR(msg) myCustomHandler(msg)
@@ -159,4 +167,4 @@ La macro de gestion des erreurs peut être redéfinie avant l’inclusion du fic
 | `CubicHermiteInterpolator<T>` | Spline lisse, pentes fournies par l’utilisateur |
 | `BinarySearchInterval` | Recherche d’intervalle à usage général |
 | `LinearCachedIntervalSearch` | Rapide pour les requêtes séquentielles (par défaut) |
-| `UniformGridIntervalSearch` | O(1) pour les grilles uniformes |
+| `UniformGridIntervalSearch` | O(1) nominal pour les grilles uniformes, avec repli dichotomique |
