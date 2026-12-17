@@ -1,10 +1,10 @@
 <img src="assets/wordmark.png" alt="Interpolation wordmark" width="320">
 
-Scientific interpolation in a single C++14 header. Includes one-dimensional, tensor-product, simplex, scattered-data and sparse-grid interpolation methods. Eigen support is optional.
+Scientific interpolation in a single C++14 header. Supports one-dimensional, tensor-product, simplex, scattered-data and sparse-grid interpolation. The library is generic over value types, with optional Eigen integration.
 
 # Install
 
-Copy `include/interpolation.hpp` into your project for header-only use (C++14 or later).
+For direct use, add `include/` to your compiler's include path and include `interpolation.hpp`. C++14 or later is required.
 
 For a native CMake installation:
 
@@ -14,7 +14,14 @@ cmake --build build --config Release
 cmake --install build --config Release --prefix /path/to/install
 ```
 
-Consumers can use `find_package(interpolation CONFIG REQUIRED)` and link `interpolation::interpolation`. See the [getting started guide](https://ludodo23.github.io/interpolation/en/getting_started.html) for configuration and Conan development instructions.
+For an installed CMake package, use:
+
+```cmake
+find_package(interpolation CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE interpolation::interpolation)
+```
+
+The repository also provides a Conan 2 recipe for local package creation. Publication on Conan Center is not yet announced.
 
 # License 
 This project is licensed under the CeCILL-C license.
