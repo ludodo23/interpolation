@@ -7,7 +7,7 @@ from pathlib import Path
 project   = "interpolation"
 copyright = "2026, Ludovic Andrieux"
 author    = "Ludovic Andrieux"
-release   = "0.4.0"
+release   = "1.0.0"
 
 # -- Extensions ---------------------------------------------------------------
 extensions = [

@@ -1,7 +1,7 @@
 # Prise en main — `interpolation.hpp`
 
 > Une bibliothèque C++ légère d’interpolation, composée d’un seul fichier d’en-tête, par [Ludovic Andrieux](https://github.com/ludodo23).  
-> Version : `0.4.0` — Licence : CeCILL-C
+> Version : `1.0.0` — Licence : CeCILL-C
 
 ---
 
