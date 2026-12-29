@@ -1,10 +1,9 @@
 name: C++ CI - Conan Install, Build, Create
 
 on:
-  push:
-    branches: ["main"]
   pull_request:
     branches: ["main"]
+    types: [closed]
 
 permissions:
   contents: read
@@ -12,6 +11,7 @@ permissions:
 
 jobs:
   build:
+    if: github.event.pull_request.merged == true
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -121,6 +121,7 @@ jobs:
         run: conan create . --build=missing -o "&:with_eigen=${{ matrix.eigen }}" -s build_type=Release -s compiler.cppstd=14
 
   coverage:
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -151,7 +152,7 @@ jobs:
 
   documentation:
     needs: [build, coverage]
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: github.event.pull_request.merged == true
     permissions:
       contents: read
       actions: read
