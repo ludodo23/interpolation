@@ -1,11 +1,12 @@
 name: Package consumers
 on:
   pull_request:
-  push:
     branches: [main]
+    types: [closed]
   workflow_dispatch:
 jobs:
   packaging:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

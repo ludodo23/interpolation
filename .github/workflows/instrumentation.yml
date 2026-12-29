@@ -1,12 +1,13 @@
 name: Development instrumentation
 on:
   pull_request:
-  push:
     branches: [main]
+    types: [closed]
   workflow_dispatch:
 
 jobs:
   instrumentation:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
