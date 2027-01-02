@@ -2,7 +2,6 @@ from conan import ConanFile
 from conan.tools.files import copy
 from conan.tools.cmake import cmake_layout, CMake, CMakeToolchain, CMakeDeps
 from conan.tools.build import check_min_cppstd
-import re
 from pathlib import Path
 
 
@@ -17,7 +16,7 @@ class InterpolationConan(ConanFile):
 
     settings = "os", "arch", "compiler", "build_type"
 
-    exports_sources = "include/*", "include/interpolation/*", "tests/*", "cmake/*", "CMakeLists.txt", "LICENSE.en", "LICENSE.fr"
+    exports_sources = "include/*", "include/interpolation/*", "tests/*", "cmake/*", "CMakeLists.txt", "VERSION", "LICENSE.en", "LICENSE.fr"
     no_copy_source = True
 
     # -------------------------
@@ -42,12 +41,8 @@ class InterpolationConan(ConanFile):
     }
 
     def set_version(self):
-        header = Path(self.recipe_folder) / "include" / "interpolation" / "core.hpp"
-        content = header.read_text()
-
-        version = re.search(r'INTERPOLATION_VERSION\s+"(.+)"', content)
-        if version:
-            self.version = version.group(1)
+        with open("VERSION") as f:
+            self.version = f.read().strip()
 
     def requirements(self):
         if self.options.with_eigen:

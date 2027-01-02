@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
-file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/include/interpolation/core.hpp" version_line REGEX "^#define INTERPOLATION_VERSION ")
-string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" interpolation_version "${version_line}")
-project(interpolation VERSION ${interpolation_version} LANGUAGES CXX)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" PROJECT_VERSION)
+project(interpolation VERSION ${PROJECT_VERSION} LANGUAGES CXX)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
