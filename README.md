@@ -1,10 +1,10 @@
 <img src="assets/wordmark.png" alt="Interpolation wordmark" width="320">
 
-Scientific interpolation in a single C++14 header. Supports one-dimensional, tensor-product, simplex, scattered-data and sparse-grid interpolation. The library is generic over value types, with optional Eigen integration.
+Scientific interpolation in C++14 headers. Supports one-dimensional, tensor-product, simplex, scattered-data and sparse-grid interpolation. The library is generic over value types, with optional Eigen integration.
 
 # Install
 
-For direct use, add `include/` to your compiler's include path and include `interpolation.hpp`. C++14 or later is required.
+For direct use, add `include/` to your compiler's include path and include `interpolation.hpp` (umbrella header). Modular headers live in `include/interpolation/` (`core.hpp`, `interp1d.hpp`, `interp2d.hpp`, `interp3d.hpp`, `interpnd.hpp`, `tensor.hpp`) and can be included individually. C++14 or later is required.
 
 For a native CMake installation:
 

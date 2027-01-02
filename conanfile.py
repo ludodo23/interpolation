@@ -17,7 +17,7 @@ class InterpolationConan(ConanFile):
 
     settings = "os", "arch", "compiler", "build_type"
 
-    exports_sources = "include/*", "tests/*", "cmake/*", "CMakeLists.txt", "LICENSE.en", "LICENSE.fr"
+    exports_sources = "include/*", "include/interpolation/*", "tests/*", "cmake/*", "CMakeLists.txt", "LICENSE.en", "LICENSE.fr"
     no_copy_source = True
 
     # -------------------------
@@ -42,7 +42,7 @@ class InterpolationConan(ConanFile):
     }
 
     def set_version(self):
-        header = Path(self.recipe_folder) / "include" / "interpolation.hpp"
+        header = Path(self.recipe_folder) / "include" / "interpolation" / "core.hpp"
         content = header.read_text()
 
         version = re.search(r'INTERPOLATION_VERSION\s+"(.+)"', content)
@@ -91,7 +91,7 @@ class InterpolationConan(ConanFile):
             cmake.ctest(cli_args=["--output-on-failure"])
 
     def package(self):
-        copy(self, "interpolation.hpp", src=Path(self.source_folder) / "include",
+        copy(self, "*", src=Path(self.source_folder) / "include",
              dst=Path(self.package_folder) / "include")
 
         copy(self, "LICENSE.*", src=self.source_folder,
