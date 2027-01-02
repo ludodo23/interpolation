@@ -22,7 +22,17 @@
  */
 
 #pragma once
+// The version header is generated from the root VERSION file by CMake or Conan
+// and is never checked in. Direct header-only usage without it falls back to
+// an "unknown" version string.
+#if defined(__has_include)
+#if __has_include("interpolation/version.hpp")
 #include "interpolation/version.hpp"
+#endif
+#endif
+#ifndef INTERPOLATION_VERSION
+#define INTERPOLATION_VERSION "unknown"
+#endif
 #include <cstddef>
 #include <atomic>
 #include <array>

@@ -26,10 +26,12 @@ The repository also provides a Conan 2 recipe for local package creation. Public
 # Version
 
 The package version is defined in the root `VERSION` file (single source of
-truth, same pattern as `ode`). CMake generates `interpolation/version.hpp`
-from it at configure time and installs the generated header. The checked-in
-`include/interpolation/version.hpp` keeps direct header-only usage working
-and is verified in sync with `VERSION` at configure time.
+truth, same pattern as `ode`). No version header is checked in: CMake
+generates `interpolation/version.hpp` from `VERSION` at configure time and
+Conan generates it at package time, both using `cmake/version.hpp.in`; the
+generated header is installed and packaged. Direct header-only usage without
+the generated header on the include path gets `INTERPOLATION_VERSION` =
+"unknown".
 
 # License 
 This project is licensed under the CeCILL-C license.
