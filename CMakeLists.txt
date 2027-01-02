@@ -1,6 +1,19 @@
 cmake_minimum_required(VERSION 3.16)
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" PROJECT_VERSION)
 project(interpolation VERSION ${PROJECT_VERSION} LANGUAGES CXX)
+
+# Version header is generated from the root VERSION file (single source of
+# truth, same pattern as ode). The checked-in include/interpolation/version.hpp
+# keeps direct header-only usage working and must stay in sync with VERSION.
+set(INTERPOLATION_VERSION "${PROJECT_VERSION}")
+configure_file(cmake/version.hpp.in
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/interpolation/version.hpp" @ONLY)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/include/interpolation/version.hpp" version_header_line REGEX "^#define INTERPOLATION_VERSION ")
+string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" checked_in_version "${version_header_line}")
+if(NOT checked_in_version STREQUAL PROJECT_VERSION)
+    message(FATAL_ERROR "include/interpolation/version.hpp (${checked_in_version}) is out of sync with VERSION (${PROJECT_VERSION}). Regenerate the checked-in header from cmake/version.hpp.in.")
+endif()
+
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
@@ -24,6 +37,7 @@ add_library(interpolation INTERFACE)
 add_library(interpolation::interpolation ALIAS interpolation)
 target_compile_features(interpolation INTERFACE cxx_std_14)
 target_include_directories(interpolation INTERFACE
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/generated>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
@@ -45,7 +59,10 @@ endif()
  
 install(TARGETS interpolation EXPORT interpolationTargets)
 install(FILES include/interpolation.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(DIRECTORY include/interpolation DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY include/interpolation DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    PATTERN "version.hpp" EXCLUDE)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/generated/interpolation/version.hpp"
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/interpolation)
 install(FILES LICENSE.en LICENSE.fr DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/interpolation)
 set(config_dir "${CMAKE_INSTALL_LIBDIR}/cmake/interpolation")
 install(EXPORT interpolationTargets NAMESPACE interpolation:: DESTINATION "${config_dir}")

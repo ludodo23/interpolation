@@ -23,6 +23,14 @@ target_link_libraries(my_target PRIVATE interpolation::interpolation)
 
 The repository also provides a Conan 2 recipe for local package creation. Publication on Conan Center is not yet announced.
 
+# Version
+
+The package version is defined in the root `VERSION` file (single source of
+truth, same pattern as `ode`). CMake generates `interpolation/version.hpp`
+from it at configure time and installs the generated header. The checked-in
+`include/interpolation/version.hpp` keeps direct header-only usage working
+and is verified in sync with `VERSION` at configure time.
+
 # License 
 This project is licensed under the CeCILL-C license.
 

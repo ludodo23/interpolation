@@ -22,6 +22,7 @@
  */
 
 #pragma once
+#include "interpolation/version.hpp"
 #include <cstddef>
 #include <atomic>
 #include <array>
@@ -56,8 +57,6 @@
 #else
 #define INTERPOLATION_DETAIL_ZONE(name) ((void)0)
 #endif
-
-#define INTERPOLATION_VERSION "1.0.0"
 
 /// @brief Interpolation module.
 namespace interpolation {
