@@ -17,16 +17,12 @@ class InterpolationTestConan(ConanFile):
         tc.variables["EXPECT_EIGEN"] = bool(dep.options.with_eigen)
         tc.generate()
         root = Path(dep.package_folder)
-        headers = list((root / "include").rglob("*.hpp"))
-        versions = set()
-        for header in headers:
-            match = re.search(r'#define INTERPOLATION_VERSION\s+"([^"]+)"',
-                              header.read_text(encoding="utf-8"))
-            if match:
-                versions.add(match.group(1))
-        if versions != {str(dep.ref.version)}:
-            raise RuntimeError(f"Packaged header version {versions} differs from "
-                               f"package version {dep.ref.version}")
+        header = root / "include" / "interpolation" / "version.hpp"
+        match = re.search(r'#define INTERPOLATION_VERSION\s+"([^"]+)"',
+                          header.read_text(encoding="utf-8"))
+        if not match or match.group(1) != str(dep.ref.version):
+            raise RuntimeError(f"Packaged version header differs from package "
+                               f"version {dep.ref.version}")
         for name in ("LICENSE.en", "LICENSE.fr"):
             if not (root / "licenses" / name).is_file():
                 raise RuntimeError("Missing packaged license: " + name)

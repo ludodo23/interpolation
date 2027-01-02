@@ -34,6 +34,13 @@ class InterpolationConan(ConanFile):
     def package(self):
         copy(self, "*", src=Path(self.source_folder) / "include",
              dst=Path(self.package_folder) / "include")
+        # Generate the version header from VERSION (never checked in), using
+        # the same template as CMake.
+        version = (Path(self.source_folder) / "VERSION").read_text().strip()
+        template = (Path(self.source_folder) / "cmake" / "version.hpp.in").read_text()
+        version_header = Path(self.package_folder) / "include" / "interpolation" / "version.hpp"
+        version_header.parent.mkdir(parents=True, exist_ok=True)
+        version_header.write_text(template.replace("@INTERPOLATION_VERSION@", version))
         copy(self, "LICENSE.*", src=self.source_folder,
              dst=Path(self.package_folder) / "licenses")
 

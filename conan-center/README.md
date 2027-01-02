@@ -15,8 +15,9 @@ Contents:
 
 The recipe targets **1.0.0** (issue #70). The root `VERSION` file is the
 single source of truth for the package version (same pattern as `ode`);
-keep `version` here and in `config.yml` aligned with it, and keep the public
-`INTERPOLATION_VERSION` macro in sync (enforced by the root `test_package`).
+keep `version` here and in `config.yml` aligned with it. No version header
+is checked in: `package()` generates `interpolation/version.hpp` from
+`VERSION` using `cmake/version.hpp.in`.
 
 ## Prerequisites before opening the PR
 
