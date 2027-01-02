@@ -13,14 +13,16 @@ Contents:
 - `test_package/` — consumer test (CMake `find_package`, version and license
   checks, build and run).
 
+The recipe targets **1.0.0** (issue #70). The root `VERSION` file is the
+single source of truth for the package version (same pattern as `ode`);
+keep `version` here and in `config.yml` aligned with it, and keep the public
+`INTERPOLATION_VERSION` macro in sync (enforced by the root `test_package`).
+
 ## Prerequisites before opening the PR
 
-1. Create the GitHub tag matching the recipe version, e.g. `v0.4.0` — the
-   recipe downloads `https://github.com/ludodo23/interpolation/archive/refs/tags/v<version>.tar.gz`.
-   To target 1.0.0 instead (issue #70), bump `INTERPOLATION_VERSION` in
-   `include/interpolation/core.hpp` (or `include/interpolation.hpp` before the
-   header split), update `version` in `conanfile.py` and `config.yml`, then
-   tag `v1.0.0`.
+1. Merge the header split and version bump so `main` carries version 1.0.0,
+   then create the GitHub tag `v1.0.0` — the recipe downloads
+   `https://github.com/ludodo23/interpolation/archive/refs/tags/v1.0.0.tar.gz`.
 2. The license is declared as SPDX `CECILL-C`; confirm it passes the CCI
    license lint during review.
 
@@ -38,4 +40,4 @@ Contents:
 conan create conan-center --test-folder conan-center/test_package
 ```
 
-requires the `v0.4.0` tag to be pushed on GitHub first.
+requires the `v1.0.0` tag to be pushed on GitHub first.

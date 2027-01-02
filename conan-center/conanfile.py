@@ -7,7 +7,7 @@ from conan.tools.build import check_min_cppstd
 
 class InterpolationConan(ConanFile):
     name = "interpolation"
-    version = "0.4.0"
+    version = "1.0.0"
     package_type = "header-library"
     license = "CECILL-C"
     url = "https://github.com/ludodo23/interpolation"
