@@ -1,7 +1,13 @@
 cmake_minimum_required(VERSION 3.16)
-file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/include/interpolation.hpp" version_line REGEX "^#define INTERPOLATION_VERSION ")
-string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" interpolation_version "${version_line}")
-project(interpolation VERSION ${interpolation_version} LANGUAGES CXX)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" PROJECT_VERSION)
+project(interpolation VERSION ${PROJECT_VERSION} LANGUAGES CXX)
+
+# Version header is generated from the root VERSION file (single source of
+# truth, same pattern as ode) and is never checked in.
+set(INTERPOLATION_VERSION "${PROJECT_VERSION}")
+configure_file(cmake/version.hpp.in
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/interpolation/version.hpp" @ONLY)
+
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
@@ -25,6 +31,7 @@ add_library(interpolation INTERFACE)
 add_library(interpolation::interpolation ALIAS interpolation)
 target_compile_features(interpolation INTERFACE cxx_std_14)
 target_include_directories(interpolation INTERFACE
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/generated>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
@@ -46,6 +53,9 @@ endif()
  
 install(TARGETS interpolation EXPORT interpolationTargets)
 install(FILES include/interpolation.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY include/interpolation DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/generated/interpolation/version.hpp"
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/interpolation)
 install(FILES LICENSE.en LICENSE.fr DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/interpolation)
 set(config_dir "${CMAKE_INSTALL_LIBDIR}/cmake/interpolation")
 install(EXPORT interpolationTargets NAMESPACE interpolation:: DESTINATION "${config_dir}")

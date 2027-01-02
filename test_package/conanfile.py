@@ -18,7 +18,7 @@ class InterpolationTestConan(ConanFile):
         tc.variables["EXPECT_EIGEN"] = bool(dep.options.with_eigen)
         tc.generate()
         root = Path(dep.package_folder)
-        header = root / "include" / "interpolation.hpp"
+        header = root / "include" / "interpolation" / "version.hpp"
         match = re.search(r'#define INTERPOLATION_VERSION\s+"([^"]+)"', header.read_text())
         if not match or match.group(1) != str(dep.ref.version):
             raise RuntimeError("Package version differs from header")

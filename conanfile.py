@@ -2,7 +2,6 @@ from conan import ConanFile
 from conan.tools.files import copy
 from conan.tools.cmake import cmake_layout, CMake, CMakeToolchain, CMakeDeps
 from conan.tools.build import check_min_cppstd
-import re
 from pathlib import Path
 
 
@@ -17,7 +16,7 @@ class InterpolationConan(ConanFile):
 
     settings = "os", "arch", "compiler", "build_type"
 
-    exports_sources = "include/*", "tests/*", "cmake/*", "CMakeLists.txt", "LICENSE.en", "LICENSE.fr"
+    exports_sources = "include/*", "include/interpolation/*", "tests/*", "cmake/*", "CMakeLists.txt", "VERSION", "LICENSE.en", "LICENSE.fr"
     no_copy_source = True
 
     # -------------------------
@@ -42,12 +41,8 @@ class InterpolationConan(ConanFile):
     }
 
     def set_version(self):
-        header = Path(self.recipe_folder) / "include" / "interpolation.hpp"
-        content = header.read_text()
-
-        version = re.search(r'INTERPOLATION_VERSION\s+"(.+)"', content)
-        if version:
-            self.version = version.group(1)
+        with open("VERSION") as f:
+            self.version = f.read().strip()
 
     def requirements(self):
         if self.options.with_eigen:
@@ -91,8 +86,16 @@ class InterpolationConan(ConanFile):
             cmake.ctest(cli_args=["--output-on-failure"])
 
     def package(self):
-        copy(self, "interpolation.hpp", src=Path(self.source_folder) / "include",
+        copy(self, "*", src=Path(self.source_folder) / "include",
              dst=Path(self.package_folder) / "include")
+
+        # Generate the version header from VERSION (never checked in), using
+        # the same template as CMake.
+        version = (Path(self.source_folder) / "VERSION").read_text().strip()
+        template = (Path(self.source_folder) / "cmake" / "version.hpp.in").read_text()
+        version_header = Path(self.package_folder) / "include" / "interpolation" / "version.hpp"
+        version_header.parent.mkdir(parents=True, exist_ok=True)
+        version_header.write_text(template.replace("@INTERPOLATION_VERSION@", version))
 
         copy(self, "LICENSE.*", src=self.source_folder,
              dst=Path(self.package_folder) / "licenses")
