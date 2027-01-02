@@ -33,39 +33,11 @@
 #ifndef INTERPOLATION_VERSION
 #define INTERPOLATION_VERSION "unknown"
 #endif
-#include <cstddef>
-#include <atomic>
-#include <array>
-#include <tuple>
-#include <type_traits>
-
-#include <vector>
-#include <memory>
-#include <algorithm>
-#include <cassert>
-#include <cmath>
-#include <numeric>
-#include <stdexcept>
-#include <limits>
-#include <functional>
-#include <utility>
-
+// Standard includes and the INTERP_ERROR / INTERPOLATION_DETAIL_ZONE macros
+// are defined once in numerics.hpp.
 #if defined(INTERPOLATION_WITH_EIGEN) && INTERPOLATION_WITH_EIGEN
 #include <Eigen/Core>
 #include <Eigen/QR>
-#endif
-
-#ifndef INTERP_ERROR
-#define INTERP_ERROR(msg) throw std::runtime_error(msg)
-#endif
-
-// All translation units must use identical Eigen, Tracy and INTERP_ERROR settings.
-// Profiling is opt-in; use the same setting in every translation unit.
-#if defined(INTERPOLATION_ENABLE_TRACY) && INTERPOLATION_ENABLE_TRACY
-#include <tracy/Tracy.hpp>
-#define INTERPOLATION_DETAIL_ZONE(name) ZoneScopedN(name)
-#else
-#define INTERPOLATION_DETAIL_ZONE(name) ((void)0)
 #endif
 
 #include "interpolation/numerics.hpp"
