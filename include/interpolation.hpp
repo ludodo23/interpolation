@@ -23,6 +23,8 @@
 
 #pragma once
 
+#include "interpolation/numerics.hpp"
+#include "interpolation/interval_search.hpp"
 #include "interpolation/core.hpp"
 #include "interpolation/interp1d.hpp"
 #include "interpolation/tensor.hpp"
